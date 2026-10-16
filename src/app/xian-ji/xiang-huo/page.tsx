@@ -196,7 +196,7 @@ export default function XiangHuoGongFengPage() {
     setZhengZaiTiJiao(true);
     setCuoWu("");
     try {
-      const xiangYing = await fetch("/api/payment", {
+      const xiangYing = await fetch("/api/payment/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
