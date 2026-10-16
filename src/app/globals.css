@@ -1,0 +1,602 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap");
+@import "tailwindcss";
+
+/* ========== 双主题色板（强制覆盖包五·第二条） ==========
+ * 亮色区域：南疆 / 东海 / 西漠 / 北原 / 中洲 / 白天 / 常规福地洞天
+ * 深色区域：幽天 / 黑天 / 魂道 / 暗道 / 部分魔道福地
+ * 所有组件通过 var(--xian-*) 读取当前生效色板，随 activeTheme 自动切换。
+ */
+
+/* ---- 亮色系：白、黄、金 ---- */
+:root,
+.theme-light {
+  --xian-base: #ffffff;            /* 纯白背景 */
+  --xian-paper: #fdfbf7;           /* 宣纸白卡片 */
+  --xian-inset: #f7f3ea;           /* 卡片内嵌区 */
+  --xian-line: #e5dcc8;            /* 分隔线 / 默认边框 */
+  --xian-gold: #c5a059;            /* 暗金边框 */
+  --xian-bright-gold: #ffd700;     /* 亮金高光 */
+  --xian-accent: #ffc107;          /* 辅黄标签 */
+  --xian-ink: #1a1a1a;             /* 深墨文字 */
+  --xian-muted: #8c7a5b;           /* 次要文本（灰金） */
+  --xian-primary: #b8860b;         /* 强调色（白底可读的深金） */
+  --xian-danger: #d32f2f;          /* 警示红 */
+  --xian-warn-bg: #fff8e7;         /* 警告横幅淡金底 */
+  --xian-region: #c5a059;          /* 区域点缀色 */
+  --xian-shadow: 0 4px 12px rgba(197, 160, 89, 0.15);
+}
+
+/* ---- 深色系：黑、暗紫、暗红、幽绿（保留老旧暗金质感） ---- */
+.theme-dark {
+  --xian-base: #0d0f12;            /* 深渊黑背景 */
+  --xian-paper: #161a20;           /* 卡片 */
+  --xian-inset: #0d0f12;           /* 卡片内嵌区 */
+  --xian-line: #2a2e36;            /* 分隔线 / 默认边框 */
+  --xian-gold: #8c7a5b;            /* 暗金边框 */
+  --xian-bright-gold: #c5a059;     /* 亮金高光 */
+  --xian-accent: #c5a059;          /* 辅色 */
+  --xian-ink: #e0e0e0;             /* 冷白文字 */
+  --xian-muted: #8c7a5b;           /* 次要文本 */
+  --xian-primary: #6e9c86;         /* 幽暗魂火绿（点缀） */
+  --xian-danger: #ff6b6b;          /* 浅红警示 */
+  --xian-warn-bg: #2e0a0a;         /* 警告横幅暗红底 */
+  --xian-region: #8c7a5b;          /* 区域点缀色 */
+  --xian-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* 魂道幽绿变体（荡魂山 / 落魄谷 / 迷魂湖 / 幽天） */
+.theme-dark.region-soul {
+  --xian-region: #2e4a42;
+}
+
+/* 暗道暗红变体（影宗秘境 / 黑天） */
+.theme-dark.region-void {
+  --xian-region: #3a2e2e;
+}
+
+/* ========== 语义 token（供 Tailwind 工具类使用） ========== */
+@theme inline {
+  --color-xianBase: var(--xian-base);
+  --color-xianPaper: var(--xian-paper);
+  --color-xianInset: var(--xian-inset);
+  --color-xianLine: var(--xian-line);
+  --color-xianGold: var(--xian-gold);
+  --color-xianBrightGold: var(--xian-bright-gold);
+  --color-xianAccent: var(--xian-accent);
+  --color-xianInk: var(--xian-ink);
+  --color-xianMuted: var(--xian-muted);
+  --color-xianPrimary: var(--xian-primary);
+  --color-xianDanger: var(--xian-danger);
+  --color-xianWarnBg: var(--xian-warn-bg);
+  --color-xianRegion: var(--xian-region);
+
+  /* 字体规范 */
+  --font-mono: "JetBrains Mono", monospace;       /* 正文：等宽，模拟仙网终端信息输出 */
+  --font-serif: "Noto Serif SC", serif;           /* 标题：古风衬线 */
+}
+
+/* ========== 全局重置 ========== */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  background-color: var(--xian-base);
+  color: var(--xian-ink);
+  font-family: "JetBrains Mono", monospace;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* 禁止渐变背景 - 所有背景必须是纯色或径向微光（主要按钮除外，见 .xian-btn-primary） */
+* {
+  background-image: none !important;
+}
+
+/* 禁止圆角 - 所有组件使用切角矩形 */
+* {
+  border-radius: 0 !important;
+}
+
+/* 选中文本颜色 */
+::selection {
+  background-color: color-mix(in srgb, var(--xian-primary) 30%, transparent);
+  color: var(--xian-primary);
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--xian-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--xian-line);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--xian-muted);
+}
+
+/* ========== 呼吸光效动画 ========== */
+@keyframes breathe {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1.0;
+  }
+}
+
+.animate-breathe {
+  animation: breathe 3s ease-in-out infinite;
+}
+
+/* ========== 打字机光标动画 ========== */
+@keyframes blink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0;
+  }
+}
+
+.cursor-blink::after {
+  content: "_";
+  animation: blink 1s step-end infinite;
+}
+
+/* ========== 发光效果 ========== */
+.glow-gold {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--xian-gold) 30%, transparent);
+}
+
+.glow-green {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--xian-primary) 30%, transparent);
+}
+
+.glow-blood {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--xian-danger) 30%, transparent);
+}
+
+/* ========== 切角卡片（阵纹边缘） ========== */
+.clip-card {
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+ 0 100%,
+    0 8px
+  );
+}
+
+/* ========== 斜切进度条 ========== */
+.skew-progress {
+  transform: skewX(-12deg);
+  transform-origin: left;
+}
+
+.skew-progress > * {
+  transform: skewX(12deg);
+}
+
+/* ========== 滚动文字动画 ========== */
+@keyframes scroll-left {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-scroll-left {
+  animation: scroll-left 20s linear infinite;
+}
+
+/* ========== 阵纹微光效果 ========== */
+.radial-glow {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--xian-primary) 10%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+.radial-glow-gold {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--xian-gold) 10%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+.radial-glow-blood {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--xian-danger) 10%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+/* ========== 仙网终端风格 ========== */
+.terminal-text {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* ========== 古风标题风格 ========== */
+.title-serif {
+  font-family: "Noto Serif SC", serif;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* ========== 禁用状态 ========== */
+.disabled-state {
+  opacity: 0.4;
+  pointer-events: none;
+  filter: grayscale(50%);
+}
+
+/* ========== 冲突标记（disputed） ========== */
+.disputed-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  background-color: color-mix(in srgb, var(--xian-gold) 20%, transparent);
+  border: 1px solid var(--xian-gold);
+  color: var(--xian-gold);
+  font-size: 10px;
+  font-family: "JetBrains Mono", monospace;
+}
+
+/* ========== 动态主题色（出生区域主题系统） ========== */
+/*
+ * CSS 变量 --theme-primary / --theme-secondary 由 ThemeContext 通过 JS 动态注入
+ * 过渡期方案：CSS 变量优先，fallback 指向双主题色板
+ */
+:root {
+  --theme-primary: var(--xian-primary);
+  --theme-secondary: var(--xian-gold);
+}
+
+/* --- 主色调工具类 --- */
+.text-theme-primary {
+  color: var(--theme-primary, var(--xian-primary));
+}
+
+.bg-theme-primary {
+  background-color: var(--theme-primary, var(--xian-primary));
+}
+
+.border-theme-primary {
+  border-color: var(--theme-primary, var(--xian-primary));
+}
+
+/* 主色调透明变体（dim / faint） */
+.text-theme-primary-dim {
+  color: color-mix(in srgb, var(--theme-primary, var(--xian-primary)) 60%, transparent);
+}
+
+.bg-theme-primary-faint {
+  background-color: color-mix(in srgb, var(--theme-primary, var(--xian-primary)) 15%, transparent);
+}
+
+/* 主色调发光效果 */
+.glow-theme-primary {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--theme-primary, var(--xian-primary)) 30%, transparent);
+}
+
+.glow-theme-primary-strong {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--theme-primary, var(--xian-primary)) 50%, transparent);
+}
+
+/* --- 辅色工具类 --- */
+.text-theme-secondary {
+  color: var(--theme-secondary, var(--xian-gold));
+}
+
+.bg-theme-secondary {
+  background-color: var(--theme-secondary, var(--xian-gold));
+}
+
+.border-theme-secondary {
+  border-color: var(--theme-secondary, var(--xian-gold));
+}
+
+/* 辅色透明变体 */
+.text-theme-secondary-dim {
+  color: color-mix(in srgb, var(--theme-secondary, var(--xian-gold)) 60%, transparent);
+}
+
+.bg-theme-secondary-faint {
+  background-color: color-mix(in srgb, var(--theme-secondary, var(--xian-gold)) 15%, transparent);
+}
+
+/* 辅色发光效果 */
+.glow-theme-secondary {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--theme-secondary, var(--xian-gold)) 30%, transparent);
+}
+
+.glow-theme-secondary-strong {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--theme-secondary, var(--xian-gold)) 50%, transparent);
+}
+
+/* --- 主题径向微光 --- */
+.radial-glow-theme-primary {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--theme-primary, var(--xian-primary)) 10%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+.radial-glow-theme-secondary {
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--theme-secondary, var(--xian-gold)) 10%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+/* ========== 主要按钮（亮色：暗金渐变；深色：暗金变体） ========== */
+/*
+ * 全局禁用 background-image，此处以更高特异性放行主要按钮的暗金渐变
+ */
+.xian-btn-primary {
+  background-image: linear-gradient(
+    to right,
+    var(--xian-gold),
+    var(--xian-bright-gold)
+  ) !important;
+  color: var(--xian-ink);
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  transition: filter 0.2s ease, background-image 0.2s ease;
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+}
+
+.xian-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.xian-btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ========== 天意香火（暗金色供奉样式变量） ==========
+ * 扩展包四·第三十九章：香火供奉相关 UI 统一使用暗金色系
+ */
+:root {
+  --xianghuo-gold: var(--xian-gold);            /* 香火主色（暗金） */
+  --xianghuo-gold-bright: var(--xian-bright-gold); /* 香火高光（悬停/激活） */
+  --xianghuo-gold-dim: color-mix(in srgb, var(--xian-gold) 60%, transparent);
+  --xianghuo-gold-faint: color-mix(in srgb, var(--xian-gold) 12%, transparent);
+  --xianghuo-bg: var(--xian-paper);             /* 香火卡片底色 */
+}
+
+.text-xianghuo-gold {
+  color: var(--xianghuo-gold);
+}
+
+.bg-xianghuo-gold {
+  background-color: var(--xianghuo-gold);
+}
+
+.bg-xianghuo-faint {
+  background-color: var(--xianghuo-gold-faint);
+}
+
+.border-xianghuo-gold {
+  border-color: var(--xianghuo-gold);
+}
+
+.border-xianghuo-dim {
+  border-color: var(--xianghuo-gold-dim);
+}
+
+/* 暗金色香火供奉按钮（全宽） */
+.xianghuo-btn {
+  width: 100%;
+  background-color: var(--xianghuo-gold);
+  color: var(--xian-ink);
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  transition: background-color 0.2s ease;
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+}
+
+.xianghuo-btn:hover {
+  background-color: var(--xianghuo-gold-bright);
+}
+
+.xianghuo-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 香火光晕 */
+.glow-xianghuo {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--xian-gold) 35%, transparent);
+}
+
+/* 香火档位卡片 */
+.xianghuo-dangwei {
+  border: 1px solid var(--xian-line);
+  background-color: var(--xian-paper);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+  clip-path: polygon(
+    6px 0,
+    100% 0,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    0 100%,
+    0 6px
+  );
+}
+
+.xianghuo-dangwei:hover {
+  border-color: var(--xianghuo-gold-dim);
+}
+
+.xianghuo-dangwei-active {
+  border-color: var(--xianghuo-gold);
+  background-color: var(--xianghuo-gold-faint);
+}
+
+/* ========== 天意公告滚动横幅（暗金色） ========== */
+.tianyi-gonggao-bar {
+  background-color: color-mix(in srgb, var(--xian-gold) 8%, transparent);
+  border-top: 1px solid var(--xianghuo-gold-dim);
+  border-bottom: 1px solid var(--xianghuo-gold-dim);
+}
+
+@keyframes tianyi-marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-tianyi-marquee {
+  animation: tianyi-marquee 28s linear infinite;
+}
+
+/* ========== 深色区域阵纹压制提示（强制覆盖包五·第三条·2） ========== */
+@keyframes tishi-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.shen-se-tishi-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: color-mix(in srgb, #0d0f12 82%, transparent);
+  animation: tishi-rise 0.5s ease-out;
+}
+
+.shen-se-tishi-panel {
+  position: relative;
+  padding: 28px 36px;
+  border: 1px solid var(--xian-gold);
+  background-color: color-mix(in srgb, #0d0f12 92%, transparent);
+  color: #e0e0e0;
+  clip-path: polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
+  );
+  box-shadow: 0 0 40px color-mix(in srgb, var(--xian-region) 45%, transparent);
+}
+
+.shen-se-tishi-panel::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid color-mix(in srgb, var(--xian-gold) 45%, transparent);
+  pointer-events: none;
+}
+
+/* ========== 仙籍页专属白金黄卡片阴影 ==========
+ * 仙籍页统一使用柔和灰金阴影，增强白金黄视觉质感
+ */
+.xian-ji-page .clip-card {
+  box-shadow: 0 4px 12px rgba(197, 160, 89, 0.12);
+}
+.xian-ji-page .glow-gold {
+  box-shadow: 0 0 16px rgba(197, 160, 89, 0.25),
+              0 4px 12px rgba(197, 160, 89, 0.15);
+}
+
+/* ========== 神识入宝黄 过场（第七号强制覆盖包·60.2） ==========
+ * 宝黄天为独立精神虚拟空间：白底 + 金色流光，持续 1.5 秒。
+ */
+.bht-shenshi-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+@keyframes bht-liuguang {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+}
+
+.bht-liuguang-bar {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 0;
+  height: 45%;
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 215, 0, 0) 0%,
+    rgba(255, 215, 0, 0.55) 50%,
+    rgba(197, 160, 89, 0) 100%
+  ) !important;
+  animation: bht-liuguang 1.5s ease-in-out infinite;
+}
+
+.bht-liuguang-bar-2 {
+  animation-delay: 0.5s;
+  opacity: 0.6;
+}

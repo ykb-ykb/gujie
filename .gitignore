@@ -1,0 +1,68 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# === EdgeOne Pages 部署前清理规则 ===
+
+# 1. 测试与审计报告（禁止上传，避免污染部署环境）
+*_AUDIT.md
+*AUDIT_REPORT.md
+*_REPORT.md
+PROGRESS.md
+*审计报告.md
+
+# 2. 环境变量与敏感信息（极其重要！防止支付密钥泄露）
+.env
+.env.local
+.env.*.local
+
+# 3. 依赖与 Next.js 构建产物
+/node_modules
+/.next
+/out
+/build
+
+# 4. 系统与编辑器临时文件
+.DS_Store
+*.log
+
+# 5. 预览截图与临时素材
+预览截图/

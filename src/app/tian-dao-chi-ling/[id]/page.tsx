@@ -1,0 +1,651 @@
+"use client";
+
+import { useParams, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useMemo, Suspense } from "react";
+import WarningBanner from "@/components/WarningBanner";
+import GuCard from "@/components/GuCard";
+import GuButton from "@/components/GuButton";
+import DiBuDaoHang from "@/components/DiBuDaoHang";
+import { chiLingList } from "@/data/mock";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
+import {
+  ChiLingDengJi,
+  ChiLingZhuangTai,
+  CHI_LING_DENG_JI_YAN_SE,
+  JIE_BI_YA_ZHI_XI_SHU,
+  FA_BU_GUI_ZE,
+} from "@/types";
+import { jiaoYanJieQuChiLing } from "@/lib/renWuGuiZe";
+
+/**
+ * 天道敕令详情页
+ * 展示单条敕令的完整信息，支持接取/放弃操作
+ * 严格遵循《蛊真人》原著设定与仙网中枢视觉规范
+ */
+
+// ========== 等级对应卡片 variant 映射 ==========
+function getCardVariantByDengJi(dengJi: ChiLingDengJi): {
+  variant: "default" | "gold" | "blood";
+  glow: boolean;
+} {
+  switch (dengJi) {
+    case ChiLingDengJi.FAN_DAO:
+      return { variant: "default", glow: false };
+    case ChiLingDengJi.XIAN_DAO:
+      return { variant: "gold", glow: true };
+    case ChiLingDengJi.SHENG_SI_JU:
+      return { variant: "blood", glow: true };
+  }
+}
+
+// ========== 情报卡片 variant（凡道青灰，仙道/生死杀局血色） ==========
+function getQingBaoVariant(dengJi: ChiLingDengJi): "default" | "gold" | "blood" {
+  if (dengJi === ChiLingDengJi.SHENG_SI_JU) return "blood";
+  if (dengJi === ChiLingDengJi.XIAN_DAO) return "gold";
+  return "default";
+}
+
+// ========== 状态标签样式 ==========
+function getZhuangTaiStyle(zhuangTai: ChiLingZhuangTai): {
+  bg: string;
+  border: string;
+  text: string;
+} {
+  const map: Record<ChiLingZhuangTai, { bg: string; border: string; text: string }> = {
+    [ChiLingZhuangTai.DAI_LING_QU]: {
+      bg: "bg-[var(--xian-primary)]/15",
+      border: "border-[var(--xian-primary)]",
+      text: "text-[var(--xian-primary)]",
+    },
+    [ChiLingZhuangTai.JIN_XING_ZHONG]: {
+      bg: "bg-[var(--xian-gold)]/15",
+      border: "border-[var(--xian-gold)]",
+      text: "text-[var(--xian-gold)]",
+    },
+    [ChiLingZhuangTai.DAI_SHEN_HE]: {
+      bg: "bg-[#A855F7]/15",
+      border: "border-[#A855F7]",
+      text: "text-[#A855F7]",
+    },
+    [ChiLingZhuangTai.YI_WAN_CHENG]: {
+      bg: "bg-[var(--xian-muted)]/15",
+      border: "border-[var(--xian-muted)]",
+      text: "text-[var(--xian-muted)]",
+    },
+    [ChiLingZhuangTai.YI_SHI_BAI]: {
+      bg: "bg-[var(--xian-danger)]/15",
+      border: "border-[var(--xian-danger)]",
+      text: "text-[var(--xian-danger)]",
+    },
+  };
+  return map[zhuangTai];
+}
+
+// ========== 情报关键词高亮（重要情报用血色强调） ==========
+function highlightQingBao(text: string, dengJi: ChiLingDengJi): React.ReactNode {
+  if (dengJi !== ChiLingDengJi.SHENG_SI_JU) {
+    return <span className="text-[var(--xian-primary)]/80">{text}</span>;
+  }
+  // 生死杀局：全段血色强调
+  return <span className="text-[var(--xian-danger)]/90">{text}</span>;
+}
+
+// ========== 主页面 ==========
+export default function ChiLingDetailPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[var(--xian-base)] flex items-center justify-center">
+        <span className="font-mono text-[var(--xian-muted)]">加载中…</span>
+      </div>
+    }>
+      <ChiLingDetailPageContent />
+    </Suspense>
+  );
+}
+
+function ChiLingDetailPageContent() {
+  const params = useParams();
+  const router = useRouter();
+  const { xiuShi, acceptChiLing, fangQiChiLing, wanChengChiLing } = useXiuShiStore();
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showFangQiConfirm, setShowFangQiConfirm] = useState(false);
+  const [tishi, setTishi] = useState<string | null>(null);
+
+  const id = params.id as string;
+  const chiLing = useMemo(
+    () => chiLingList.find((c) => c.id === id),
+    [id]
+  );
+
+  // 是否已接取
+  const isAccepted = xiuShi.zaiBanChiLing.includes(id);
+
+  // 当前显示状态
+  const displayZhuangTai: ChiLingZhuangTai = useMemo(() => {
+    if (!chiLing) return ChiLingZhuangTai.DAI_LING_QU;
+    if (isAccepted) return ChiLingZhuangTai.JIN_XING_ZHONG;
+    return chiLing.zhuangTai;
+  }, [chiLing, isAccepted]);
+
+  // 卡片 variant
+  const cardVariant = useMemo(() => {
+    if (!chiLing) return { variant: "default" as const, glow: false };
+    return getCardVariantByDengJi(chiLing.fengXianDengJi);
+  }, [chiLing]);
+
+  // 等级颜色
+  const dengJiColor = useMemo(() => {
+    if (!chiLing) return "var(--xian-muted)";
+    return CHI_LING_DENG_JI_YAN_SE[chiLing.fengXianDengJi];
+  }, [chiLing]);
+
+  // 界壁压制检测
+  const { isKuaYu, yaZhiXiShu, dangQianYu } = useMemo(() => {
+    if (!chiLing) return { isKuaYu: false, yaZhiXiShu: 1, dangQianYu: "" };
+    const yu = xiuShi.dangQianWeiZhi.split(" · ")[0] ?? "";
+    const kuaYu = yu !== chiLing.muBiaoQuYu;
+    const xiShu = JIE_BI_YA_ZHI_XI_SHU[xiuShi.zhuanShu] ?? 1.0;
+    return { isKuaYu: kuaYu, yaZhiXiShu: xiShu, dangQianYu: yu };
+  }, [chiLing, xiuShi.dangQianWeiZhi, xiuShi.zhuanShu]);
+
+  // 情报卡片 variant
+  const qingBaoVariant = useMemo(() => {
+    if (!chiLing) return "default" as const;
+    return getQingBaoVariant(chiLing.fengXianDengJi);
+  }, [chiLing]);
+
+  // 接取限制校验（第五十一章 51.1：同时持有上限 + 境界差距 + 散修生死杀局限制）
+  const jieQuJieGuo = useMemo(() => {
+    if (!chiLing) return { tongGuo: true };
+    const shiFouSanXiu =
+      xiuShi.suoShuShiLi.includes("散修") || xiuShi.chuShen === "散修";
+    return jiaoYanJieQuChiLing({
+      tuiJianJingJie: chiLing.tuiJianJingJie,
+      dangQianZhuanShu: xiuShi.zhuanShu,
+      zaiBanShu: xiuShi.zaiBanChiLing.length,
+      fengXianDengJi: chiLing.fengXianDengJi,
+      shiFouSanXiu,
+    });
+  }, [chiLing, xiuShi.zhuanShu, xiuShi.zaiBanChiLing.length, xiuShi.suoShuShiLi, xiuShi.chuShen]);
+
+  // 接取敕令
+  const handleAccept = () => {
+    if (!chiLing || isAccepted) return;
+    const jieGuo = acceptChiLing(chiLing.id, chiLing.tuiJianJingJie, chiLing.fengXianDengJi);
+    if (!jieGuo.ok) {
+      setTishi(jieGuo.msg);
+      setTimeout(() => setTishi(null), 3000);
+      return;
+    }
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 2500);
+  };
+
+  // 放弃敕令
+  const handleFangQi = () => {
+    if (!chiLing || !isAccepted) return;
+    fangQiChiLing(chiLing.id);
+    setShowFangQiConfirm(false);
+  };
+
+  // 提交完成
+  const handleSubmit = () => {
+    if (!chiLing || !isAccepted) return;
+    const jieGuo = wanChengChiLing(chiLing.id);
+    if (!jieGuo.ok) {
+      setTishi(jieGuo.msg);
+      setTimeout(() => setTishi(null), 3000);
+      return;
+    }
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 2500);
+  };
+
+  // 敕令不存在
+  if (!chiLing) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
+        <WarningBanner variant="blood" />
+        <div className="flex-1 flex flex-col items-center justify-center px-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className="text-center"
+          >
+            <div className="text-4xl text-[var(--xian-danger)] mb-4">⚠</div>
+            <p className="font-mono text-sm text-[var(--xian-danger)] mb-4">
+              敕令不存在或已被撤销
+            </p>
+            <GuButton variant="ghost" onClick={() => router.back()}>
+              返回敕令列表
+            </GuButton>
+          </motion.div>
+        </div>
+        <DiBuDaoHang />
+      </div>
+    );
+  }
+
+  const zhuangTaiStyle = getZhuangTaiStyle(displayZhuangTai);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
+      {/* 1. 顶部滚动警告横幅 */}
+      <WarningBanner
+        variant={
+          chiLing.fengXianDengJi === ChiLingDengJi.SHENG_SI_JU
+            ? "blood"
+            : chiLing.fengXianDengJi === ChiLingDengJi.XIAN_DAO
+            ? "gold"
+            : "green"
+        }
+      />
+
+      {/* 2. 返回按钮 + 页面标题 */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.1 }}
+        className="flex items-center gap-3 px-4 py-3 border-b border-[var(--xian-line)]"
+      >
+        <button
+          onClick={() => router.back()}
+          className="text-[var(--xian-primary)] hover:brightness-125 transition-[filter] font-mono text-sm"
+        >
+          ← 返回
+        </button>
+        <h1 className="title-serif text-base text-[var(--xian-primary)] tracking-wider">
+          敕令详情
+        </h1>
+      </motion.div>
+
+      {/* 主内容区 */}
+      <div className="flex-1 px-4 py-4 space-y-4 max-w-md mx-auto w-full">
+        {/* 3. 敕令头部信息卡片 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+        >
+          <GuCard
+            variant={cardVariant.variant}
+            glow={cardVariant.glow}
+            className="p-5"
+          >
+            {/* 代号 + 风险等级标签 */}
+            <div className="flex items-start justify-between mb-4">
+              <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-[0.15em]">
+                {chiLing.daiHao}
+              </span>
+              <span
+                className={`px-2 py-0.5 border font-mono text-[10px] tracking-wider`}
+                style={{
+                  borderColor: dengJiColor,
+                  color: dengJiColor,
+                  backgroundColor: `${dengJiColor}15`,
+                }}
+              >
+                {chiLing.fengXianDengJi}
+              </span>
+            </div>
+
+            {/* 敕令标题 */}
+            <h2
+              className="title-serif text-2xl tracking-wider mb-4 leading-tight"
+              style={{ color: dengJiColor }}
+            >
+              {chiLing.biaoTi}
+            </h2>
+
+            {/* 报酬 */}
+            <div className="flex items-center gap-2 pt-3 border-t border-[var(--xian-line)]">
+              <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
+                报酬
+              </span>
+              <span
+                className="font-mono text-lg font-bold"
+                style={{
+                  color:
+                    chiLing.fengXianDengJi === ChiLingDengJi.FAN_DAO
+                      ? "var(--xian-primary)"
+                      : "var(--xian-gold)",
+                }}
+              >
+                {chiLing.baoChou}
+              </span>
+            </div>
+          </GuCard>
+        </motion.div>
+
+        {/* 4. 详细信息区 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.25 }}
+        >
+          <GuCard className="p-4">
+            <div className="space-y-3">
+              {/* 委托人 + 所属势力 */}
+              <div className="flex justify-between items-start">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                  委托人
+                </span>
+                <div className="text-right">
+                  <div className="font-mono text-xs text-[var(--xian-primary)]">
+                    {chiLing.weiTuoRen}
+                  </div>
+                  <div className="font-mono text-[10px] text-[var(--xian-muted)] mt-0.5">
+                    {chiLing.weiTuoShiLi}
+                  </div>
+                </div>
+              </div>
+
+              {/* 目标区域 */}
+              <div className="flex justify-between items-center pt-2 border-t border-[var(--xian-line)]/50">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                  目标区域
+                </span>
+                <span className="font-mono text-xs text-[var(--xian-primary)]">
+                  {chiLing.muBiaoQuYu}
+                </span>
+              </div>
+
+              {/* 推荐境界 */}
+              <div className="flex justify-between items-center pt-2 border-t border-[var(--xian-line)]/50">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                  推荐境界
+                </span>
+                <span className="font-mono text-xs text-[var(--xian-gold)]">
+                  {chiLing.tuiJianJingJie}
+                </span>
+              </div>
+
+              {/* 截止时间 */}
+              <div className="flex justify-between items-center pt-2 border-t border-[var(--xian-line)]/50">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                  截止时间
+                </span>
+                <span
+                  className={`font-mono text-xs ${
+                    chiLing.jieZhiShiJian === "无截止"
+                      ? "text-[var(--xian-muted)]"
+                      : "text-[var(--xian-primary)]"
+                  }`}
+                >
+                  {chiLing.jieZhiShiJian}
+                </span>
+              </div>
+
+              {/* 当前状态 */}
+              <div className="flex justify-between items-center pt-2 border-t border-[var(--xian-line)]/50">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                  当前状态
+                </span>
+                <span
+                  className={`px-2 py-0.5 border ${zhuangTaiStyle.bg} ${zhuangTaiStyle.border} ${zhuangTaiStyle.text} font-mono text-[10px] tracking-wider`}
+                >
+                  {displayZhuangTai}
+                </span>
+              </div>
+            </div>
+          </GuCard>
+        </motion.div>
+
+        {/* 5. 情报评估区 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.35 }}
+        >
+          <GuCard variant={qingBaoVariant} className="p-4">
+            {/* 标题 */}
+            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[var(--xian-line)]/50">
+              <span
+                className="text-base"
+                style={{
+                  color:
+                    chiLing.fengXianDengJi === ChiLingDengJi.SHENG_SI_JU
+                      ? "var(--xian-danger)"
+                      : chiLing.fengXianDengJi === ChiLingDengJi.XIAN_DAO
+                      ? "var(--xian-gold)"
+                      : "var(--xian-muted)",
+                }}
+              >
+                ⚠
+              </span>
+              <h3
+                className="title-serif text-sm tracking-wider"
+                style={{
+                  color:
+                    chiLing.fengXianDengJi === ChiLingDengJi.SHENG_SI_JU
+                      ? "var(--xian-danger)"
+                      : chiLing.fengXianDengJi === ChiLingDengJi.XIAN_DAO
+                      ? "var(--xian-gold)"
+                      : "var(--xian-primary)",
+                }}
+              >
+                情报评估
+              </h3>
+            </div>
+
+            {/* 内容 */}
+            <p className="font-mono text-xs leading-relaxed">
+              {highlightQingBao(chiLing.qingBaoTiShi, chiLing.fengXianDengJi)}
+            </p>
+          </GuCard>
+        </motion.div>
+
+        {/* 6. 界壁压制警告 */}
+        <AnimatePresence>
+          {isKuaYu && (
+            <motion.div
+              initial={{ opacity: 0, y: 20, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: "auto" }}
+              exit={{ opacity: 0, y: -10, height: 0 }}
+              transition={{ duration: 0.4, delay: 0.4 }}
+            >
+              <GuCard variant="blood" className="p-4">
+                <div className="flex items-start gap-3">
+                  <span className="text-[var(--xian-danger)] text-lg flex-shrink-0">
+                    ⚠
+                  </span>
+                  <div className="flex-1">
+                    <h4 className="font-mono text-xs text-[var(--xian-danger)] font-bold mb-1.5 tracking-wider">
+                      界壁压制警告
+                    </h4>
+                    <p className="font-mono text-[11px] text-[var(--xian-danger)]/80 leading-relaxed">
+                      当前位置：{dangQianYu}
+                      <br />
+                      目标区域：{chiLing.muBiaoQuYu}
+                      <br />
+                      跨域执行将增加 <span className="font-bold text-[var(--xian-danger)]">{yaZhiXiShu}倍</span> 仙元消耗
+                    </p>
+                  </div>
+                </div>
+              </GuCard>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 6.5 接取限制警告（第五十一章 51.1） */}
+        <AnimatePresence>
+          {!isAccepted && !jieQuJieGuo.tongGuo && (
+            <motion.div
+              initial={{ opacity: 0, y: 20, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: "auto" }}
+              exit={{ opacity: 0, y: -10, height: 0 }}
+              transition={{ duration: 0.4 }}
+            >
+              <GuCard variant="blood" className="p-4">
+                <div className="flex items-start gap-3">
+                  <span className="text-[var(--xian-danger)] text-lg flex-shrink-0">
+                    ⚠
+                  </span>
+                  <div className="flex-1">
+                    <h4 className="font-mono text-xs text-[var(--xian-danger)] font-bold mb-1.5 tracking-wider">
+                      接取受限
+                    </h4>
+                    <p className="font-mono text-[11px] text-[var(--xian-danger)]/80 leading-relaxed">
+                      {jieQuJieGuo.cuoWu}
+                      <br />
+                      当前办理中敕令：{xiuShi.zaiBanChiLing.length}/{FA_BU_GUI_ZE.tongShiZuiDuo}
+                      ｜ 你的境界：{xiuShi.zhuanShu}转
+                    </p>
+                  </div>
+                </div>
+              </GuCard>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 7. 操作区 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.5 }}
+          className="flex gap-3 pt-2"
+        >
+          {!isAccepted ? (
+            <>
+              <GuButton
+                variant={
+                  chiLing.fengXianDengJi === ChiLingDengJi.SHENG_SI_JU
+                    ? "blood"
+                    : chiLing.fengXianDengJi === ChiLingDengJi.XIAN_DAO
+                    ? "gold"
+                    : "primary"
+                }
+                size="lg"
+                onClick={handleAccept}
+                disabled={!jieQuJieGuo.tongGuo}
+                className="flex-1"
+              >
+                {jieQuJieGuo.tongGuo ? "接取敕令" : "接取受限"}
+              </GuButton>
+              <GuButton
+                variant="ghost"
+                size="lg"
+                onClick={() => router.back()}
+              >
+                取消
+              </GuButton>
+            </>
+          ) : (
+            <>
+              <GuButton
+                variant="primary"
+                size="lg"
+                onClick={handleSubmit}
+                className="flex-1"
+              >
+                提交完成
+              </GuButton>
+              <GuButton
+                variant="ghost"
+                size="lg"
+                onClick={() => setShowFangQiConfirm(true)}
+              >
+                放弃
+              </GuButton>
+            </>
+          )}
+        </motion.div>
+      </div>
+
+      {/* 接取失败提示 */}
+      <AnimatePresence>
+        {tishi && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+            className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 w-full max-w-md"
+          >
+            <div className="bg-[var(--xian-paper)] border border-[var(--xian-danger)] px-4 py-3 clip-card">
+              <span className="font-mono text-xs text-[var(--xian-danger)] leading-relaxed">
+                {tishi}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 接取成功提示 */}
+      <AnimatePresence>
+        {showSuccess && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+            className="fixed top-16 left-1/2 -translate-x-1/2 z-50"
+          >
+            <div className="bg-[var(--xian-paper)] border border-[var(--xian-primary)] px-5 py-3 clip-card">
+              <span className="font-mono text-sm text-[var(--xian-primary)]">
+                {isAccepted ? "提交成功，待审核中" : "✓ 敕令接取成功"}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 放弃确认弹窗 */}
+      <AnimatePresence>
+        {showFangQiConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center px-6 bg-black/60"
+            onClick={() => setShowFangQiConfirm(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm"
+            >
+              <GuCard variant="blood" className="p-5">
+                <h3 className="title-serif text-base text-[var(--xian-danger)] mb-3 tracking-wider">
+                  确认放弃敕令？
+                </h3>
+                <p className="font-mono text-xs text-[var(--xian-muted)] leading-relaxed mb-5">
+                  放弃后将从在办敕令中移除，
+                  <br />
+                  且可能影响声望值与后续接取权限。
+                </p>
+                <div className="flex gap-3">
+                  <GuButton
+                    variant="ghost"
+                    size="md"
+                    onClick={() => setShowFangQiConfirm(false)}
+                    className="flex-1"
+                  >
+                    再想想
+                  </GuButton>
+                  <GuButton
+                    variant="blood"
+                    size="md"
+                    onClick={handleFangQi}
+                    className="flex-1"
+                  >
+                    确认放弃
+                  </GuButton>
+                </div>
+              </GuCard>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 8. 底部导航栏 */}
+      <DiBuDaoHang />
+    </div>
+  );
+}

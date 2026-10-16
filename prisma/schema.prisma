@@ -1,0 +1,538 @@
+// 蛊真人 Prisma Schema
+// 数据源：PostgreSQL + pgvector（预留道痕向量搜索）
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// 1. LiuPai（流派）—— 51种流派，自引用树结构
+// ============================================================
+model LiuPai {
+  id            String    @id
+  mingCheng     String    // 流派名称
+  fuLiuPaiId    String?   // 父流派ID
+  fuLiuPai      LiuPai?   @relation("FuZiLiuPai", fields: [fuLiuPaiId], references: [id])
+  ziLiuPai      LiuPai[]  @relation("FuZiLiuPai")
+  yanShengGuanXi String?  // 衍生关系描述
+  weiKaiChuang  Boolean   @default(false) // 是否未开创
+  feiLiuPai     Boolean   @default(false) // 是否非流派（特殊分类）
+  kaiChuangZhe  String?   // 开创者
+  daoZhu        String?   // 道主
+  disputed      Boolean   @default(false) // 是否有争议
+  disputeShuoMing String? // 争议说明
+
+  // 反向关联
+  guChong       GuChong[]
+  shaZhao       ShaZhao[]
+  xianGuWu      XianGuWu[]
+  zunZheZhuXiu  ZunZhe[]
+  xiuShiZhuXiu  XiuShi[]
+
+  @@map("liu_pai")
+}
+
+// ============================================================
+// 2. GuChong（蛊虫）—— 十转体系
+// 重要约束：仙蛊唯一性不在此表设全局 UNIQUE，
+// 唯一性通过 ChiYouLiShi（持有历史）表的业务逻辑保证。
+// ============================================================
+model GuChong {
+  id             String   @id
+  mingCheng      String   // 蛊虫名称
+  zhuanShu       Int      // 转数（1-10）
+  liuPaiId       String   // 所属流派ID
+  liuPai         LiuPai   @relation(fields: [liuPaiId], references: [id])
+  leiXing        String   // 类型：攻击/防御/移动/辅助/消耗/侦查/治疗
+  shiWu          String   // 食物
+  miaoShu        String?  // 描述
+  shiXianGu      Boolean  // 是否仙蛊
+  weiYiXing      Boolean  // 仙蛊唯一性标记（仅标记，不设 UNIQUE 约束）
+  yiDaShangXian  Boolean  // 是否已达升炼上限
+  heLianLuXian   Json?    // 合炼路线（结构化JSON）
+  lianGuFangFa   Json?    // 炼蛊方法
+
+  // 关联
+  shaZhao        ShaZhaoGuChong[] // 杀招关联（多对多）
+  chiYouLiShi    ChiYouLiShi[]    // 持有历史（仙蛊用）
+
+  // 仙蛊屋核心仙蛊反向关联
+  heXinXianGuWu  XianGuWu[] @relation("HeXinXianGu")
+
+  @@index([liuPaiId])
+  @@index([zhuanShu])
+  @@index([shiXianGu, weiYiXing])
+  @@map("gu_chong")
+}
+
+// ============================================================
+// 3. ChiYouLiShi（持有历史）—— 仙蛊唯一性的核心表
+// 仙蛊唯一性约束绑定在此表上，通过业务逻辑保证：
+// 同一只仙蛊在同一时间锚点只能有一个持有者（jieShuZhangJie 为 null 表示当前持有）
+// ============================================================
+model ChiYouLiShi {
+  id              String  @id
+  guChongId       String  // 蛊虫ID
+  guChong         GuChong @relation(fields: [guChongId], references: [id])
+  chiYouZheId     String  // 持有者ID
+  chiYouZheMingCheng String // 持有者名称
+  kaiShiZhangJie  String  // 持有开始章节锚点
+  jieShuZhangJie  String? // 持有结束章节锚点（null = 当前持有）
+  chiYouLeiXing   String  // 持有类型：直接持有/间接控制
+
+  @@index([guChongId, jieShuZhangJie])
+  @@index([chiYouZheId])
+  @@map("chi_you_li_shi")
+}
+
+// ============================================================
+// 4. ShaZhao（杀招）
+// 重要约束：杀招必须至少关联一只蛊虫，通过 ShaZhaoGuChong 表实现多对多关系
+// ============================================================
+model ShaZhao {
+  id                 String   @id
+  mingCheng          String   // 杀招名称
+  xiaoGuoFenLei      String   // 效果分类：攻伐/防御/挪移/治疗/侦查
+  leiXingFenLei      String   // 类型分类：常规杀招/战场杀招/仙蛊屋/当代蛊阵/上古战阵/图腾杀招/魂修赋能
+  liuPaiId           String   // 所属流派ID
+  liuPai             LiuPai   @relation(fields: [liuPaiId], references: [id])
+  shiXianGuCanFang   Boolean  // 是否仙蛊参与
+  shiXianDaoShaZhao  Boolean  // 是否仙道杀招
+  miaoShu            String?  // 描述
+
+  // 关联蛊虫（多对多，至少一只）
+  guChong            ShaZhaoGuChong[]
+
+  @@index([liuPaiId])
+  @@index([leiXingFenLei])
+  @@map("sha_zhao")
+}
+
+// ============================================================
+// 5. ShaZhaoGuChong（杀招-蛊虫关联表）
+// 杀招与蛊虫的多对多关系表
+// 杀招必须至少关联一只蛊虫（业务逻辑层校验）
+// ============================================================
+model ShaZhaoGuChong {
+  shaZhaoId   String
+  guChongId   String
+  shaZhao     ShaZhao @relation(fields: [shaZhaoId], references: [id], onDelete: Cascade)
+  guChong     GuChong @relation(fields: [guChongId], references: [id], onDelete: Cascade)
+
+  @@id([shaZhaoId, guChongId])
+  @@map("sha_zhao_gu_chong")
+}
+
+// ============================================================
+// 6. XianGuWu（仙蛊屋）
+// ============================================================
+model XianGuWu {
+  id             String   @id
+  mingCheng      String   // 仙蛊屋名称
+  zhuanShu       Int      // 转数（6-9）
+  heXinXianGuId  String   // 核心仙蛊ID
+  heXinXianGu    GuChong  @relation("HeXinXianGu", fields: [heXinXianGuId], references: [id])
+  liuPaiId       String   // 所属流派ID
+  liuPai         LiuPai   @relation(fields: [liuPaiId], references: [id])
+  fuDaiShaZhao   String[] // 附带杀招ID列表
+  suoYouZhe      String   // 所有者
+  weiZhi         String   // 位置（五域）
+  miaoShu        String?  // 描述
+
+  @@index([liuPaiId])
+  @@index([zhuanShu])
+  @@map("xian_gu_wu")
+}
+
+// ============================================================
+// 7. WuYu（五域）
+// 界壁压制逻辑不在数据库层面实现，在业务逻辑层实现
+// ============================================================
+model WuYu {
+  id           String  @id
+  mingCheng    String  // 名称：东海/西漠/北原/南疆/中洲
+  jieBiMingCheng String // 界壁名称
+  jieBiTeXing  String  // 界壁特性
+  miaoShu      String? // 描述
+
+  @@map("wu_yu")
+}
+
+// ============================================================
+// 8. ZunZhe（尊者）
+// ============================================================
+model ZunZhe {
+  id               String   @id
+  mingHao          String   // 名号
+  leiXing          String   // 类型：仙尊/魔尊
+  zhuXiuLiuPaiId   String   // 主修流派ID
+  zhuXiuLiuPai     LiuPai   @relation(fields: [zhuXiuLiuPaiId], references: [id])
+  jiuZhuanXianGu   String[] // 九转仙蛊列表
+  kaiChuangLiuPai  String[] // 开创流派ID列表
+  shouMing         Int      // 寿命（年）
+  shiDai           String   // 所属时代
+  zhuYaoShiJi      String[] // 主要事迹
+  yiLiu            String[] // 遗留传承
+  miaoShu          String?  // 描述
+
+  @@index([zhuXiuLiuPaiId])
+  @@map("zun_zhe")
+}
+
+// ============================================================
+// 9. ShiLi（势力）
+// ============================================================
+model ShiLi {
+  id             String   @id
+  mingCheng      String   // 势力名称
+  leiXing        String   // 类型：正道/魔道/散修/家族/宗门
+  chuangJianZhe  String?  // 创建者
+  chuangJianShiJian String? // 创建时间
+  suoZaiQuYu     String   // 所在区域
+  heXinChengYuan String[] // 核心成员
+  heXinGuChong   String[] // 核心蛊虫ID
+  heXinXianGuWu  String[] // 核心仙蛊屋ID
+  jiaRuTiaoJian  String?  // 加入条件
+  jiaRuLiuCheng   String?  // 加入流程
+  miaoShu        String?  // 描述
+  feiZhengShi    Boolean  @default(false) // 是否非正式
+
+  @@index([leiXing])
+  @@index([suoZaiQuYu])
+  @@map("shi_li")
+}
+
+// ============================================================
+// 10. TianDaoChiLing（天道敕令）—— 任务系统
+// ============================================================
+model TianDaoChiLing {
+  id               String  @id
+  daiHao           String  // 敕令代号
+  fengXianDengJi   String  // 风险等级：凡道杂役/仙道悬赏/生死杀局
+  biaoTi           String  // 标题
+  weiTuoRen        String  // 委托人
+  weiTuoShiLi      String  // 委托势力
+  muBiaoQuYu       String  // 目标区域
+  baoChou          String  // 报酬
+  qingBaoTiShi     String  // 情报提示（必填）
+  tuiJianJingJie   String  // 推荐境界
+  zhuangTai        String  // 状态：待领取/进行中/待审核/已完成/已失败
+  jieZhiShiJian    String  // 截止时间
+
+  @@index([zhuangTai])
+  @@index([fengXianDengJi])
+  @@index([muBiaoQuYu])
+  @@map("tian_dao_chi_ling")
+}
+
+// ============================================================
+// 11. BaoHuangTianShangPin（宝黄天商品）
+// ============================================================
+model BaoHuangTianShangPin {
+  id                 String  @id
+  mingCheng          String  // 商品名称
+  leiXing            String  // 类型：仙材/蛊虫/情报/杀招传承/仙蛊屋图纸
+  dangQianZuiGaoChuJia Float  // 当前最高出价
+  huoBiLeiXing       String  // 货币类型：元石/仙元石/以物易物
+  chuJiaZheDaiHao    String  // 出价者匿名代号
+  daoJiShi           Int     // 倒计时（秒）
+  miaoShu            String? // 描述
+
+  @@index([leiXing])
+  @@index([daoJiShi])
+  @@map("bao_huang_tian_shang_pin")
+}
+
+// ============================================================
+// 12. XiuShi（修士/用户）
+// 预留道痕向量搜索（pgvector），使用 Unsupported 类型
+// ============================================================
+model XiuShi {
+  id              String    @id
+  xianJiBianHao   String    @unique // 仙籍编号
+  mingCheng       String    // 名称
+  chuShen         String    // 出身：散修/正道弟子/魔道传人/家族子弟
+  suoShuShiLi     String    // 所属势力
+  zhuanShu        Int       // 转数/境界
+  xiaoJingJie     String    // 小境界
+  ziZhi           String    // 资质：甲等/乙等/丙等/丁等
+  shiJueTi        String    // 十绝体
+  zhuXiuLiuPaiId  String    // 主修流派ID
+  zhuXiuLiuPai    LiuPai    @relation(fields: [zhuXiuLiuPaiId], references: [id])
+  fuXiuLiuPai     String[]  // 辅修流派ID列表
+  xianYuanShi     Int       @default(0) // 仙元石
+  yuanShi         Int       @default(0) // 元石
+  shouYuanShengYu  Int      // 剩余寿元
+  dangQianWeiZhi   String   // 当前位置
+  zhuangTai       String    // 状态：待命/执行中/被追杀/渡劫中
+  shengWangZhi     Int      @default(0) // 声望值
+  zaiJieDaoJiShi  Int?      // 灾劫倒计时
+  xianQiaoLeiXing  String?  // 仙窍类型：福地/洞天
+  fuDiDengJi      String?   // 福地等级
+  daoHen          Json?     // 道痕列表（结构化JSON）
+  chouHenDuiXiang  Json?    // 仇恨对象列表
+  zaiBanChiLing    String[] // 在办敕令ID列表
+  chuShengQuYu     String?   // 出生区域
+  chuShengQueRen   Boolean   @default(false) // 是否已确认出生点
+  renZhiZhuangTai  String?   // 认知状态
+  kongQiaoYaLi     Int       @default(0) // 空窍压力（十绝体用）
+  gongXunZhi       Int       @default(0) // 天庭功勋值
+  daoZhuLiuPai     String?   // 道主流派
+  yiPoJieChuanCheng String[]  // 已破解传承ID列表
+  xiangHuoYuanLi   Int       @default(0) // 香火愿力（与现实货币、仙元石/元石隔离）
+  xiangHuoChengHao String    @default("无") // 当前供奉称号
+  leiJiGongFengJinE Int      @default(0) // 累计供奉金额（人民币元）
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // 预留：道痕向量搜索（pgvector）
+  // daoHenVector    Unsupported("vector(1536)")?
+
+  @@index([zhuXiuLiuPaiId])
+  @@index([zhuanShu])
+  @@index([zhuangTai])
+  @@index([dangQianWeiZhi])
+  @@map("xiu_shi")
+}
+
+// ============================================================
+// 13. ChuShengQuYu（出生区域）—— 五域两天开局选择
+// ============================================================
+model ChuShengQuYu {
+  id             String   @id
+  mingCheng      String   @unique // 区域名称
+  leiXing        String   // 类型：五域/两天
+  jieBiMingCheng String   // 界壁名称
+  zhuSeDiao      String   // 主色调
+  fuSe           String   // 副色
+  diXingTeZheng  String   // 地形特征
+  daoHenQingXiang String   // 道痕倾向
+  shiLiGeJu      String   // 势力格局
+  chuShiZiYuan   String[] // 初始资源
+  renZhiZhuangTai String   // 认知状态
+  kaiQiaoDiDian  String   // 开窍地点
+  kaiQiaoYiShi   String   // 开窍仪式
+  teSeWeiXian    String   // 特色危险
+  keXinHaoXuanZe Boolean  @default(true) // 可否新号选择
+
+  @@map("chu_sheng_qu_yu")
+}
+
+// ============================================================
+// 14. TianDiMiJing（天地秘境）
+// ============================================================
+model TianDiMiJing {
+  id             String   @id
+  mingCheng      String   @unique // 秘境名称
+  liuPai         String   // 所属流派
+  leiXing        String   // 类型
+  gongNeng       String   // 功能
+  shiFouBeiZhanJu Boolean  @default(false) // 是否被占据
+  zhanJuZhe      String?  // 占据者
+  weiZhi         String?  // 位置
+
+  @@map("tian_di_mi_jing")
+}
+
+// ============================================================
+// 15. FuDi（福地）
+// ============================================================
+model FuDi {
+  id               String   @id
+  mingCheng        String   // 福地名称
+  dengJi           String   // 等级：下等/中等/上等/特等
+  suoShuGuXian     String   // 所属蛊仙
+  yuanZhuYunLuo    Boolean  @default(false) // 原主是否陨落
+  shiJianLiuSuBi   String   // 时间流速比
+  mianJi           Int      // 面积（亩）
+  teChanZiYuan     String[] // 特产资源
+  shiFouKaiFang    Boolean  @default(true) // 是否开放
+  kaiFangTiaoJian  String?  // 开放条件
+  shiFouBeiTunBing Boolean  @default(false) // 是否被吞并
+  tunBingZhe       String?  // 吞并者
+  suoZaiQuYu       String   // 所在区域
+
+  @@index([suoZaiQuYu])
+  @@index([dengJi])
+  @@map("fu_di")
+}
+
+// ============================================================
+// 16. LiLiangChuanCheng（力量传承）
+// ============================================================
+model LiLiangChuanCheng {
+  id               String   @id
+  mingCheng        String   // 传承名称
+  sheLiZhe         String   // 设立者
+  sheLiZheJingJie  String   // 设立者境界
+  sheLiZheZhenYing String   // 设立者阵营：正道/魔道
+  leiXing          String   // 类型：正道传承/魔道传承
+  kaoYanGuanQia    Json     // 考验关卡（结构化JSON）
+  zuiZhongJiangLi  String   // 最终奖励
+  weiZhi           String   // 位置
+  shiFouBeiPoJie   Boolean  @default(false) // 是否已破解
+  poJieZhe         String?  // 破解者
+  laiYuan          String   // 来源：主动设立/死后遗留
+
+  @@index([leiXing])
+  @@index([shiFouBeiPoJie])
+  @@map("li_liang_chuan_cheng")
+}
+
+// ============================================================
+// 17. FaBuRenWu（颁布任务）
+// ============================================================
+model FaBuRenWu {
+  id               String   @id
+  faBuZheId        String   // 颁布者ID
+  biaoTi           String   // 标题
+  miaoShu          String   // 描述
+  muBiaoQuYu       String   // 目标区域
+  fengXianDengJi   String   // 风险等级
+  baoChou          String   // 报酬
+  baoChouTuoGuan   Boolean  @default(true) // 报酬是否托管
+  youXiaoQi        String   // 有效期
+  xianDingShiLi    String?  // 限定势力
+  xianDingJingJie  String?  // 限定境界
+  zhuangTai        String   // 状态：招募中/进行中/已完成/已取消/已流拍
+  jieQuZhe         String[] // 接取者列表
+  niMing           Boolean  @default(false) // 是否匿名
+  createdAt        DateTime @default(now())
+
+  @@index([faBuZheId])
+  @@index([zhuangTai])
+  @@index([muBiaoQuYu])
+  @@map("fa_bu_ren_wu")
+}
+
+// ============================================================
+// 19. TianTingGongXun（天庭功勋）
+// 每个天庭成员一条记录
+// ============================================================
+model TianTingGongXun {
+  id          String   @id
+  xiuShiId    String   @unique // 修士ID
+  gongXunZhi  Int      @default(0) // 功勋值
+  dengJi      String   @default("新晋") // 功勋等级
+  updatedAt   DateTime @updatedAt
+
+  @@index([gongXunZhi])
+  @@map("tian_ting_gong_xun")
+}
+
+// ============================================================
+// 20. DaoZhu（道主记录）
+// 同一个流派只能有一个道主
+// ============================================================
+model DaoZhu {
+  id             String   @id
+  liuPaiId       String   @unique // 流派ID（同一个流派只能有一个道主）
+  daoZhuId       String   // 道主ID
+  kaiChuangShiJian String?  // 开创时间
+  shiFouZaiRen   Boolean  @default(true) // 是否在任
+
+  @@index([daoZhuId])
+  @@map("dao_zhu")
+}
+
+// ============================================================
+// 21. XiangHuoGongFeng（香火供奉记录）
+// 金额 1-200 整数；愿力 = 金额 × 3；匿名供奉不入香火名录
+// ============================================================
+model XiangHuoGongFeng {
+  id            String   @id
+  xianJiBianHao String   // 供奉者仙籍编号
+  jinE          Int      // 供奉金额（人民币元，1-200）
+  yuanLi        Int      // 香火愿力（= 金额 × 3）
+  chengHao      String   // 供奉称号
+  fuYan         String?  // 附言（≤30字）
+  niMing        Boolean  @default(false) // 是否匿名（匿名不入名录）
+  dingDanHao    String?  @unique // 关联现实货币订单号
+  shiJian       String   // 供奉时间
+  createdAt     DateTime @default(now())
+
+  @@index([xianJiBianHao])
+  @@index([niMing])
+  @@index([shiJian])
+  @@map("xiang_huo_gong_feng")
+}
+
+// ============================================================
+// 22. RealWorldPayment（现实货币支付订单）
+// 手续费率 0.6%，金额与到账金额保留两位小数
+// ============================================================
+model RealWorldPayment {
+  id                String   @id
+  dingDanHao        String   @unique // 订单号
+  xianJiBianHao     String   // 供奉者仙籍编号
+  jinE              Int      // 供奉金额（人民币元）
+  shouXuFei         Float    // 支付网关手续费
+  shiJiDaoZhang     Float    // 开发者实际到账
+  zhuangTai         String   @default("待支付") // 待支付/已支付/已取消/已退款
+  chuangJianShiJian String   // 创建时间
+  zhiFuShiJian      String?  // 支付完成时间
+  createdAt         DateTime @default(now())
+
+  @@index([xianJiBianHao])
+  @@index([zhuangTai])
+  @@map("real_world_payment")
+}
+
+// ============================================================
+// 23. XiangHuoDangWei（香火供奉档位）
+// 五个预设快捷档位：¥1 / ¥6 / ¥18 / ¥66 / ¥200
+// ============================================================
+model XiangHuoDangWei {
+  id        String @id
+  dangWeiId String @unique // 档位标识
+  mingCheng String // 档位名称
+  jinE      Int    // 预设金额（人民币元）
+  yuanLi    Int    // 对应香火愿力
+  chengHao  String // 对应供奉称号
+  xuHao     Int    // 展示顺序
+
+  @@map("xiang_huo_dang_wei")
+}
+
+// ============================================================
+// 24. TianYiGongGao（天意全服公告）
+// 发布后不可撤回；须经二次确认
+// 字段命名遵循扩展包四·36.4：tianYiGongGao / tianYiId
+// ============================================================
+model TianYiGongGao {
+  id            String   @id
+  tianYiId      String   // 发布者（天意账号标识）
+  tianYiGongGao String   // 公告内容
+  faBuShiJian   String   // 发布时间
+  yiFaBu        Boolean  @default(false) // 是否已发布
+  yiErCiQueRen  Boolean  @default(false) // 是否经二次确认
+  createdAt     DateTime @default(now())
+
+  @@index([tianYiId])
+  @@index([yiFaBu])
+  @@map("tian_yi_gong_gao")
+}
+
+// ============================================================
+// 25. TianYi（天意账号）
+// 只读账号：可查看统计与供奉记录、发布公告；
+// 不可修改任何玩家的仙元石、境界、蛊虫、传承状态
+// 字段命名遵循扩展包四·36.4：tianYiId / tianYiQuanXian
+// ============================================================
+model TianYi {
+  id              String   @id
+  tianYiId        String   @unique // 天意账号标识
+  mingCheng       String   @default("天意") // 显示名称
+  zhangHaoLeiXing String   @default("TIAN_YI") // 账号类型
+  tianYiQuanXian  String[] // 天意权限（只读）
+  zhiDu           Boolean  @default(true) // 是否只读
+  createdAt       DateTime @default(now())
+
+  @@index([tianYiId])
+  @@map("tian_yi")
+}

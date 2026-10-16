@@ -1,0 +1,581 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
+import WarningBanner from "@/components/WarningBanner";
+import GuCard from "@/components/GuCard";
+import DiBuDaoHang from "@/components/DiBuDaoHang";
+import TianYiGongGaoBanner from "@/components/TianYiGongGaoBanner";
+import QuYuZhuTiGuanLi from "@/components/QuYuZhuTiGuanLi";
+import QuanJuSouSuo from "@/components/QuanJuSouSuo";
+import { useXiuShiStore, getXianYuanDengJi, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
+import { getChengHu } from "@/constants/chengHu";
+import { jieXiQuYuZhuTi } from "@/constants/regionTheme";
+import { tianYiGongGaoList } from "@/data/mock";
+import {
+  BAO_HUANG_TIAN_FAN_JING_JIN_RU,
+  isLiangTianShengLing,
+} from "@/types/baoHuangTian";
+
+/**
+ * 神识中枢首页
+ * 仙网接入后的主控制台，展示修士核心信息与功能入口
+ */
+
+// ========== 仙网情报池 ==========
+const QING_BAO_CHI = [
+  { time: "寅时三刻", content: "南疆十万大山深处出现天道裂痕，疑似有仙蛊出世。" },
+  { time: "寅时一刻", content: "北原王庭第三波灾劫降临，长生天启动镇运天宫。" },
+  { time: "丑时末刻", content: "天庭发布通缉令：方源（六转）现身北原，击杀可得仙蛊奖励。" },
+  { time: "丑时中刻", content: "影宗分魂最近一次出现在西漠狂炎界壁附近。" },
+  { time: "子时末刻", content: "东海苍水界壁因地潮而脆弱，跨域蛊仙请注意仙元消耗。" },
+  { time: "子时初刻", content: "中洲圣贤界壁检测到未知空间波动，疑似上古战阵复苏。" },
+  { time: "亥时三刻", content: "南疆青茅山古月一族招募蛊师，镇压太阴河倒流。" },
+  { time: "亥时初刻", content: "北原长生天运道异动，巨阳仙尊仙僵似乎有所感应。" },
+];
+
+// ========== 灵脉信号强度 ==========
+const LING_MAI_XIN_HAO = [
+  { level: 1, label: "微弱" },
+  { level: 2, label: "一般" },
+  { level: 3, label: "良好" },
+  { level: 4, label: "优秀" },
+  { level: 5, label: "满格" },
+];
+
+// ========== XianWangStatus 组件 ==========
+function XianWangStatus() {
+  const { xiuShi } = useXiuShiStore();
+  const chengHu = getChengHu(xiuShi.zhuanShu);
+  const [currentTime, setCurrentTime] = useState("");
+  const [signalLevel] = useState(4); // 灵脉信号强度
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const hours = now.getHours().toString().padStart(2, "0");
+      const minutes = now.getMinutes().toString().padStart(2, "0");
+      const seconds = now.getSeconds().toString().padStart(2, "0");
+      setCurrentTime(`${hours}:${minutes}:${seconds}`);
+    };
+    updateTime();
+    const timer = setInterval(updateTime, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const signalInfo = LING_MAI_XIN_HAO[signalLevel - 1];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.1 }}
+      className="flex items-center justify-between px-4 py-3 border-b border-[var(--xian-line)]"
+    >
+      {/* 左侧：仙网连接状态 */}
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <div className="w-2 h-2 bg-[var(--xian-primary)] animate-breathe" />
+          <div className="absolute inset-0 w-2 h-2 bg-[var(--xian-primary)]/50 blur-[2px] animate-breathe" />
+        </div>
+        <span className="font-mono text-xs text-[var(--xian-primary)] tracking-wider">
+          {chengHu}，仙网已连接
+        </span>
+      </div>
+
+      {/* 右侧：时间 + 信号 */}
+      <div className="flex items-center gap-4">
+        <span className="font-mono text-xs text-[var(--xian-muted)]">
+          {currentTime}
+        </span>
+        <div className="flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div
+              key={i}
+              className={`w-1 ${
+                i <= signalLevel ? "bg-[var(--xian-primary)]" : "bg-[var(--xian-line)]"
+              }`}
+              style={{ height: `${i * 3 + 4}px` }}
+            />
+          ))}
+          <span className="font-mono text-[10px] text-[var(--xian-muted)] ml-1">
+            {signalInfo.label}
+          </span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ========== XiuShiPanel 组件 ==========
+function XiuShiPanel() {
+  const { xiuShi } = useXiuShiStore();
+  const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
+  const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
+  const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
+  const zhuangTaiStyle = getZhuangTaiStyle(xiuShi.zhuangTai);
+
+  // 寿元最大值（六转蛊仙约500年寿元，凡境约100年）
+  const shouYuanPercent = Math.min((xiuShi.shouYuanShengYu / maxShouYuan) * 100, 100);
+
+  // 能量余量模拟值
+  const nengLiangPercent = xiuShi.zhuanShu >= 6 ? 65 : 72;
+
+  // 凡境/仙境区分
+  const shiXianJing = xiuShi.zhuanShu >= 6;
+  const dengJiMingCheng = shiXianJing ? "仙元等级" : "真元等级";
+  const huoBiMingCheng = shiXianJing ? "仙元石" : "元石";
+  const huoBiShuLiang = shiXianJing ? xiuShi.xianYuanShi : xiuShi.yuanShi;
+  const nengLiangMingCheng = shiXianJing ? "仙元余量" : "真元余量";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.2 }}
+    >
+      <GuCard className="p-5" variant="default" glow={false}>
+        {/* 顶部：仙籍编号 + 状态标签 */}
+        <div className="flex items-start justify-between mb-4">
+          <div className="font-mono text-[11px] text-[var(--xian-muted)] tracking-[0.15em]">
+            仙籍 · {xiuShi.xianJiBianHao}
+          </div>
+          <div
+            className={`px-2 py-0.5 border ${zhuangTaiStyle.bg} ${zhuangTaiStyle.border} ${zhuangTaiStyle.text} font-mono text-[10px] tracking-wider`}
+          >
+            {xiuShi.zhuangTai}
+          </div>
+        </div>
+
+        {/* 境界大字 */}
+        <div className="mb-4">
+          <h2 className="title-serif text-3xl text-[var(--xian-primary)] tracking-wider mb-1">
+            {xiuShi.zhuanShu}转 · {xiuShi.xiaoJingJie}
+          </h2>
+          <div className="font-mono text-sm text-[var(--xian-muted)]">
+            {xiuShi.zhuXiuLiuPai}修士
+          </div>
+        </div>
+
+        {/* 信息网格 */}
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          {/* 等级 */}
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
+              {dengJiMingCheng}
+            </span>
+            <span className="font-mono text-sm text-[var(--xian-primary)]">
+              {xianYuanDengJi}
+            </span>
+          </div>
+          {/* 货币 */}
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
+              {huoBiMingCheng}
+            </span>
+            <span className="font-mono text-sm text-[var(--xian-gold)] font-bold">
+              {huoBiShuLiang.toLocaleString()} 块
+            </span>
+          </div>
+        </div>
+
+        {/* 寿元进度条 */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
+              寿元剩余
+            </span>
+            <span
+              className="font-mono text-xs font-bold"
+              style={{ color: shouYuanColor }}
+            >
+              {xiuShi.shouYuanShengYu} 年
+            </span>
+          </div>
+          <div className="w-full h-2 bg-[var(--xian-line)] skew-progress overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${shouYuanPercent}%` }}
+              transition={{ duration: 1, delay: 0.5, ease: "easeOut" }}
+              className="h-full"
+              style={{ backgroundColor: shouYuanColor }}
+            />
+          </div>
+        </div>
+
+        {/* 能量余量进度条 */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
+              {nengLiangMingCheng}
+            </span>
+            <span className="font-mono text-xs text-[var(--xian-primary)] font-bold">
+              {nengLiangPercent}%
+            </span>
+          </div>
+          <div className="w-full h-2 bg-[var(--xian-line)] skew-progress overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${nengLiangPercent}%` }}
+              transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
+              className="h-full bg-[var(--xian-primary)]"
+            />
+          </div>
+        </div>
+
+        {/* 当前位置 */}
+        <div className="flex items-center gap-2 pt-3 border-t border-[var(--xian-line)]">
+          <span className="text-[var(--xian-primary)] text-sm">◎</span>
+          <span className="font-mono text-xs text-[var(--xian-primary)]">
+            {xiuShi.dangQianWeiZhi}
+          </span>
+        </div>
+      </GuCard>
+    </motion.div>
+  );
+}
+
+// ========== RuKouKaPian 组件 ==========
+function RuKouKaPian() {
+  const router = useRouter();
+  const { xiuShi } = useXiuShiStore();
+
+  // 在办敕令数量
+  const zaiBanShuLiang = xiuShi.zaiBanChiLing.length;
+
+  // 最近一条全局情报
+  const zuiJinQingBao = "南疆十万大山深处出现天道裂痕";
+
+  // 宗门法旨文案（根据势力）
+  const isSanXiu = xiuShi.suoShuShiLi.includes("散修");
+  const zongMenFaZhiText = isSanXiu ? "查看散修联盟公告" : `${xiuShi.suoShuShiLi}法旨`;
+
+  const entries = [
+    {
+      key: "xian-zhi",
+      title: "我的仙职",
+      desc: zaiBanShuLiang > 0 ? `${zaiBanShuLiang} 道敕令在办` : "当前无在办敕令",
+      icon: "⚑",
+      path: "/tian-dao-chi-ling",
+      color: "var(--xian-primary)",
+      delay: 0.3,
+    },
+    {
+      key: "xian-wang",
+      title: "仙网情报",
+      desc: zuiJinQingBao,
+      icon: "✉",
+      path: "/chuan-xun",
+      color: "var(--xian-gold)",
+      delay: 0.4,
+    },
+    {
+      key: "zong-men",
+      title: "宗门法旨",
+      desc: zongMenFaZhiText,
+      icon: "卍",
+      path: isSanXiu ? "/shi-li/san-xiu-lian-meng" : "/shi-li",
+      color: "#A855F7",
+      delay: 0.5,
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      {entries.map((entry) => (
+        <motion.div
+          key={entry.key}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: entry.delay }}
+        >
+          <GuCard
+            className="p-3 h-full cursor-pointer"
+            variant="default"
+            onClick={() => router.push(entry.path)}
+          >
+            <div className="flex flex-col h-full">
+              {/* 图标 */}
+              <div
+                className="text-xl mb-2"
+                style={{ color: entry.color }}
+              >
+                {entry.icon}
+              </div>
+              {/* 标题 */}
+              <div
+                className="title-serif text-sm mb-1"
+                style={{ color: entry.color }}
+              >
+                {entry.title}
+              </div>
+              {/* 描述 */}
+              <div className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed line-clamp-2">
+                {entry.desc}
+              </div>
+            </div>
+          </GuCard>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+// ========== 宝黄天核心入口（第七号强制覆盖包·60.1 入口一 / 扩展包八·权限修订） ==========
+function BaoHuangTianRuKou() {
+  const router = useRouter();
+  const { xiuShi, chuShengQuYu } = useXiuShiStore();
+  const [jinRuTanChuang, setJinRuTanChuang] = useState(false);
+  const shiFouLiangTian = isLiangTianShengLing(chuShengQuYu);
+  const keRu = xiuShi.zhuanShu >= 6 || shiFouLiangTian;
+
+  const handleClick = () => {
+    if (!keRu) {
+      setJinRuTanChuang(true);
+      return;
+    }
+    router.push("/bao-huang-tian");
+  };
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.55 }}
+      >
+        <GuCard
+          variant="gold"
+          glow={keRu}
+          className={`p-4 relative overflow-hidden transition-all duration-300 ${
+            keRu ? "cursor-pointer hover:shadow-[0_0_25px_rgba(197,160,89,0.25)]" : "opacity-50 cursor-not-allowed"
+          }`}
+          onClick={handleClick}
+        >
+          {/* 暗金色背景微光 */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at top right, rgba(197,160,89,0.14) 0%, transparent 62%)",
+            }}
+          />
+          <div className="relative flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 flex items-center justify-center border border-[var(--xian-gold)]/50">
+                <span className="text-2xl text-[var(--xian-gold)]">宮</span>
+              </div>
+              <div>
+                <h3 className="title-serif text-base text-[var(--xian-gold)] tracking-wider mb-0.5">
+                  宝黄天
+                </h3>
+                <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+                  {keRu ? "万宝流通，神识入界" : "凡境禁入 · 仙道方可"}
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="font-mono text-[10px] text-[var(--xian-muted)] mb-0.5">
+                {xiuShi.zhuanShu}转 · {keRu ? "仙元石" : "未解锁"}
+              </div>
+              <div className="font-mono text-sm text-[var(--xian-gold)] font-bold">
+                {keRu ? xiuShi.xianYuanShi : "—"}
+                <span className="text-xs ml-0.5 text-[var(--xian-muted)]">
+                  {keRu ? "块" : ""}
+                </span>
+              </div>
+            </div>
+          </div>
+          {!keRu && (
+            <div className="absolute top-2 right-3 font-mono text-[9px] text-[var(--xian-danger)] tracking-wider">
+              禁入
+            </div>
+          )}
+        </GuCard>
+      </motion.div>
+
+      {/* 凡境禁入弹窗 */}
+      {jinRuTanChuang && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6"
+          onClick={() => setJinRuTanChuang(false)}
+        >
+          <div
+            className="w-full max-w-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <GuCard variant="gold" glow className="p-6 text-center">
+              <div className="text-3xl text-[var(--xian-danger)] mb-3">⊘</div>
+              <p className="font-mono text-sm text-[var(--xian-danger)] leading-relaxed tracking-wider">
+                {BAO_HUANG_TIAN_FAN_JING_JIN_RU}
+              </p>
+              <p className="font-mono text-[11px] text-[var(--xian-muted)] mt-3 leading-relaxed">
+                宝黄天为仙道交易圣地，非仙不能入。
+              </p>
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={() => setJinRuTanChuang(false)}
+                  className="px-5 py-1.5 font-mono text-xs tracking-wider border border-[var(--xian-line)] text-[var(--xian-muted)] hover:border-[var(--xian-gold)] hover:text-[var(--xian-gold)] transition-all"
+                >
+                  知晓
+                </button>
+              </div>
+            </GuCard>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ========== XianWangXinXi 组件 ==========
+function XianWangXinXi() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.6 }}
+    >
+      <GuCard className="p-4">
+        {/* 标题栏 */}
+        <div className="flex items-center justify-between mb-3 pb-2 border-b border-[var(--xian-line)]">
+          <h3 className="title-serif text-sm text-[var(--xian-primary)] tracking-wider flex items-center gap-2">
+            <span className="w-1.5 h-1.5 bg-[var(--xian-primary)] animate-breathe" />
+            仙网情报流
+          </h3>
+          <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+            实时更新
+          </span>
+        </div>
+
+        {/* 竖向滚动信息流 */}
+        <div className="relative h-48 overflow-hidden">
+          <div className="absolute inset-0">
+            <motion.div
+              animate={{ y: ["0%", "-50%"] }}
+              transition={{
+                duration: 30,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+              className="flex flex-col gap-3"
+            >
+              {[...QING_BAO_CHI, ...QING_BAO_CHI].map((item, index) => (
+                <div
+                  key={index}
+                  className="flex gap-3 pb-3 border-b border-[var(--xian-line)]/50 last:border-0"
+                >
+                  {/* 时间戳 */}
+                  <div className="flex-shrink-0 w-16">
+                    <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+                      {item.time}
+                    </span>
+                  </div>
+                  {/* 内容 */}
+                  <div className="flex-1">
+                    <p className="font-mono text-xs text-[var(--xian-primary)]/80 leading-relaxed">
+                      {item.content}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          </div>
+          {/* 顶部渐变遮罩 */}
+          <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-[var(--xian-paper)] to-transparent pointer-events-none z-10"
+            style={{ background: "linear-gradient(to bottom, var(--xian-paper), transparent)" }}
+          />
+          {/* 底部渐变遮罩 */}
+          <div className="absolute bottom-0 left-0 right-0 h-6 pointer-events-none z-10"
+            style={{ background: "linear-gradient(to top, var(--xian-paper), transparent)" }}
+          />
+        </div>
+      </GuCard>
+    </motion.div>
+  );
+}
+
+// ========== 香火名录入口 ==========
+function XiangHuoMingLuRuKou() {
+  const router = useRouter();
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.7 }}
+    >
+      <GuCard
+        variant="gold"
+        className="p-4 cursor-pointer"
+        onClick={() => router.push("/xiang-huo-ming-lu")}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 flex items-center justify-center border border-[var(--xian-gold)]/40">
+              <span className="text-lg text-[var(--xian-gold)]">◎</span>
+            </div>
+            <div>
+              <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider mb-0.5">
+                香火名录
+              </h3>
+              <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+                燃香留名 · 仙网共鉴
+              </p>
+            </div>
+          </div>
+          <span className="text-[var(--xian-gold)] text-sm">›</span>
+        </div>
+      </GuCard>
+    </motion.div>
+  );
+}
+
+// ========== 主页面 ==========
+export default function ShenShiZhongShuPage() {
+  const { xiuShi } = useXiuShiStore();
+  // 依据当前位置解析区域：进入幽天/魂道/暗道等深色区域时强制覆盖主题
+  const quYuZhuTi = jieXiQuYuZhuTi(xiuShi.dangQianWeiZhi);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
+      {/* 区域主题绑定：深色区域强制覆盖，离开自动恢复用户偏好 */}
+      <QuYuZhuTiGuanLi key={quYuZhuTi.mingCheng} quYuMing={quYuZhuTi.mingCheng} />
+
+      {/* 1. 顶部滚动警告横幅 */}
+      <WarningBanner variant="green" />
+
+      {/* 1.5 天意全服公告滚动横幅 */}
+      <TianYiGongGaoBanner gongGaoList={tianYiGongGaoList} />
+
+      {/* 2. 仙网连接状态栏 */}
+      <XianWangStatus />
+
+      {/* 主内容区 */}
+      <div className="flex-1 px-4 py-4 space-y-4 max-w-md mx-auto w-full">
+        {/* 3. 全局搜索栏（关键词「宝黄天/交易/拍卖」首条为宝黄天入口） */}
+        <QuanJuSouSuo />
+
+        {/* 3.5 修士核心面板 */}
+        <XiuShiPanel />
+
+        {/* 4. 三大入口卡片 */}
+        <RuKouKaPian />
+
+        {/* 4.5 宝黄天核心入口（万宝流通 · 神识入界） */}
+        <BaoHuangTianRuKou />
+
+        {/* 5. 仙网实时信息滚动 */}
+        <XianWangXinXi />
+
+        {/* 6. 香火名录入口 */}
+        <XiangHuoMingLuRuKou />
+      </div>
+
+      {/* 6. 底部导航栏 */}
+      <DiBuDaoHang />
+    </div>
+  );
+}

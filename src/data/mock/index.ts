@@ -1,0 +1,45 @@
+/**
+ * Mock数据统一导出
+ */
+
+export { liuPaiList } from "./liuPaiData";
+export { zunZheList } from "./zunZheData";
+export { wuYuList } from "./wuYuData";
+export {
+  shiLiList,
+  getShiLiById,
+  getShiLiByMingCheng,
+  getShiLiByQuYu,
+  getDiDuiShiLiId,
+} from "./shiLiData";
+export { guChongList } from "./guChongData";
+export { chiLingList } from "./tianDaoChiLingData";
+export { shangPinList, qiuGouList } from "./baoHuangTianData";
+export { shaZhaoList } from "./shaZhaoData";
+export { xianGuWuList } from "./xianGuWuData";
+export { chuShengQuYuList } from "./chuShengQuYuData";
+export { tianDiMiJingList } from "./tianDiMiJingData";
+export { chuanChengList } from "./chuanChengData";
+export { diLingTianLingList } from "./diLingTianLingData";
+export { lunDaoTieZiList } from "./lunDaoData";
+export { fuDiList } from "./fuDiData";
+export { dongTianList } from "./dongTianData";
+export {
+  diLiDiDianList,
+  nanJiangDiDianList,
+  dongHaiDiDianList,
+  beiYuanDiDianList,
+  zhongZhouDiDianList,
+  xiMoDiDianList,
+  baiTianDiDianList,
+  heiTianDiDianList,
+  getDiDianByQuYu,
+  findDiDianById,
+  getDiDianPath,
+} from "./diLiDiDianData";
+export {
+  xiangHuoDangWeiList,
+  xiangHuoXiaoHaoChangJingList,
+  xiangHuoMingLuList,
+  tianYiGongGaoList,
+} from "./xiangHuoData";
