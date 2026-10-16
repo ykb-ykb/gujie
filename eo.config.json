@@ -1,0 +1,16 @@
+{
+  "build": {
+    "framework": "next",
+    "buildCommand": "npm run build",
+    "outputDir": ".next",
+    "installCommand": "npm install",
+    "rootDir": "./"
+  },
+  "server": {
+    "runtime": "nodejs22",
+    "handler": ".next/server.js"
+  },
+  "env": {
+    "NODE_ENV": "production"
+  }
+}
