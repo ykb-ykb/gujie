@@ -17,6 +17,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "二转初阶以上",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "七日后",
+    faBuRen: "NJ-GY-001234",
+    faBuShiJian: "三日前",
+    tuoGuanYaJin: 300,
   },
   {
     id: "cl-002",
@@ -31,6 +34,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "一转高阶以上",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "十五日后",
+    faBuRen: "BY-SS-005678",
+    faBuShiJian: "五日前",
+    tuoGuanYaJin: 200,
   },
   {
     id: "cl-003",
@@ -45,6 +51,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "一转中阶以上",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "十日后",
+    faBuRen: "NJ-GY-001235",
+    faBuShiJian: "两日前",
+    tuoGuanYaJin: 150,
   },
 
   // ===== 仙道悬赏 =====
@@ -61,6 +70,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "五转巅峰",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "一月后",
+    faBuRen: "DH-ZD-000001",
+    faBuShiJian: "七日前",
+    tuoGuanYaJin: 30,
   },
   {
     id: "cl-005",
@@ -75,6 +87,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "四转高阶以上",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "二十日后",
+    faBuRen: "XM-BJ-000888",
+    faBuShiJian: "四日前",
+    tuoGuanYaJin: 20,
   },
   {
     id: "cl-006",
@@ -89,6 +104,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "五转初阶以上",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "无截止",
+    faBuRen: "BY-MM-000666",
+    faBuShiJian: "十日前",
+    tuoGuanYaJin: 50,
   },
   {
     id: "cl-007",
@@ -103,6 +121,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "四转巅峰以上",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "半月后",
+    faBuRen: "NJ-ZD-000002",
+    faBuShiJian: "六日前",
+    tuoGuanYaJin: 25,
   },
 
   // ===== 生死杀局 =====
@@ -119,6 +140,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "六转蛊仙",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "无截止",
+    faBuRen: "ZZ-AN-000001",
+    faBuShiJian: "十五日前",
+    tuoGuanYaJin: 100,
   },
   {
     id: "cl-009",
@@ -133,6 +157,9 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "六转蛊仙",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "三月后",
+    faBuRen: "BY-HJ-000001",
+    faBuShiJian: "一月前",
+    tuoGuanYaJin: 200,
   },
   {
     id: "cl-010",
@@ -147,5 +174,8 @@ export const chiLingList: TianDaoChiLing[] = [
     tuiJianJingJie: "七转蛊仙",
     zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
     jieZhiShiJian: "无截止",
+    faBuRen: "NJ-DJ-000099",
+    faBuShiJian: "二十日前",
+    tuoGuanYaJin: 300,
   },
 ];

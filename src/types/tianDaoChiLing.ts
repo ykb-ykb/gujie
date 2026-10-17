@@ -51,6 +51,12 @@ export interface TianDaoChiLing {
   zhuangTai: ChiLingZhuangTai;
   /** 截止时间（可为"无截止"） */
   jieZhiShiJian: string;
+  /** 发布者仙籍编号 */
+  faBuRen: string;
+  /** 发布时间 */
+  faBuShiJian: string;
+  /** 托管押金金额 */
+  tuoGuanYaJin: number;
 }
 
 /** 凡道杂役示例标题池 */

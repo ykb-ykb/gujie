@@ -13,6 +13,13 @@ export {
   getDiDuiShiLiId,
 } from "./shiLiData";
 export { guChongList } from "./guChongData";
+export {
+  materialsList,
+  getCaiLiaoById,
+  getCaiLiaoByType,
+  getCaiLiaoByRankRange,
+  getCaiLiaoByYongTu,
+} from "./materials";
 export { chiLingList } from "./tianDaoChiLingData";
 export { shangPinList, qiuGouList } from "./baoHuangTianData";
 export { shaZhaoList } from "./shaZhaoData";

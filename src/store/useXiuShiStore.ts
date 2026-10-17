@@ -12,6 +12,7 @@ import type {
   HuoBiLeiXing,
   FaBuRenWu,
   ChiLingDengJi,
+  CaiLiao,
 } from "@/types";
 import {
   XianYuanDengJi,
@@ -21,7 +22,7 @@ import {
   BAO_HUANG_TIAN_SHANG_JIA_FEI_LV,
   generateChuJiaZheDaiHao,
 } from "@/types";
-import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList } from "@/data/mock";
+import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById } from "@/data/mock";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -253,6 +254,12 @@ interface XiuShiState {
   /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验 */
   heLianGuChong: (muBiaoGuChongId: string, yuanGuChongIds: string[]) => { ok: boolean; msg: string };
 
+  // ===== 背包材料系统 =====
+  /** 添加材料到背包 */
+  addCaiLiao: (caiLiaoId: string, shuLiang?: number) => { ok: boolean; msg: string };
+  /** 从背包移除材料 */
+  removeCaiLiao: (caiLiaoId: string, shuLiang?: number) => { ok: boolean; msg: string };
+
   // ===== 道痕互斥法则 =====
   /**
    * 道痕互斥校验
@@ -323,6 +330,7 @@ const defaultXiuShi: XiuShi = {
   leiJiGongFengJinE: 0,
   qiYun: 50,
   qiYunShangXian: 100,
+  beiBao: [],
 };
 
 export const useXiuShiStore = create<XiuShiState>((set, get) => ({
@@ -1681,6 +1689,70 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     return {
       ok: true,
       msg: `合炼成功！获得${muBiao.shiXianGu ? "仙蛊" : "凡蛊"}「${muBiao.mingCheng}」。`,
+    };
+  },
+
+  /* ========== 背包材料系统 ========== */
+
+  /**
+   * 添加材料到背包
+   * 若材料已存在则叠加数量（注：当前CaiLiao接口为单条记录，实际可扩展数量字段）
+   */
+  addCaiLiao: (caiLiaoId: string, shuLiang: number = 1): { ok: boolean; msg: string } => {
+    const { xiuShi } = get();
+    const caiLiao = getCaiLiaoById(caiLiaoId);
+    if (!caiLiao) {
+      return { ok: false, msg: "材料不存在，无法添加。" };
+    }
+    if (shuLiang <= 0) {
+      return { ok: false, msg: "添加数量须大于零。" };
+    }
+
+    set((state) => {
+      const nextBeiBao = [...state.xiuShi.beiBao];
+      // 简单实现：每种材料可叠加，以ID去重
+      const yiYou = nextBeiBao.find((c) => c.id === caiLiaoId);
+      if (!yiYou) {
+        nextBeiBao.push(caiLiao);
+      }
+      return {
+        xiuShi: { ...state.xiuShi, beiBao: nextBeiBao },
+      };
+    });
+
+    return {
+      ok: true,
+      msg: `获得${caiLiao.type}「${caiLiao.name}」×${shuLiang}。`,
+    };
+  },
+
+  /**
+   * 从背包移除材料
+   */
+  removeCaiLiao: (caiLiaoId: string, shuLiang: number = 1): { ok: boolean; msg: string } => {
+    const { xiuShi } = get();
+    const caiLiao = getCaiLiaoById(caiLiaoId);
+    if (!caiLiao) {
+      return { ok: false, msg: "材料不存在。" };
+    }
+    if (shuLiang <= 0) {
+      return { ok: false, msg: "移除数量须大于零。" };
+    }
+    const yiYou = xiuShi.beiBao.find((c) => c.id === caiLiaoId);
+    if (!yiYou) {
+      return { ok: false, msg: `背包中并无「${caiLiao.name}」。` };
+    }
+
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        beiBao: state.xiuShi.beiBao.filter((c) => c.id !== caiLiaoId),
+      },
+    }));
+
+    return {
+      ok: true,
+      msg: `消耗${caiLiao.type}「${caiLiao.name}」×${shuLiang}。`,
     };
   },
 }));

@@ -1,16 +1,17 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
-import { chiLingList } from "@/data/mock";
-import type { TianDaoChiLing } from "@/types";
+import { chiLingList as initialChiLingList } from "@/data/mock";
+import type { TianDaoChiLing, HuoBiLeiXing } from "@/types";
 import { ChiLingDengJi, ChiLingZhuangTai, CHI_LING_DENG_JI_YAN_SE } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { jiaoYanFaBuDengJi } from "@/lib/renWuGuiZe";
 import {
   BAO_HUANG_TIAN_FAN_JING_JIN_RU,
   isLiangTianShengLing,
@@ -281,10 +282,20 @@ function ShaiXuanLan({
   );
 }
 
+// ========== 五域选项 ==========
+const WU_YU_XUAN_ZE = ["中洲", "南疆", "北原", "西漠", "东海"];
+
+// ========== 风险等级选项 ==========
+const FENG_XIAN_XUAN_ZE = [
+  { key: ChiLingDengJi.FAN_DAO, label: "凡道杂役" },
+  { key: ChiLingDengJi.XIAN_DAO, label: "仙道悬赏" },
+  { key: ChiLingDengJi.SHENG_SI_JU, label: "生死杀局" },
+];
+
 // ========== 主页面 ==========
 export default function TianDaoChiLingPage() {
   const router = useRouter();
-  const { xiuShi, chuShengQuYu } = useXiuShiStore();
+  const { xiuShi, chuShengQuYu, consumeHuoBi } = useXiuShiStore();
   const [dengJi, setDengJi] = useState<string>("all");
   const [zhuangTai, setZhuangTai] = useState<string>("all");
   const [quYu, setQuYu] = useState<string>("全部");
@@ -292,6 +303,21 @@ export default function TianDaoChiLingPage() {
   // 宝黄天入口禁入弹窗（扩展包八·权限修订）
   const [bhtJinRu, setBhtJinRu] = useState(false);
   const bhtKeRu = xiuShi.zhuanShu >= 6 || isLiangTianShengLing(chuShengQuYu);
+
+  // ===== 颁布仙令弹层 =====
+  const [showFaBu, setShowFaBu] = useState(false);
+  const [biaoTi, setBiaoTi] = useState("");
+  const [miaoShu, setMiaoShu] = useState("");
+  const [muBiaoQuYu, setMuBiaoQuYu] = useState("南疆");
+  const [fengXianDengJi, setFengXianDengJi] = useState<ChiLingDengJi>(ChiLingDengJi.FAN_DAO);
+  const [huoBiLeiXing, setHuoBiLeiXing] = useState<HuoBiLeiXing>("元石");
+  const [baoChouShuLiang, setBaoChouShuLiang] = useState("");
+  const [tiShiMsg, setTiShiMsg] = useState("");
+  const [tiShiType, setTiShiType] = useState<"success" | "error">("success");
+  const [showTiShi, setShowTiShi] = useState(false);
+
+  // 敕令列表（本地 state，支持用户发布新任务）
+  const [chiLingState, setChiLingState] = useState<TianDaoChiLing[]>(initialChiLingList);
 
   const handleBaoHuangTian = () => {
     if (!bhtKeRu) {
@@ -301,10 +327,127 @@ export default function TianDaoChiLingPage() {
     router.push("/bao-huang-tian");
   };
 
+  // ===== 颁布仙令：打开弹层（重置表单） =====
+  const openFaBu = () => {
+    setBiaoTi("");
+    setMiaoShu("");
+    setMuBiaoQuYu("南疆");
+    setFengXianDengJi(ChiLingDengJi.FAN_DAO);
+    setHuoBiLeiXing("元石");
+    setBaoChouShuLiang("");
+    setShowFaBu(true);
+  };
+
+  // ===== 颁布仙令：提交 =====
+  const handleFaBu = () => {
+    // 字段校验
+    if (!biaoTi.trim()) {
+      showError("请填写任务标题。");
+      return;
+    }
+    if (biaoTi.trim().length > 30) {
+      showError("任务标题不得超过 30 字。");
+      return;
+    }
+    if (!miaoShu.trim()) {
+      showError("请填写任务描述。");
+      return;
+    }
+    if (miaoShu.trim().length > 200) {
+      showError("任务描述不得超过 200 字。");
+      return;
+    }
+    const shuLiang = parseInt(baoChouShuLiang, 10);
+    if (isNaN(shuLiang) || shuLiang <= 0) {
+      showError("请填写有效的报酬数量。");
+      return;
+    }
+
+    // 境界校验：凡境（<6转）不得发布仙道悬赏和生死杀局
+    const dengJiJieGuo = jiaoYanFaBuDengJi(fengXianDengJi, xiuShi.zhuanShu);
+    if (!dengJiJieGuo.tongGuo) {
+      showError(dengJiJieGuo.cuoWu ?? "境界不足，无法颁布此等级敕令。");
+      return;
+    }
+
+    // 余额校验
+    const chiYou = huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
+    if (chiYou < shuLiang) {
+      showError(`${huoBiLeiXing}不足，无法托管报酬（当前持有 ${chiYou}）。`);
+      return;
+    }
+
+    // 扣除托管押金
+    if (!consumeHuoBi(huoBiLeiXing, shuLiang)) {
+      showError("扣除托管押金失败。");
+      return;
+    }
+
+    // 生成新敕令
+    const now = new Date();
+    const shiJianStr = `${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const xinId = `fb-${Date.now()}`;
+    // 生成代号：按等级前缀 + 时间戳后3位
+    const dengJiQianZhui =
+      fengXianDengJi === ChiLingDengJi.FAN_DAO
+        ? "凡道-C"
+        : fengXianDengJi === ChiLingDengJi.XIAN_DAO
+        ? "仙道-E"
+        : "生死局-S";
+    const daiHao = `${dengJiQianZhui}-${String(Date.now()).slice(-3)}`;
+
+    // 推荐境界：根据风险等级自动生成
+    let tuiJianJingJie = "二转初阶以上";
+    if (fengXianDengJi === ChiLingDengJi.XIAN_DAO) {
+      tuiJianJingJie = "四转初阶以上";
+    } else if (fengXianDengJi === ChiLingDengJi.SHENG_SI_JU) {
+      tuiJianJingJie = "六转蛊仙";
+    }
+
+    const xinChiLing: TianDaoChiLing = {
+      id: xinId,
+      daiHao,
+      fengXianDengJi,
+      biaoTi: biaoTi.trim(),
+      weiTuoRen: xiuShi.mingCheng,
+      weiTuoShiLi: xiuShi.suoShuShiLi,
+      muBiaoQuYu,
+      baoChou: `${shuLiang}块${huoBiLeiXing}`,
+      qingBaoTiShi: miaoShu.trim().slice(0, 50) + (miaoShu.trim().length > 50 ? "…" : ""),
+      tuiJianJingJie,
+      zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
+      jieZhiShiJian: "一月后",
+      faBuRen: xiuShi.xianJiBianHao,
+      faBuShiJian: shiJianStr,
+      tuoGuanYaJin: shuLiang,
+    };
+
+    // 插入列表最前面
+    setChiLingState((prev) => [xinChiLing, ...prev]);
+
+    // 关闭弹层，显示成功提示
+    setShowFaBu(false);
+    showSuccess(`仙令颁布成功！已托管 ${shuLiang} 块${huoBiLeiXing}作为押金。`);
+  };
+
+  // ===== 提示工具 =====
+  const showSuccess = (msg: string) => {
+    setTiShiMsg(msg);
+    setTiShiType("success");
+    setShowTiShi(true);
+    setTimeout(() => setShowTiShi(false), 2500);
+  };
+  const showError = (msg: string) => {
+    setTiShiMsg(msg);
+    setTiShiType("error");
+    setShowTiShi(true);
+    setTimeout(() => setShowTiShi(false), 2500);
+  };
+
   // 筛选逻辑
   const filteredList = useMemo(() => {
     const ci = souSuoCi.trim().toLowerCase();
-    return chiLingList.filter((item) => {
+    return chiLingState.filter((item) => {
       // 等级筛选
       if (dengJi !== "all" && item.fengXianDengJi !== dengJi) return false;
       // 状态筛选
@@ -321,7 +464,7 @@ export default function TianDaoChiLingPage() {
       }
       return true;
     });
-  }, [dengJi, zhuangTai, quYu, souSuoCi]);
+  }, [dengJi, zhuangTai, quYu, souSuoCi, chiLingState]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
@@ -450,6 +593,285 @@ export default function TianDaoChiLingPage() {
           </div>
         </div>
       )}
+
+      {/* ===== 颁布仙令 FAB 按钮 ===== */}
+      <motion.button
+        type="button"
+        onClick={openFaBu}
+        className="fixed z-40 flex flex-col items-center justify-center"
+        style={{
+          right: "16px",
+          bottom: "24px",
+          width: "64px",
+          height: "64px",
+          borderRadius: "50%",
+          background: "linear-gradient(135deg, #D4AF37 0%, #C5A059 50%, #8B6914 100%)",
+          boxShadow: "0 4px 20px rgba(197, 160, 89, 0.5), 0 0 30px rgba(212, 175, 55, 0.3)",
+          border: "2px solid #E8D5A3",
+        }}
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.95 }}
+      >
+        <span className="text-[var(--xian-paper)] text-2xl font-bold leading-none">+</span>
+        <span className="text-[var(--xian-paper)] font-mono text-[9px] tracking-wider mt-0.5">
+          颁布仙令
+        </span>
+      </motion.button>
+
+      {/* ===== 颁布仙令全屏弹层 ===== */}
+      <AnimatePresence>
+        {showFaBu && (
+          <>
+            {/* 遮罩层 */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-50 bg-black/70"
+              onClick={() => setShowFaBu(false)}
+            />
+            {/* 底部滑入面板 */}
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto"
+              style={{
+                background: "var(--xian-base)",
+                borderTop: "1px solid var(--xian-gold)",
+                borderTopLeftRadius: "16px",
+                borderTopRightRadius: "16px",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 pt-4 pb-8 max-w-md mx-auto">
+                {/* 顶部拉手 */}
+                <div className="flex justify-center mb-4">
+                  <div
+                    className="w-10 h-1 rounded-full"
+                    style={{ background: "var(--xian-line)" }}
+                  />
+                </div>
+
+                {/* 标题 */}
+                <div className="text-center mb-6">
+                  <h2
+                    className="title-serif text-xl tracking-widest mb-1"
+                    style={{ color: "var(--xian-gold)" }}
+                  >
+                    颁布仙令
+                  </h2>
+                  <p className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                    天庭敕令发布系统 · 押金托管
+                  </p>
+                </div>
+
+                {/* 表单字段 */}
+                <div className="space-y-4">
+                  {/* 任务标题 */}
+                  <div>
+                    <label className="block font-mono text-[11px] text-[var(--xian-gold)] tracking-wider mb-1.5">
+                      任务标题 <span className="text-[var(--xian-danger)]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={biaoTi}
+                      onChange={(e) => setBiaoTi(e.target.value.slice(0, 30))}
+                      placeholder="请输入敕令标题（最多30字）"
+                      className="w-full px-3 py-2 font-mono text-sm bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)] transition-colors"
+                      style={{
+                        clipPath: "polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)",
+                      }}
+                    />
+                    <div className="text-right mt-1">
+                      <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+                        {biaoTi.length}/30
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 任务描述 */}
+                  <div>
+                    <label className="block font-mono text-[11px] text-[var(--xian-gold)] tracking-wider mb-1.5">
+                      任务描述 <span className="text-[var(--xian-danger)]">*</span>
+                    </label>
+                    <textarea
+                      value={miaoShu}
+                      onChange={(e) => setMiaoShu(e.target.value.slice(0, 200))}
+                      placeholder="请详细描述任务内容（最多200字）"
+                      rows={4}
+                      className="w-full px-3 py-2 font-mono text-sm bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)] transition-colors resize-none"
+                      style={{
+                        clipPath: "polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)",
+                      }}
+                    />
+                    <div className="text-right mt-1">
+                      <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+                        {miaoShu.length}/200
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 目标区域 */}
+                  <div>
+                    <label className="block font-mono text-[11px] text-[var(--xian-gold)] tracking-wider mb-1.5">
+                      目标区域
+                    </label>
+                    <select
+                      value={muBiaoQuYu}
+                      onChange={(e) => setMuBiaoQuYu(e.target.value)}
+                      className="w-full px-3 py-2 font-mono text-sm bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)] transition-colors cursor-pointer"
+                      style={{
+                        clipPath: "polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)",
+                      }}
+                    >
+                      {WU_YU_XUAN_ZE.map((yu) => (
+                        <option key={yu} value={yu} className="bg-[var(--xian-paper)]">
+                          {yu}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* 风险等级 */}
+                  <div>
+                    <label className="block font-mono text-[11px] text-[var(--xian-gold)] tracking-wider mb-1.5">
+                      风险等级
+                    </label>
+                    <div className="flex gap-2">
+                      {FENG_XIAN_XUAN_ZE.map((opt) => {
+                        const active = fengXianDengJi === opt.key;
+                        const yanSe = CHI_LING_DENG_JI_YAN_SE[opt.key];
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setFengXianDengJi(opt.key)}
+                            className="flex-1 px-2 py-2 font-mono text-[11px] tracking-wider border transition-all"
+                            style={{
+                              borderColor: active ? yanSe : "var(--xian-line)",
+                              color: active ? yanSe : "var(--xian-muted)",
+                              backgroundColor: active ? `${yanSe}15` : "transparent",
+                              clipPath: "polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)",
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 报酬类型 + 数量 */}
+                  <div>
+                    <label className="block font-mono text-[11px] text-[var(--xian-gold)] tracking-wider mb-1.5">
+                      报酬 <span className="text-[var(--xian-danger)]">*</span>
+                    </label>
+                    <div className="flex gap-2">
+                      {/* 报酬类型 */}
+                      <div className="w-28 flex-shrink-0">
+                        <select
+                          value={huoBiLeiXing}
+                          onChange={(e) => setHuoBiLeiXing(e.target.value as HuoBiLeiXing)}
+                          className="w-full px-2 py-2 font-mono text-sm bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)] transition-colors cursor-pointer"
+                          style={{
+                            clipPath: "polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)",
+                          }}
+                        >
+                          <option value="元石" className="bg-[var(--xian-paper)]">元石</option>
+                          <option value="仙元石" className="bg-[var(--xian-paper)]">仙元石</option>
+                        </select>
+                      </div>
+                      {/* 报酬数量 */}
+                      <div className="flex-1">
+                        <input
+                          type="number"
+                          min="1"
+                          value={baoChouShuLiang}
+                          onChange={(e) => setBaoChouShuLiang(e.target.value)}
+                          placeholder="请输入数量"
+                          className="w-full px-3 py-2 font-mono text-sm bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)] transition-colors"
+                          style={{
+                            clipPath: "polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px)",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <p className="font-mono text-[10px] text-[var(--xian-muted)] mt-1.5">
+                      当前持有：{huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi} 块{huoBiLeiXing}
+                    </p>
+                  </div>
+
+                  {/* 托管押金说明 */}
+                  <div
+                    className="p-3 border"
+                    style={{
+                      borderColor: "var(--xian-line)",
+                      backgroundColor: "rgba(197, 160, 89, 0.05)",
+                    }}
+                  >
+                    <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed">
+                      <span style={{ color: "var(--xian-gold)" }}>须知：</span>
+                      颁布敕令须全额托管报酬押金，任务完成后由天庭结算发放。若任务取消，押金原路退还。
+                    </p>
+                  </div>
+                </div>
+
+                {/* 按钮组 */}
+                <div className="flex gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => setShowFaBu(false)}
+                    className="flex-1 py-2.5 font-mono text-sm tracking-wider border border-[var(--xian-line)] text-[var(--xian-muted)] hover:border-[var(--xian-primary)] hover:text-[var(--xian-primary)] transition-all"
+                    style={{
+                      clipPath: "polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)",
+                    }}
+                  >
+                    再想想
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleFaBu}
+                    className="flex-1 py-2.5 font-mono text-sm tracking-wider border text-[var(--xian-paper)] hover:opacity-90 transition-all"
+                    style={{
+                      borderColor: "var(--xian-gold)",
+                      background: "linear-gradient(135deg, #D4AF37 0%, #C5A059 100%)",
+                      clipPath: "polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)",
+                    }}
+                  >
+                    发布敕令
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* ===== Toast 提示 ===== */}
+      <AnimatePresence>
+        {showTiShi && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.2 }}
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 font-mono text-xs tracking-wider border"
+            style={{
+              borderColor: tiShiType === "success" ? "var(--xian-gold)" : "var(--xian-danger)",
+              backgroundColor: "var(--xian-base)",
+              color: tiShiType === "success" ? "var(--xian-gold)" : "var(--xian-danger)",
+              boxShadow: tiShiType === "success"
+                ? "0 4px 20px rgba(197, 160, 89, 0.3)"
+                : "0 4px 20px rgba(255, 51, 51, 0.3)",
+            }}
+          >
+            {tiShiMsg}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 5. 底部导航栏（仙令tab激活） */}
       <DiBuDaoHang />

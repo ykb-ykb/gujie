@@ -6,23 +6,46 @@
 import type { FanGuShi, GuXian, ZiZhiDengJi } from "./guXiu";
 import type { ChouHenDuiXiang } from "./enYuanLu";
 import type { ChiYouGuChong } from "./guChong";
+import type { CaiLiao } from "./materials";
 
 /** 出身类型 */
 export type ChuShenLeiXing = "散修" | "正道弟子" | "魔道传人" | "家族子弟";
 
-/** 十绝体类型 */
+/** 十绝体类型（原著正统八大十绝体） */
 export type ShiJueTi =
   | "无"
-  | "金绝体"
-  | "木绝体"
-  | "水绝体"
-  | "火绝体"
-  | "土绝体"
-  | "雷绝体"
-  | "冰绝体"
-  | "血绝体"
-  | "魂绝体"
-  | "剑绝体";
+  | "太日阳莽体"
+  | "古月阴荒体"
+  | "北冥冰魄体"
+  | "森海轮回体"
+  | "炎煌雷泽体"
+  | "万金妙华体"
+  | "大力真武体"
+  | "逍遥智心体";
+
+/** 十绝体对应流派映射 */
+export const SHI_JUE_TI_LIU_PAI_MAP: Record<Exclude<ShiJueTi, "无">, string> = {
+  太日阳莽体: "宇道",
+  古月阴荒体: "宙道",
+  北冥冰魄体: "冰雪道",
+  森海轮回体: "木道",
+  炎煌雷泽体: "炎道",
+  万金妙华体: "金道",
+  大力真武体: "力道",
+  逍遥智心体: "智道",
+};
+
+/** 十绝体原著描述 */
+export const SHI_JUE_TI_MIAO_SHU: Record<Exclude<ShiJueTi, "无">, string> = {
+  太日阳莽体: "宇道绝体，身蕴大日阳莽之力，空间造诣冠绝天下，然阳火焚身，寿元短促",
+  古月阴荒体: "宙道绝体，身蕴古月阴荒之力，时间法则感悟卓绝，然阴寒蚀魂，易入魔道",
+  北冥冰魄体: "冰雪道绝体，北冥寒冰凝魄，冰道修行一日千里，然体寒至极，生机微弱",
+  森海轮回体: "木道绝体，森罗万象轮回转生，木道底蕴深不可测，然轮回无常，记忆易失",
+  炎煌雷泽体: "炎道绝体，炎煌雷泽交相辉映，炎雷双修势不可挡，然火雷反噬，动辄爆体",
+  万金妙华体: "金道绝体，万金之躯妙华天成，金道锋锐无坚不摧，然金气伤肺，易受内伤",
+  大力真武体: "力道绝体，天生神力真武之躯，力道修行一日千里，然肉身强横，智计稍逊",
+  逍遥智心体: "智道绝体，智计无双逍遥自在，智道推演算无遗策，然心思过甚，寿元有损",
+};
 
 /** 用户修士实体（整合凡境与仙境） */
 export interface XiuShi {
@@ -84,6 +107,8 @@ export interface XiuShi {
   qiYun: number;
   /** 气运上限 */
   qiYunShangXian: number;
+  /** 背包中的材料列表（凡材/仙材等物品道具） */
+  beiBao: CaiLiao[];
 }
 
 /** 仙籍编号生成 */

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import WarningBanner from "@/components/WarningBanner";
 import GuButton from "@/components/GuButton";
 import ForceLightPage from "@/components/ForceLightPage";
+import { useAuthStore } from "@/store/authStore";
 
 /**
  * 仙网接入页（登录页）
@@ -13,13 +15,24 @@ import ForceLightPage from "@/components/ForceLightPage";
  */
 
 export default function LoginPage() {
+  const router = useRouter();
+  const dengLu = useAuthStore((s) => s.dengLu);
   const [xianWangDaoHao, setXianWangDaoHao] = useState("");
   const [xianYuanMiYao, setXianYuanMiYao] = useState("");
+  const [cuoWuTiShi, setCuoWuTiShi] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // 接入仙网逻辑
-    console.log("接入仙网:", { xianWangDaoHao, xianYuanMiYao });
+    setCuoWuTiShi(null);
+
+    const jieGuo = dengLu(xianWangDaoHao, xianYuanMiYao);
+    if (!jieGuo.ok) {
+      setCuoWuTiShi(jieGuo.msg);
+      return;
+    }
+
+    // 登录成功，跳转到神事中枢
+    router.push("/shen-shi-zhong-shu");
   };
 
   return (
@@ -331,6 +344,22 @@ export default function LoginPage() {
                 "
               />
             </div>
+
+            {/* 错误提示 */}
+            <AnimatePresence>
+              {cuoWuTiShi && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="p-3 border border-[var(--xian-danger)]/50 bg-[var(--xian-danger)]/10 clip-card"
+                >
+                  <p className="text-xs text-[var(--xian-danger)] font-mono text-center">
+                    ⚠ {cuoWuTiShi}
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* 接入仙网按钮 */}
             <motion.div

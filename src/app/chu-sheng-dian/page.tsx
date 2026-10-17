@@ -8,6 +8,14 @@ import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import { chuShengQuYuList } from "@/data/mock";
 import type { ChuShengQuYu } from "@/types";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { useAuthStore } from "@/store/authStore";
+import { ZiZhiDengJi } from "@/types/guXiu";
+import {
+  SHI_JUE_TI_LIU_PAI_MAP,
+  SHI_JUE_TI_MIAO_SHU,
+} from "@/types/xiuShi";
+import type { ShiJueTi } from "@/types/xiuShi";
 
 /* ========== 常量定义 ========== */
 
@@ -49,15 +57,96 @@ const REN_ZHI_ZHUANG_TAI_STYLE: Record<string, { bg: string; border: string; tex
   },
 };
 
+/* ========== 资质数据（与注册页一致） ========== */
+
+const ZI_ZHI_DATA = [
+  {
+    id: "jiaDeng",
+    dengJi: ZiZhiDengJi.JIA_DENG,
+    mingCheng: "甲等",
+    miaoShu: "天资卓绝，天庭会优先招募",
+    zhenYuanXiShu: 1.2,
+    shouYuan: 100,
+  },
+  {
+    id: "yiDeng",
+    dengJi: ZiZhiDengJi.YI_DENG,
+    mingCheng: "乙等",
+    miaoShu: "中上之姿，修行顺畅",
+    zhenYuanXiShu: 1.0,
+    shouYuan: 80,
+  },
+  {
+    id: "bingDeng",
+    dengJi: ZiZhiDengJi.BING_DENG,
+    mingCheng: "丙等",
+    miaoShu: "资质平庸，仙途渺茫，勤能补拙",
+    zhenYuanXiShu: 0.8,
+    shouYuan: 60,
+  },
+  {
+    id: "dingDeng",
+    dengJi: ZiZhiDengJi.DING_DENG,
+    mingCheng: "丁等",
+    miaoShu: "资质低劣，修行艰难，多止步于三四转",
+    zhenYuanXiShu: 0.6,
+    shouYuan: 40,
+  },
+];
+
+/** 加权随机生成资质
+ *  丁等 50%、丙等 30%、乙等 15%、甲等 4.9%、十绝体 0.1%
+ */
+function suiJiShengChengZiZhi(): {
+  ziZhi: string; // 甲乙丙丁 or 十绝体名称
+  dengJi: ZiZhiDengJi | null; // 十绝体时为 null
+  shiJueTi: ShiJueTi | null;
+  liuPai: string | null; // 推荐主修流派
+  miaoShu: string;
+} {
+  const rand = Math.random() * 100;
+  if (rand < 50) {
+    const zi = ZI_ZHI_DATA[3];
+    return { ziZhi: zi.mingCheng, dengJi: zi.dengJi, shiJueTi: null, liuPai: null, miaoShu: zi.miaoShu };
+  }
+  if (rand < 80) {
+    const zi = ZI_ZHI_DATA[2];
+    return { ziZhi: zi.mingCheng, dengJi: zi.dengJi, shiJueTi: null, liuPai: null, miaoShu: zi.miaoShu };
+  }
+  if (rand < 95) {
+    const zi = ZI_ZHI_DATA[1];
+    return { ziZhi: zi.mingCheng, dengJi: zi.dengJi, shiJueTi: null, liuPai: null, miaoShu: zi.miaoShu };
+  }
+  if (rand < 99.9) {
+    const zi = ZI_ZHI_DATA[0];
+    return { ziZhi: zi.mingCheng, dengJi: zi.dengJi, shiJueTi: null, liuPai: null, miaoShu: zi.miaoShu };
+  }
+  // 十绝体 0.1%
+  const jueTiList = Object.keys(SHI_JUE_TI_LIU_PAI_MAP) as Array<Exclude<ShiJueTi, "无">>;
+  const jueTi = jueTiList[Math.floor(Math.random() * jueTiList.length)];
+  const liuPai = SHI_JUE_TI_LIU_PAI_MAP[jueTi];
+  const miaoShu = SHI_JUE_TI_MIAO_SHU[jueTi] ?? "十绝之体，天妒英才";
+  return { ziZhi: jueTi, dengJi: null, shiJueTi: jueTi, liuPai, miaoShu };
+}
+
 /* ========== 主组件 ========== */
 
 export default function ChuShengDianPage() {
   const router = useRouter();
+  const { updateXiuShi, setChuShengQuYu, confirmChuSheng } = useXiuShiStore();
+  const { currentDaoHao } = useAuthStore();
 
   /* ---- 状态 ---- */
 
+  // 阶段：xuanZe（选择出生地）→ kaiQiao（开窍仪式）→ wanCheng（完成）
+  const [jieDuan, setJieDuan] = useState<"xuanZe" | "kaiQiao" | "wanCheng">("xuanZe");
   const [xuanZhongQuYuId, setXuanZhongQuYuId] = useState<string | null>(null);
   const [showQueRenTanChuang, setShowQueRenTanChuang] = useState(false);
+
+  // 开窍相关状态
+  const [kaiQiaoZhong, setKaiQiaoZhong] = useState(false);
+  const [kaiQiaoJieGuo, setKaiQiaoJieGuo] = useState<ReturnType<typeof suiJiShengChengZiZhi> | null>(null);
+  const [kaiQiaoJinDu, setKaiQiaoJinDu] = useState(0);
 
   /* ---- 计算属性 ---- */
 
@@ -92,7 +181,81 @@ export default function ChuShengDianPage() {
   };
 
   const handleZuiZhongQueRen = () => {
-    // 确认后跳转至神识中枢
+    if (!xuanZhongQuYuId || !dangQianQuYu) return;
+    setShowQueRenTanChuang(false);
+    // 保存出生地
+    setChuShengQuYu(dangQianQuYu.mingCheng);
+    // 进入开窍阶段
+    setJieDuan("kaiQiao");
+  };
+
+  /** 执行开窍仪式 */
+  const handleKaiQiao = () => {
+    if (kaiQiaoZhong || !dangQianQuYu) return;
+    setKaiQiaoZhong(true);
+    setKaiQiaoJinDu(0);
+    setKaiQiaoJieGuo(null);
+
+    // 模拟开窍进度动画（2秒）
+    let jinDu = 0;
+    const jianGe = setInterval(() => {
+      jinDu += Math.random() * 15 + 5;
+      if (jinDu >= 100) {
+        jinDu = 100;
+        clearInterval(jianGe);
+        // 生成资质结果
+        const jieGuo = suiJiShengChengZiZhi();
+        setKaiQiaoJieGuo(jieGuo);
+        setKaiQiaoZhong(false);
+        // 写入修士数据
+        const quYuMing = dangQianQuYu.mingCheng;
+        const shiJueTi = jieGuo.shiJueTi ?? "无";
+        const ziZhi = jieGuo.dengJi ?? ZiZhiDengJi.BING_DENG;
+        const shouYuan = jieGuo.dengJi
+          ? ZI_ZHI_DATA.find((z) => z.dengJi === jieGuo.dengJi)?.shouYuan ?? 60
+          : 50; // 十绝体寿元较短
+        const zhuXiuLiuPai = jieGuo.liuPai ?? "力道"; // 默认力道
+        const yuJian: Record<string, string> = {
+          中洲: "ZZ", 南疆: "NJ", 北原: "BY", 西漠: "XM", 东海: "DH",
+        };
+        const liuPaiJian: Record<string, string> = {
+          力道: "LD", 宇道: "UY", 宙道: "ZOD", 冰雪道: "BXD",
+          木道: "MD", 炎道: "YD", 金道: "JD", 智道: "ZHD",
+        };
+        const yuJianZhi = yuJian[quYuMing] ?? "ZZ";
+        const liuJianZhi = liuPaiJian[zhuXiuLiuPai] ?? "LD";
+        const suiJi = Math.floor(100000 + Math.random() * 900000).toString();
+        const xianJiBianHao = `${yuJianZhi}-${liuJianZhi}-${suiJi}`;
+
+        updateXiuShi({
+          xianJiBianHao,
+          zhuanShu: 1,
+          xiaoJingJie: "初阶",
+          ziZhi,
+          shiJueTi,
+          zhuXiuLiuPai,
+          fuXiuLiuPai: [],
+          shouYuanShengYu: shouYuan,
+          dangQianWeiZhi: `${quYuMing} · 青茅山`,
+          yuanShi: 10,
+          xianYuanShi: 0,
+          daoHenLieBiao: [],
+        });
+
+        // 确认出生
+        confirmChuSheng();
+
+        // 保存到 auth store 的用户数据中
+        setTimeout(() => {
+          setJieDuan("wanCheng");
+        }, 500);
+      }
+      setKaiQiaoJinDu(jinDu);
+    }, 100);
+  };
+
+  /** 完成引导，进入仙网 */
+  const handleJinRuXianWang = () => {
     router.push("/shen-shi-zhong-shu");
   };
 
@@ -102,6 +265,187 @@ export default function ChuShengDianPage() {
 
   /* ---- 渲染 ---- */
 
+  // 开窍阶段
+  if (jieDuan === "kaiQiao") {
+    return (
+      <div className="min-h-screen bg-[var(--xian-base)] text-[var(--xian-primary)] flex flex-col items-center justify-center px-4">
+        <WarningBanner variant="gold" />
+        <div className="w-full max-w-md flex-1 flex flex-col items-center justify-center">
+          <AnimatePresence mode="wait">
+            {!kaiQiaoJieGuo ? (
+              <motion.div
+                key="kaiqiao-ing"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="w-full text-center"
+              >
+                {/* 开窍阵纹 */}
+                <div className="relative w-40 h-40 mx-auto mb-8">
+                  <div className="absolute inset-0 border-2 border-[var(--xian-gold)] rounded-full animate-spin" style={{ animationDuration: "3s" }} />
+                  <div className="absolute inset-4 border border-[var(--xian-gold)]/50 rounded-full animate-spin" style={{ animationDuration: "2s", animationDirection: "reverse" }} />
+                  <div className="absolute inset-8 border border-[var(--xian-gold)]/30 rounded-full animate-spin" style={{ animationDuration: "1.5s" }} />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="title-serif text-2xl text-[var(--xian-gold)] animate-breathe">
+                      窍
+                    </span>
+                  </div>
+                </div>
+
+                <h2 className="title-serif text-2xl text-[var(--xian-gold)] mb-3 tracking-widest">
+                  开窍仪式进行中
+                </h2>
+                <p className="font-mono text-sm text-[var(--xian-muted)] mb-6">
+                  天道有感，资质自显
+                </p>
+
+                {/* 进度条 */}
+                <div className="w-full h-2 bg-[var(--xian-inset)] border border-[var(--xian-line)] mb-3 overflow-hidden">
+                  <motion.div
+                    className="h-full bg-[var(--xian-gold)]"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${kaiQiaoJinDu}%` }}
+                    transition={{ duration: 0.1 }}
+                  />
+                </div>
+                <p className="font-mono text-xs text-[var(--xian-muted)]">
+                  {Math.floor(kaiQiaoJinDu)}%
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="kaiqiao-result"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, type: "spring" }}
+                className="w-full"
+              >
+                <GuCard
+                  variant={kaiQiaoJieGuo.shiJueTi ? "blood" : "gold"}
+                  glow
+                  className="p-6 text-center"
+                >
+                  {/* 十绝体特殊标识 */}
+                  {kaiQiaoJieGuo.shiJueTi && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                      className="mb-4"
+                    >
+                      <span className="inline-block px-3 py-1 bg-[var(--xian-danger)]/15 border border-[var(--xian-danger)] text-[var(--xian-danger)] font-mono text-xs tracking-widest">
+                        ★ 天现异象 · 十绝降世 ★
+                      </span>
+                    </motion.div>
+                  )}
+
+                  {/* 资质结果 */}
+                  <h2
+                    className={`title-serif text-3xl mb-3 tracking-widest ${
+                      kaiQiaoJieGuo.shiJueTi
+                        ? "text-[var(--xian-danger)]"
+                        : "text-[var(--xian-gold)]"
+                    }`}
+                  >
+                    {kaiQiaoJieGuo.ziZhi}
+                  </h2>
+
+                  <p className="font-mono text-sm text-[var(--xian-primary)]/80 leading-relaxed mb-4">
+                    {kaiQiaoJieGuo.miaoShu}
+                  </p>
+
+                  {/* 分割线 */}
+                  <div className="border-t border-[var(--xian-line)] my-4" />
+
+                  {/* 详细信息 */}
+                  <div className="space-y-2 text-left">
+                    <div className="flex justify-between">
+                      <span className="font-mono text-xs text-[var(--xian-muted)]">
+                        主修流派
+                      </span>
+                      <span className="font-mono text-xs text-[var(--xian-primary)]">
+                        {kaiQiaoJieGuo.liuPai ?? "力道"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-mono text-xs text-[var(--xian-muted)]">
+                        寿元
+                      </span>
+                      <span className="font-mono text-xs text-[var(--xian-primary)]">
+                        {kaiQiaoJieGuo.dengJi
+                          ? ZI_ZHI_DATA.find((z) => z.dengJi === kaiQiaoJieGuo.dengJi)?.shouYuan ?? 60
+                          : 50}
+                        载
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-mono text-xs text-[var(--xian-muted)]">
+                        境界
+                      </span>
+                      <span className="font-mono text-xs text-[var(--xian-gold)]">
+                        一转初阶
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 十绝体警告 */}
+                  {kaiQiaoJieGuo.shiJueTi && (
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.6 }}
+                      className="mt-4 pt-4 border-t border-[var(--xian-danger)]/30 font-mono text-xs text-[var(--xian-danger)] leading-relaxed"
+                    >
+                      ⚠ 十绝之体，天资绝世，然天妒英才，多不得好死。
+                      空窍压力随境界倍增，六十则爆体而亡。
+                    </motion.p>
+                  )}
+                </GuCard>
+
+                {/* 进入仙网按钮 */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.8 }}
+                  className="mt-6"
+                >
+                  <GuButton
+                    variant="gold"
+                    size="lg"
+                    onClick={handleJinRuXianWang}
+                    className="w-full"
+                  >
+                    踏入仙途
+                  </GuButton>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* 点击开窍按钮（仅初始状态显示） */}
+          {!kaiQiaoZhong && !kaiQiaoJieGuo && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="mt-8 w-full"
+            >
+              <GuButton
+                variant="gold"
+                size="lg"
+                onClick={handleKaiQiao}
+                className="w-full"
+              >
+                测骨开窍
+              </GuButton>
+            </motion.div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // 选择出生地阶段（默认）
   return (
     <div className="min-h-screen bg-[var(--xian-base)] text-[var(--xian-primary)] flex flex-col">
       {/* 顶部警告横幅 */}

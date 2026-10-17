@@ -25,3 +25,4 @@ export * from "./tianYi";
 export * from "./lunDao";
 export * from "./yeWaiYuXi";
 export * from "./diLiDiDian";
+export * from "./materials";
