@@ -38,13 +38,15 @@ export default function GuCard({
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.3 }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
       className={`
         relative bg-[var(--xian-paper)] border ${borderColor} ${glowClass}
-        clip-card
-        ${onClick ? "cursor-pointer hover:bg-[var(--xian-primary)]/10 transition-colors" : ""}
+        shadow-xianCard
+        p-4
+        transition-all duration-200
+        ${onClick ? "cursor-pointer hover:shadow-[var(--xian-shadow)] hover:-translate-y-0.5 active:translate-y-0" : ""}
         ${className}
       `}
       onClick={onClick}

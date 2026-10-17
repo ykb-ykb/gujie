@@ -60,8 +60,8 @@ const WU_YU_SE_KA: Record<string, QuYuZhuTiPeiZhi> = {
     fenLei: "五域",
     isDark: false,
     seXi: "LIGHT",
-    primaryColor: "#2E7D32", // 森林翠绿（十万大山郁郁葱葱）
-    secondaryColor: "#00C853", // 幽绿（极小面积点缀，严禁做背景）
+    primaryColor: "#32CD32", // LimeGreen 亮绿（十万大山生机勃勃，带毒道妖异感）
+    secondaryColor: "#00FF7F", // SpringGreen 春绿（高亮点缀，严禁做背景）
     backgroundColor: "#FDFBF7",
     diMiaoTeZheng: "十万大山，山寨家族为主，多土道毒道，隐修最多",
     renZhiZhuangTai: "模糊认知",

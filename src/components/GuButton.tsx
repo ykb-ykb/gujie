@@ -27,11 +27,11 @@ export default function GuButton({
 }: GuButtonProps) {
   const variantClasses = {
     primary:
-      "bg-[var(--xian-primary)] text-[var(--xian-base)] hover:brightness-115 active:brightness-90",
+      "bg-[var(--xian-primary)] text-[var(--xian-base)] hover:brightness-115 active:brightness-90 shadow-md hover:shadow-lg",
     gold:
-      "bg-[var(--xian-gold)] text-[var(--xian-ink)] hover:brightness-110 active:brightness-90",
+      "bg-[var(--xian-gold)] text-[var(--xian-ink)] hover:brightness-110 active:brightness-90 shadow-md hover:shadow-lg",
     blood:
-      "bg-[var(--xian-danger)] text-white hover:brightness-110 active:brightness-90",
+      "bg-[var(--xian-danger)] text-white hover:brightness-110 active:brightness-90 shadow-md hover:shadow-lg",
     ghost:
       "bg-transparent border border-[var(--xian-line)] text-[var(--xian-primary)] hover:bg-[var(--xian-paper)] hover:border-[var(--xian-primary)]",
   }[variant];
@@ -49,11 +49,11 @@ export default function GuButton({
       disabled={disabled}
       className={`
         font-mono font-semibold
-        clip-card
-        transition-[filter,background-color,border-color] duration-200
+        transition-all duration-200 ease-out
+        active:scale-[0.97]
         ${variantClasses}
         ${sizeClasses}
-        ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
+        ${disabled ? "opacity-40 cursor-not-allowed pointer-events-none" : "cursor-pointer"}
         ${className}
       `}
     >

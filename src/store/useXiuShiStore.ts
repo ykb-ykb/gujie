@@ -295,34 +295,27 @@ interface XiuShiState {
   getDaoHenChongTuJianYi: () => number;
 }
 
-/** 默认修士数据（六转力道蛊仙，散修，南疆青茅山） */
+/** 默认修士数据（一转初阶凡境修士，散修，南疆青茅山） */
 const defaultXiuShi: XiuShi = {
   xianJiBianHao: "NJ-LD-047291",
   mingCheng: "无名散修",
   chuShen: "散修",
   suoShuShiLi: "散修联盟",
-  zhuanShu: 6,
-  xiaoJingJie: "中阶",
+  zhuanShu: 1,
+  xiaoJingJie: "初阶",
   ziZhi: ZiZhiDengJi.YI_DENG,
   shiJueTi: "无",
   zhuXiuLiuPai: "力道",
-  fuXiuLiuPai: ["魂道", "奴道"],
-  xianYuanShi: 500,
-  yuanShi: 5000,
-  shouYuanShengYu: 127,
+  fuXiuLiuPai: [],
+  xianYuanShi: 0,
+  yuanShi: 10,
+  shouYuanShengYu: 100,
   dangQianWeiZhi: "南疆 · 青茅山",
   zhuangTai: "待命",
   shengWangZhi: 0,
   kongQiaoFanGu: [],
   xianQiaoXianGu: [],
-  zaiJieDaoJiShi: 23,
-  xianQiaoLeiXing: "福地",
-  fuDiDengJi: "下等福地",
-  daoHenLieBiao: [
-    { liuPaiId: "li-dao", leiXing: "力道", shuLiang: 3200 },
-    { liuPaiId: "hun-dao", leiXing: "魂道", shuLiang: 800 },
-    { liuPaiId: "nu-dao", leiXing: "奴道", shuLiang: 500 },
-  ],
+  daoHenLieBiao: [],
   chouHenLieBiao: [],
   zaiBanChiLing: [],
   xiangHuoYuanLi: 0,

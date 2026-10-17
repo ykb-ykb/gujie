@@ -1,6 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap");
 @import "tailwindcss";
 
+/* Tailwind v4 源码扫描范围（确保生产环境不丢样式） */
+@source "../**/*.{js,ts,jsx,tsx,mdx}";
+@source "../../components/**/*.{js,ts,jsx,tsx}";
+@source "../../lib/**/*.{js,ts,jsx,tsx}";
+@source "../../store/**/*.{js,ts,jsx,tsx}";
+@source "../../data/**/*.{js,ts,jsx,tsx}";
+@source "../../constants/**/*.{js,ts,jsx,tsx}";
+@source "../../types/**/*.{js,ts,jsx,tsx}";
+
 /* ========== 双主题色板（强制覆盖包五·第二条） ==========
  * 亮色区域：南疆 / 东海 / 西漠 / 北原 / 中洲 / 白天 / 常规福地洞天
  * 深色区域：幽天 / 黑天 / 魂道 / 暗道 / 部分魔道福地
@@ -10,8 +19,8 @@
 /* ---- 亮色系：白、黄、金 ---- */
 :root,
 .theme-light {
-  --xian-base: #ffffff;            /* 纯白背景 */
-  --xian-paper: #fdfbf7;           /* 宣纸白卡片 */
+  --xian-base: #fdfbf7;            /* 珍珠白页面底色 */
+  --xian-paper: #ffffff;           /* 纯白卡片底 */
   --xian-inset: #f7f3ea;           /* 卡片内嵌区 */
   --xian-line: #e5dcc8;            /* 分隔线 / 默认边框 */
   --xian-gold: #c5a059;            /* 暗金边框 */
@@ -24,6 +33,9 @@
   --xian-warn-bg: #fff8e7;         /* 警告横幅淡金底 */
   --xian-region: #c5a059;          /* 区域点缀色 */
   --xian-shadow: 0 4px 12px rgba(197, 160, 89, 0.15);
+  --xian-card-shadow: 0 2px 8px rgba(197, 160, 89, 0.1);
+  --xian-btn-radius: 6px;          /* 按钮圆角 */
+  --xian-card-radius: 8px;         /* 卡片圆角 */
 }
 
 /* ---- 深色系：黑、暗紫、暗红、幽绿（保留老旧暗金质感） ---- */
@@ -42,6 +54,9 @@
   --xian-warn-bg: #2e0a0a;         /* 警告横幅暗红底 */
   --xian-region: #8c7a5b;          /* 区域点缀色 */
   --xian-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+  --xian-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  --xian-btn-radius: 6px;
+  --xian-card-radius: 8px;
 }
 
 /* 魂道幽绿变体（荡魂山 / 落魄谷 / 迷魂湖 / 幽天） */
@@ -70,6 +85,12 @@
   --color-xianWarnBg: var(--xian-warn-bg);
   --color-xianRegion: var(--xian-region);
 
+  --shadow-xianCard: var(--xian-card-shadow);
+  --shadow-xianGlow: var(--xian-shadow);
+
+  --radius-xianBtn: var(--xian-btn-radius);
+  --radius-xianCard: var(--xian-card-radius);
+
   /* 字体规范 */
   --font-mono: "JetBrains Mono", monospace;       /* 正文：等宽，模拟仙网终端信息输出 */
   --font-serif: "Noto Serif SC", serif;           /* 标题：古风衬线 */
@@ -97,9 +118,9 @@ body {
   background-image: none !important;
 }
 
-/* 禁止圆角 - 所有组件使用切角矩形 */
+/* 默认圆角规范（可被 Tailwind 类覆盖） */
 * {
-  border-radius: 0 !important;
+  border-radius: var(--xian-btn-radius);
 }
 
 /* 选中文本颜色 */
