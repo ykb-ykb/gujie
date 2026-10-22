@@ -107,7 +107,10 @@ export default function ChiLingDetailPage() {
 function ChiLingDetailPageContent() {
   const params = useParams();
   const router = useRouter();
-  const { xiuShi, acceptChiLing, fangQiChiLing, wanChengChiLing } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const acceptChiLing = useXiuShiStore((s) => s.acceptChiLing);
+  const fangQiChiLing = useXiuShiStore((s) => s.fangQiChiLing);
+  const wanChengChiLing = useXiuShiStore((s) => s.wanChengChiLing);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showFangQiConfirm, setShowFangQiConfirm] = useState(false);
   const [tishi, setTishi] = useState<string | null>(null);

@@ -255,7 +255,7 @@ function FaTieTanChuang({
   onClose: () => void;
   onPublish: (tieZi: LunDaoTieZi) => void;
 }) {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chengHu = getChengHu(xiuShi.zhuanShu);
 
   const [banKuai, setBanKuai] = useState<LunDaoBanKuai>(LunDaoBanKuai.LUN_DAO);

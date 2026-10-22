@@ -1,4 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap");
+/* 性能优化：移除 Google Fonts 外链（国内环境阻塞渲染，EdgeOne 构建亦无法回源）。
+   字体改用系统字体栈：零外部请求、零 FOUT 闪烁、零阻塞。 */
 @import "tailwindcss";
 
 /* Tailwind v4 源码扫描范围（确保生产环境不丢样式） */
@@ -107,7 +108,7 @@ body {
   margin: 0;
   background-color: var(--xian-base);
   color: var(--xian-ink);
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.35s ease, color 0.35s ease;
@@ -252,7 +253,7 @@ body {
 
 /* ========== 仙网终端风格 ========== */
 .terminal-text {
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   font-size: 12px;
   line-height: 1.6;
   letter-spacing: 0.02em;
@@ -260,7 +261,7 @@ body {
 
 /* ========== 古风标题风格 ========== */
 .title-serif {
-  font-family: "Noto Serif SC", serif;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -281,7 +282,7 @@ body {
   border: 1px solid var(--xian-gold);
   color: var(--xian-gold);
   font-size: 10px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
 
 /* ========== 动态主题色（出生区域主题系统） ========== */
@@ -384,7 +385,7 @@ body {
     var(--xian-bright-gold)
   ) !important;
   color: var(--xian-ink);
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   font-weight: 600;
   letter-spacing: 0.15em;
   transition: filter 0.2s ease, background-image 0.2s ease;
@@ -443,7 +444,7 @@ body {
   width: 100%;
   background-color: var(--xianghuo-gold);
   color: var(--xian-ink);
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   font-weight: 600;
   letter-spacing: 0.2em;
   transition: background-color 0.2s ease;

@@ -584,7 +584,7 @@ function FeiTianTingChengYuan() {
 
 // ========== 主页面 ==========
 export default function TianTingGongXunPage() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 模拟功勋值（实际应从后端获取）
   const gongXunZhi = 680;

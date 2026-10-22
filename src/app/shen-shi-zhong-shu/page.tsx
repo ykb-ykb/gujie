@@ -46,7 +46,7 @@ const LING_MAI_XIN_HAO = [
 
 // ========== XianWangStatus 组件 ==========
 function XianWangStatus() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chengHu = getChengHu(xiuShi.zhuanShu);
   const [currentTime, setCurrentTime] = useState("");
   const [signalLevel] = useState(4); // 灵脉信号强度
@@ -110,7 +110,7 @@ function XianWangStatus() {
 
 // ========== XiuShiPanel 组件 ==========
 function XiuShiPanel() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
@@ -239,7 +239,7 @@ function XiuShiPanel() {
 // ========== RuKouKaPian 组件 ==========
 function RuKouKaPian() {
   const router = useRouter();
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 在办敕令数量
   const zaiBanShuLiang = xiuShi.zaiBanChiLing.length;
@@ -325,7 +325,8 @@ function RuKouKaPian() {
 // ========== 宝黄天核心入口（第七号强制覆盖包·60.1 入口一 / 扩展包八·权限修订） ==========
 function BaoHuangTianRuKou() {
   const router = useRouter();
-  const { xiuShi, chuShengQuYu } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
   const [jinRuTanChuang, setJinRuTanChuang] = useState(false);
   const shiFouLiangTian = isLiangTianShengLing(chuShengQuYu);
   const keRu = xiuShi.zhuanShu >= 6 || shiFouLiangTian;
@@ -535,7 +536,7 @@ function XiangHuoMingLuRuKou() {
 
 // ========== 主页面 ==========
 export default function ShenShiZhongShuPage() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   // 依据当前位置解析区域：进入幽天/魂道/暗道等深色区域时强制覆盖主题
   const quYuZhuTi = jieXiQuYuZhuTi(xiuShi.dangQianWeiZhi);
 

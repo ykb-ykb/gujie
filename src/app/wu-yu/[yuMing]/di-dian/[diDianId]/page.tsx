@@ -396,7 +396,7 @@ function YeWaiTanSuo({
   diDian: DiLiDiDian;
   onYuXi: (shiJian: YeWaiYuXiShiJian) => void;
 }) {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const [tanSuoZhong, setTanSuoZhong] = useState(false);
 
   const yuXiGaiLv = jiSuanYuXiGaiLv(
@@ -484,7 +484,9 @@ function DiDianXiangQingPageContent() {
   const params = useParams<{ yuMing: string; diDianId: string }>();
   const yuMing = params?.yuMing as WuYuMingCheng;
   const diDianId = params?.diDianId as string;
-  const { fuDiYiMin, fuDiMingCheng, xiuShi } = useXiuShiStore();
+  const fuDiYiMin = useXiuShiStore((s) => s.fuDiYiMin);
+  const fuDiMingCheng = useXiuShiStore((s) => s.fuDiMingCheng);
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const router = useRouter();
 
   const [yuXiShiJian, setYuXiShiJian] = useState<YeWaiYuXiShiJian | null>(null);

@@ -16,7 +16,8 @@ import { xiangHuoXiaoHaoChangJingList } from "@/data/mock";
  */
 
 export default function XiangHuoDuiHuanPage() {
-  const { xiuShi, xiaoHaoYuanLi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const xiaoHaoYuanLi = useXiuShiStore((s) => s.xiaoHaoYuanLi);
   const [tiShi, setTiShi] = useState<string>("");
   const [chengGong, setChengGong] = useState<string>("");
 

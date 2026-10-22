@@ -494,7 +494,7 @@ function MiJingDetailModal({
 
 // ========== 主页面 ==========
 export default function TianDiMiJingPage() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const [liuPai, setLiuPai] = useState<string>("all");
   const [leiXing, setLeiXing] = useState<string>("all");
   const [selectedMiJing, setSelectedMiJing] = useState<TianDiMiJing | null>(

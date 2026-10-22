@@ -45,8 +45,12 @@ const NAV_ITEMS = [
 
 export default function DiBuDaoHang() {
   const pathname = usePathname();
-  const { xiuShi, chuShengQuYu, fuDiYiMin, fuDiMingCheng } = useXiuShiStore();
-  const chengHu = getChengHu(xiuShi.zhuanShu);
+  // 选择器精准订阅：仅订阅导航所需字段，避免全店重渲染
+  const zhuanShu = useXiuShiStore((s) => s.xiuShi.zhuanShu);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
+  const fuDiYiMin = useXiuShiStore((s) => s.fuDiYiMin);
+  const fuDiMingCheng = useXiuShiStore((s) => s.fuDiMingCheng);
+  const chengHu = getChengHu(zhuanShu);
 
   // 首个 Tab 动态读取出生地；福地遗民则显示福地名
   const shouGeTabMing = fuDiYiMin ? fuDiMingCheng : chuShengQuYu;
@@ -59,9 +63,11 @@ export default function DiBuDaoHang() {
   };
 
   // 凡境显示元石，仙境显示仙元石
-  const shiXianJing = xiuShi.zhuanShu >= 6;
+  const shiXianJing = zhuanShu >= 6;
   const huoBiMingCheng = shiXianJing ? "仙元石" : "元石";
-  const huoBiShuLiang = shiXianJing ? xiuShi.xianYuanShi : xiuShi.yuanShi;
+  const xianYuanShi = useXiuShiStore((s) => s.xiuShi.xianYuanShi);
+  const yuanShi = useXiuShiStore((s) => s.xiuShi.yuanShi);
+  const huoBiShuLiang = shiXianJing ? xianYuanShi : yuanShi;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--xian-base)] border-t border-[var(--xian-gold)]">

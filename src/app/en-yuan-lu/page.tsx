@@ -22,7 +22,7 @@ import { getShiLiByMingCheng, getDiDuiShiLiId, shiLiList } from "@/data/mock";
 
 // ========== 声望总览卡片 ==========
 function ShengWangZongLan() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const shengWangZhi = xiuShi.shengWangZhi;
   const zhuangTai = getShengWangZhuangTai(shengWangZhi);
   const yanSe = getShengWangYanSe(shengWangZhi);
@@ -99,7 +99,7 @@ function ShengWangZongLan() {
 
 // ========== 声望阈值说明 ==========
 function ShengWangYuZhiShuoMing() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const shengWangZhi = xiuShi.shengWangZhi;
 
   return (
@@ -158,7 +158,7 @@ function ShengWangYuZhiShuoMing() {
 
 // ========== 仇恨对象列表 ==========
 function ChouHenLieBiao({ souSuoCi }: { souSuoCi: string }) {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const ci = souSuoCi.trim().toLowerCase();
   const chouHenList = xiuShi.chouHenLieBiao.filter(
     (item) =>
@@ -224,7 +224,7 @@ function ChouHenLieBiao({ souSuoCi }: { souSuoCi: string }) {
 
 // ========== 阵营敌对势力（势力结缘系统联动）==========
 function ZhenYingDiDui() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
 
   // 散修无阵营敌对
@@ -289,7 +289,7 @@ function ZhenYingDiDui() {
 
 // ========== 友好对象列表（恩德录） ==========
 function EnDeLu({ souSuoCi }: { souSuoCi: string }) {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const ci = souSuoCi.trim().toLowerCase();
   const youHaoList = xiuShi.chouHenLieBiao.filter(
     (item) =>

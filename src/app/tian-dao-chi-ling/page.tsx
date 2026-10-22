@@ -295,7 +295,9 @@ const FENG_XIAN_XUAN_ZE = [
 // ========== 主页面 ==========
 export default function TianDaoChiLingPage() {
   const router = useRouter();
-  const { xiuShi, chuShengQuYu, consumeHuoBi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
+  const consumeHuoBi = useXiuShiStore((s) => s.consumeHuoBi);
   const [dengJi, setDengJi] = useState<string>("all");
   const [zhuangTai, setZhuangTai] = useState<string>("all");
   const [quYu, setQuYu] = useState<string>("全部");

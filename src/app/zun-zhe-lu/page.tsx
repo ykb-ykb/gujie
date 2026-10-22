@@ -1,5 +1,6 @@
 "use client";
-
+// 注：本页虽无 hooks，但 framer-motion 动效组件无法被 RSC 直接渲染（其入口未标 'use client'），
+// 故保持客户端组件。渲染优化已由选择器订阅 + 动态导入承担。
 import { motion } from "framer-motion";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";

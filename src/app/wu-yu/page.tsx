@@ -255,7 +255,8 @@ function FuDiNeiBuDiTu({ fuDiMingCheng }: { fuDiMingCheng: string }) {
 
 // ========== 主页面 ==========
 export default function WuYuZongLanPage() {
-  const { fuDiYiMin, fuDiMingCheng } = useXiuShiStore();
+  const fuDiYiMin = useXiuShiStore((s) => s.fuDiYiMin);
+  const fuDiMingCheng = useXiuShiStore((s) => s.fuDiMingCheng);
 
   // 按大类分组
   const wuYu = wuYuList.filter((y) => y.daLei === "五域");

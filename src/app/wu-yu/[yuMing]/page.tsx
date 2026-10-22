@@ -427,7 +427,8 @@ export default function WuYuXiangQingPage() {
 function WuYuXiangQingPageContent() {
   const params = useParams<{ yuMing: string }>();
   const yuMing = params?.yuMing as WuYuMingCheng;
-  const { fuDiYiMin, fuDiMingCheng } = useXiuShiStore();
+  const fuDiYiMin = useXiuShiStore((s) => s.fuDiYiMin);
+  const fuDiMingCheng = useXiuShiStore((s) => s.fuDiMingCheng);
 
   // 查找域数据
   const yuShuJu = wuYuList.find((y) => y.mingCheng === yuMing);

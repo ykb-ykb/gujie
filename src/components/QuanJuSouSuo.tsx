@@ -50,7 +50,8 @@ function gaoLiang(wenBen: string, guanJian: string) {
 
 export default function QuanJuSouSuo() {
   const router = useRouter();
-  const { xiuShi, chuShengQuYu } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
   const [shuRu, setShuRu] = useState("");
   const [jiaoJie, setJiaoJie] = useState("");
   // 宝黄天凡境禁入弹窗

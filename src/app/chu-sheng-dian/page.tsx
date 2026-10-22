@@ -133,8 +133,10 @@ function suiJiShengChengZiZhi(): {
 
 export default function ChuShengDianPage() {
   const router = useRouter();
-  const { updateXiuShi, setChuShengQuYu, confirmChuSheng } = useXiuShiStore();
-  const { currentDaoHao } = useAuthStore();
+  const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
+  const setChuShengQuYu = useXiuShiStore((s) => s.setChuShengQuYu);
+  const confirmChuSheng = useXiuShiStore((s) => s.confirmChuSheng);
+  const currentDaoHao = useAuthStore((s) => s.currentDaoHao);
 
   /* ---- 状态 ---- */
 

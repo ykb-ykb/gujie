@@ -398,7 +398,7 @@ function DaoHenRongHeDongHua({
 
 // ========== 主页面 ==========
 export default function ZiChuangLiuPaiPage() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 可开创流派列表
   const keKaiChuangLiuPai = useMemo(

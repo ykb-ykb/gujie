@@ -34,7 +34,7 @@ import type { XiangHuoDangWei } from "@/types";
 
 // ========== 当前香火状态卡片 ==========
 function XiangHuoZhuangTai() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   return (
     <motion.div
@@ -147,7 +147,7 @@ function KuaiJieDangWei({
 
 // ========== 主页面 ==========
 export default function XiangHuoGongFengPage() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   const [jinE, setJinE] = useState<number>(XIANG_HUO_JIN_E_MIN);
   const [fuYan, setFuYan] = useState<string>("");

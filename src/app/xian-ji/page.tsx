@@ -89,7 +89,8 @@ const CHENG_ZUN_SI_TIAO_JIAN = [
 
 // ========== 修士头部信息卡片 ==========
 function XiuShiTouBu() {
-  const { xiuShi, chuShengQuYu } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
   const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
   const zhuangTaiStyle = getZhuangTaiStyle(xiuShi.zhuangTai);
   const chengHu = getChengHu(xiuShi.zhuanShu);
@@ -196,7 +197,8 @@ function XiuShiTouBu() {
 
 // ========== 属性面板（真元/空窍 + 寿元 + 货币） ==========
 function ShuXingMianBan() {
-  const { xiuShi, kongQiaoYaLi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const kongQiaoYaLi = useXiuShiStore((s) => s.kongQiaoYaLi);
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
 
@@ -333,7 +335,7 @@ function ShuXingMianBan() {
 
 // ========== 道痕面板（仅蛊仙六转及以上显示） ==========
 function DaoHenMianBan() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 六转前隐藏道痕字段
   if (xiuShi.zhuanShu < 6) {
@@ -567,7 +569,7 @@ function DaoHenMianBan() {
 
 // ========== 流派境界面板 ==========
 function LiuPaiJingJieMianBan() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 主修流派道痕与境界
   const zhuXiuDaoHen = xiuShi.daoHenLieBiao.find(
@@ -660,7 +662,7 @@ function LiuPaiJingJieMianBan() {
 
 // ========== 仙窍信息面板（仅蛊仙） ==========
 function XianQiaoXinXi() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 凡蛊师不显示仙窍信息
   if (xiuShi.zhuanShu < 6 || !xiuShi.xianQiaoLeiXing) {
@@ -719,7 +721,7 @@ function XianQiaoXinXi() {
 
 // ========== 成尊四条件（仅仙境可见） ==========
 function ChengZunSiTiaoJian() {
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   // 凡境不显示
   if (xiuShi.zhuanShu < 6) {
@@ -833,7 +835,7 @@ function ChengZunSiTiaoJian() {
 // ========== 蛊虫概览 ==========
 function GuChongGaiLan() {
   const router = useRouter();
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   const guChongShuLiang = xiuShi.kongQiaoFanGu.length;
   const xianGuShuLiang = xiuShi.xianQiaoXianGu.length;
@@ -926,7 +928,7 @@ function ChuanChengJiLu() {
 // ========== 天意香火入口 ==========
 function XiangHuoRuKou() {
   const router = useRouter();
-  const { xiuShi } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   return (
     <motion.div
@@ -1145,7 +1147,8 @@ function CaoZuoQu() {
 
 // ========== 势力归属卡片 ==========
 function ShiLiGuiShuKaPian() {
-  const { xiuShi, chuShengQuYu } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
   const [jieYuanTanKai, setJieYuanTanKai] = useState(false);
   const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
   const shiSanXiu =

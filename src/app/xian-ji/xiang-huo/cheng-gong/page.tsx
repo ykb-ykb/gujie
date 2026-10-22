@@ -16,7 +16,9 @@ import { jieDuanJinE, jiSuanYuanLi, piPeiChengHao } from "@/types";
  */
 
 function ChengGongNeiRong() {
-  const { xiuShi, xiangHuoGongFengJiLu, addXiangHuoGongFeng } = useXiuShiStore();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const xiangHuoGongFengJiLu = useXiuShiStore((s) => s.xiangHuoGongFengJiLu);
+  const addXiangHuoGongFeng = useXiuShiStore((s) => s.addXiangHuoGongFeng);
   const souSuoCanShu = useSearchParams();
 
   // 从回跳参数派生展示数据（渲染期计算，无 setState）
