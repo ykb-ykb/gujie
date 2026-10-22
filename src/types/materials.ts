@@ -32,3 +32,12 @@ export interface CaiLiao {
   /** 喂养对应蛊虫的ID（仅喂养类材料填写） */
   guChongId?: string;
 }
+
+/**
+ * 背包中的材料条目（带数量）
+ * 同一材料ID在背包中只占一条记录，通过 shuLiang 累加数量
+ */
+export interface BeiBaoCaiLiao extends CaiLiao {
+  /** 当前持有数量 */
+  shuLiang: number;
+}

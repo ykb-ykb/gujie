@@ -386,7 +386,7 @@ function QueRenModal({
 
 // ========== 我的颁布列表 ==========
 function WoDeFaBuLieBiao() {
-  const { woFaBuRenWuList } = useXiuShiStore();
+  const woFaBuRenWuList = useXiuShiStore((s) => s.woFaBuRenWuList);
   // 真实颁布记录在前，示例历史记录在后
   const list = [...woFaBuRenWuList, ...MOCK_MY_FA_BU_LIST];
 
@@ -474,7 +474,11 @@ function WoDeFaBuLieBiao() {
 
 // ========== 主页面 ==========
 export default function FaBuRenWuPage() {
-  const { xiuShi, faBuRenWu } = useXiuShiStore();
+  const zhuanShu = useXiuShiStore((s) => s.xiuShi.zhuanShu);
+  const xianYuanShi = useXiuShiStore((s) => s.xiuShi.xianYuanShi);
+  const yuanShi = useXiuShiStore((s) => s.xiuShi.yuanShi);
+  const mingCheng = useXiuShiStore((s) => s.xiuShi.mingCheng);
+  const faBuRenWu = useXiuShiStore((s) => s.faBuRenWu);
 
   // 表单状态
   const [biaoTi, setBiaoTi] = useState("");
@@ -510,14 +514,14 @@ export default function FaBuRenWuPage() {
     const option = FENG_XIAN_DENG_JI_OPTIONS.find(
       (o) => o.key === fengXianDengJi
     );
-    return option ? xiuShi.zhuanShu >= option.minZhuan : false;
-  }, [xiuShi.zhuanShu, fengXianDengJi]);
+    return option ? zhuanShu >= option.minZhuan : false;
+  }, [zhuanShu, fengXianDengJi]);
 
   // 检查余额是否足够
   const yuZuGou = useMemo(() => {
-    const yuE = huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
+    const yuE = huoBiLeiXing === "仙元石" ? xianYuanShi : yuanShi;
     return yuE >= zongJiKouChu;
-  }, [huoBiLeiXing, zongJiKouChu, xiuShi.xianYuanShi, xiuShi.yuanShi]);
+  }, [huoBiLeiXing, zongJiKouChu, xianYuanShi, yuanShi]);
 
   // 提交表单
   const handleSubmit = () => {
@@ -785,7 +789,7 @@ export default function FaBuRenWuPage() {
                 </div>
                 <div className="flex items-center justify-between mt-1.5">
                   <span className="font-mono text-[10px] text-[var(--xian-muted)]">
-                    当前持有：{huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi} 块{huoBiLeiXing}
+                    当前持有：{huoBiLeiXing === "仙元石" ? xianYuanShi : yuanShi} 块{huoBiLeiXing}
                   </span>
                   {!yuZuGou && (
                     <span className="font-mono text-[10px] text-[var(--xian-danger)]">
@@ -982,7 +986,7 @@ export default function FaBuRenWuPage() {
             youXiaoQi={youXiaoQi}
             xianDingJingJie={xianDingJingJie}
             niMing={niMing}
-            faBuZheMingCheng={xiuShi.mingCheng}
+            faBuZheMingCheng={mingCheng}
           />
         </motion.div>
 

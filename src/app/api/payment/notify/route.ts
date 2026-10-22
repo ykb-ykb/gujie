@@ -77,6 +77,19 @@ export async function POST(request: Request) {
     return new NextResponse("error: order not found", { status: 404 });
   }
 
+  // 5.1 校验回调 pid 与商户号一致（防止跨商户订单回调）
+  const huiDiaoPid = canShu["pid"];
+  const qiWangPid = process.env.PAYMENT_PID;
+  if (qiWangPid && huiDiaoPid && huiDiaoPid !== qiWangPid) {
+    return new NextResponse("error: pid mismatch", { status: 400 });
+  }
+
+  // 5.2 校验回调金额与订单金额一致（防止篡改金额）
+  const huiDiaoMoney = Number(canShu["money"]);
+  if (!Number.isFinite(huiDiaoMoney) || huiDiaoMoney !== dingDan.jinE) {
+    return new NextResponse("error: money mismatch", { status: 400 });
+  }
+
   // 6. 幂等：已支付订单直接返回 success
   if (dingDan.zhuangTai === "已支付") {
     return new NextResponse("success", {
@@ -166,6 +179,17 @@ export async function GET(request: Request) {
   const dingDan = huoQuDingDan(out_trade_no);
   if (!dingDan) {
     return new NextResponse("error: order not found", { status: 404 });
+  }
+
+  // 校验 pid 与金额一致性
+  const huiDiaoPid = canShu["pid"];
+  const qiWangPid = process.env.PAYMENT_PID;
+  if (qiWangPid && huiDiaoPid && huiDiaoPid !== qiWangPid) {
+    return new NextResponse("error: pid mismatch", { status: 400 });
+  }
+  const huiDiaoMoney = Number(canShu["money"]);
+  if (!Number.isFinite(huiDiaoMoney) || huiDiaoMoney !== dingDan.jinE) {
+    return new NextResponse("error: money mismatch", { status: 400 });
   }
 
   if (dingDan.zhuangTai === "已支付") {

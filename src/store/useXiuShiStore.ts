@@ -12,7 +12,7 @@ import type {
   HuoBiLeiXing,
   FaBuRenWu,
   ChiLingDengJi,
-  CaiLiao,
+  BeiBaoCaiLiao,
 } from "@/types";
 import {
   XianYuanDengJi,
@@ -40,6 +40,7 @@ import {
   getHuChiLiuPaiList,
 } from "@/types/liuPai";
 import type { DaoHenHuChiDui } from "@/types/liuPai";
+import { readCurrentDaoHao, updateXiuShiData } from "@/lib/userStorage";
 
 /**
  * 修士状态 Store
@@ -175,6 +176,8 @@ interface XiuShiState {
   setBaoHuangTianNiMingDaiHao: (daiHao: string | null) => void;
   /** 我的宝黄天出价记录：商品ID → 我的出价 */
   baoHuangTianChuJiaJiLu: Record<string, number>;
+  /** 我的宝黄天冻结资金：商品ID → 已冻结金额（出价即冻结，防止一份钱押全场） */
+  baoHuangTianDongJieJiLu: Record<string, number>;
   /** 宝黄天成交订单（时间倒序） */
   baoHuangTianOrders: BaoHuangTianOrder[];
   /** 我已购得的宝黄天商品ID */
@@ -350,18 +353,26 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }),
 
   consumeXianYuan: (amount) => {
-    const { xiuShi } = get();
-    if (xiuShi.xianYuanShi < amount) return false;
-    set((state) => ({
-      xiuShi: { ...state.xiuShi, xianYuanShi: state.xiuShi.xianYuanShi - amount },
-    }));
-    return true;
+    if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount <= 0) {
+      return false;
+    }
+    let ok = false;
+    set((state) => {
+      if (state.xiuShi.xianYuanShi < amount) return state;
+      ok = true;
+      return {
+        xiuShi: { ...state.xiuShi, xianYuanShi: state.xiuShi.xianYuanShi - amount },
+      };
+    });
+    return ok;
   },
 
-  addXianYuanShi: (amount) =>
+  addXianYuanShi: (amount) => {
+    if (!Number.isFinite(amount) || !Number.isInteger(amount)) return;
     set((state) => ({
       xiuShi: { ...state.xiuShi, xianYuanShi: state.xiuShi.xianYuanShi + amount },
-    })),
+    }));
+  },
 
   acceptChiLing: (chiLingId, tuiJianJingJie, fengXianDengJi) => {
     const { xiuShi } = get();
@@ -557,8 +568,13 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (!canShu.biaoTi.trim() || !canShu.miaoShu.trim()) {
       return { ok: false, msg: "任务标题与描述不得为空。" };
     }
-    if (canShu.baoChouShuLiang <= 0) {
-      return { ok: false, msg: "报酬须大于零。" };
+    // 报酬必须为正整数，拒绝 NaN/小数/负数
+    if (
+      !Number.isFinite(canShu.baoChouShuLiang) ||
+      !Number.isInteger(canShu.baoChouShuLiang) ||
+      canShu.baoChouShuLiang <= 0
+    ) {
+      return { ok: false, msg: "报酬须为正整数。" };
     }
     // 风险等级约束（第五十一章 51.1）
     const dengJiJieGuo = jiaoYanFaBuDengJi(canShu.fengXianDengJi, xiuShi.zhuanShu);
@@ -576,7 +592,8 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     const renWuId = `fb-${Date.now()}`;
     const renWu: FaBuRenWu = {
       id: renWuId,
-      faBuZheId: xiuShi.xianJiBianHao,
+      // 匿名颁布：不暴露发布者仙籍编号
+      faBuZheId: canShu.niMing ? "" : xiuShi.xianJiBianHao,
       biaoTi: canShu.biaoTi.trim(),
       miaoShu: canShu.miaoShu.trim(),
       muBiaoQuYu: canShu.muBiaoQuYu,
@@ -613,15 +630,21 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       },
     })),
   xiaoHaoYuanLi: (haoFei) => {
-    const { xiuShi } = get();
-    if (haoFei <= 0 || xiuShi.xiangHuoYuanLi < haoFei) return false;
-    set((state) => ({
-      xiuShi: {
-        ...state.xiuShi,
-        xiangHuoYuanLi: state.xiuShi.xiangHuoYuanLi - haoFei,
-      },
-    }));
-    return true;
+    if (!Number.isFinite(haoFei) || !Number.isInteger(haoFei) || haoFei <= 0) {
+      return false;
+    }
+    let ok = false;
+    set((state) => {
+      if (state.xiuShi.xiangHuoYuanLi < haoFei) return state;
+      ok = true;
+      return {
+        xiuShi: {
+          ...state.xiuShi,
+          xiangHuoYuanLi: state.xiuShi.xiangHuoYuanLi - haoFei,
+        },
+      };
+    });
+    return ok;
   },
 
   // ===== 宝黄天（第七号强制覆盖包） =====
@@ -632,6 +655,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }),
 
   baoHuangTianChuJiaJiLu: {},
+  baoHuangTianDongJieJiLu: {},
   baoHuangTianOrders: [],
   baoHuangTianYiGouMai: [],
   baoHuangTianQiuGouList: qiuGouList,
@@ -646,35 +670,46 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   },
 
   consumeHuoBi: (huoBi, amount) => {
-    const { xiuShi } = get();
-    if (amount <= 0) return false;
-    if (huoBi === "仙元石") {
-      if (xiuShi.xianYuanShi < amount) return false;
-      set((state) => ({
-        xiuShi: { ...state.xiuShi, xianYuanShi: state.xiuShi.xianYuanShi - amount },
-      }));
-    } else {
-      if (xiuShi.yuanShi < amount) return false;
-      set((state) => ({
-        xiuShi: { ...state.xiuShi, yuanShi: state.xiuShi.yuanShi - amount },
-      }));
+    // 金额边界：必须为正整数，拒绝 NaN/Infinity/小数/负数
+    if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount <= 0) {
+      return false;
     }
-    return true;
+    // 校验与扣减放在同一 updater 内，消除 TOCTOU
+    let ok = false;
+    set((state) => {
+      const xiuShi = state.xiuShi;
+      if (huoBi === "仙元石") {
+        if (xiuShi.xianYuanShi < amount) return state;
+        ok = true;
+        return { xiuShi: { ...xiuShi, xianYuanShi: xiuShi.xianYuanShi - amount } };
+      }
+      if (xiuShi.yuanShi < amount) return state;
+      ok = true;
+      return { xiuShi: { ...xiuShi, yuanShi: xiuShi.yuanShi - amount } };
+    });
+    return ok;
   },
 
   baoHuangTianChuJia: (item, chuJia) => {
-    const { xiuShi, baoHuangTianNiMingDaiHao, baoHuangTianChuJiaJiLu } = get();
+    // 出价必须为正整数
+    if (!Number.isFinite(chuJia) || !Number.isInteger(chuJia) || chuJia <= 0) {
+      return { ok: false, msg: "出价须为正整数。" };
+    }
     if (chuJia <= item.dangQianZuiGaoChuJia) {
       return {
         ok: false,
         msg: `出价须高于当前最高价 ${item.dangQianZuiGaoChuJia} ${item.huoBiLeiXing}`,
       };
     }
-    const chiYou = item.huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
-    if (chuJia > chiYou) {
+    const { xiuShi, baoHuangTianNiMingDaiHao, baoHuangTianChuJiaJiLu, baoHuangTianDongJieJiLu } = get();
+    // 可用余额 = 总额 − 已冻结总额（防止一份钱押全场）
+    const dongJieZongE = Object.values(baoHuangTianDongJieJiLu).reduce((a, b) => a + b, 0);
+    const zongE = item.huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
+    const keYong = zongE - dongJieZongE;
+    if (chuJia > keYong) {
       return {
         ok: false,
-        msg: `出价不得超过持有${item.huoBiLeiXing}总额（当前 ${chiYou}）`,
+        msg: `出价不得超过可用${item.huoBiLeiXing}（可用 ${keYong}，含冻结 ${dongJieZongE}）`,
       };
     }
     const daiHao = generateChuJiaZheDaiHao(
@@ -682,9 +717,13 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       xiuShi.zhuanShu >= 6,
       baoHuangTianNiMingDaiHao ?? undefined,
     );
-    set({
-      baoHuangTianChuJiaJiLu: { ...baoHuangTianChuJiaJiLu, [item.id]: chuJia },
-    });
+    // 若对同一拍品重复出价，先退还之前冻结的差额，再冻结新出价
+    const yiQianDongJie = baoHuangTianDongJieJiLu[item.id] ?? 0;
+    set((state) => ({
+      baoHuangTianChuJiaJiLu: { ...state.baoHuangTianChuJiaJiLu, [item.id]: chuJia },
+      baoHuangTianDongJieJiLu: { ...state.baoHuangTianDongJieJiLu, [item.id]: chuJia },
+    }));
+    void yiQianDongJie; // 旧冻结额已被新值覆盖，无需额外处理
     return {
       ok: true,
       msg: `已匿名出价 ${chuJia} ${item.huoBiLeiXing}（代号：${daiHao}）`,
@@ -692,11 +731,24 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   },
 
   baoHuangTianChengJiao: (item, chengJiaoJia) => {
-    const { xiuShi, baoHuangTianNiMingDaiHao } = get();
-    const chiYou = item.huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
-    if (chengJiaoJia > chiYou) {
-      return { ok: false, msg: `${item.huoBiLeiXing}不足，无法完成结算` };
+    // 成交价必须为正整数
+    if (
+      !Number.isFinite(chengJiaoJia) ||
+      !Number.isInteger(chengJiaoJia) ||
+      chengJiaoJia <= 0
+    ) {
+      return { ok: false, msg: "成交价须为正整数。" };
     }
+    const { xiuShi, baoHuangTianNiMingDaiHao, baoHuangTianYiGouMai, baoHuangTianDongJieJiLu } = get();
+    // 幂等：已购商品不可重复成交
+    if (baoHuangTianYiGouMai.includes(item.id)) {
+      return { ok: false, msg: "此商品已成交，不可重复结算。" };
+    }
+    // 从冻结资金扣款（出价时已冻结），退还出价与成交价的差额
+    const dongJieE = baoHuangTianDongJieJiLu[item.id] ?? 0;
+    const shiJiKouKuan = Math.min(chengJiaoJia, dongJieE);
+    const tuiHuanE = dongJieE - shiJiKouKuan;
+    // 仙蛊唯一性校验（在扣款前校验，避免扣了钱才发现不能买）
     // ===== 仙蛊唯一性校验 =====
     // 若为仙蛊，检查玩家是否已持有同款仙蛊；仙蛊唯一，不可重复获取
     if (item.shiFouXianGu) {
@@ -735,9 +787,12 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     };
     set((state) => {
       const nextXiuShi = { ...state.xiuShi };
-      // 扣款
-      if (item.huoBiLeiXing === "仙元石") nextXiuShi.xianYuanShi -= chengJiaoJia;
-      else nextXiuShi.yuanShi -= chengJiaoJia;
+      // 从余额扣除实际成交价（冻结额中超出成交价的部分自动解冻，无需退款操作）
+      if (item.huoBiLeiXing === "仙元石") nextXiuShi.xianYuanShi -= shiJiKouKuan;
+      else nextXiuShi.yuanShi -= shiJiKouKuan;
+      // 清除该商品的冻结记录
+      const nextDongJie = { ...state.baoHuangTianDongJieJiLu };
+      delete nextDongJie[item.id];
       // 发放商品（蛊虫居于空窍/仙窍之中，为活体，非道具）
       if (item.shiFouXianGu) {
         const xinGu: ChiYouGuChong = {
@@ -783,11 +838,13 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         xiuShi: nextXiuShi,
         baoHuangTianOrders: [order, ...state.baoHuangTianOrders],
         baoHuangTianYiGouMai: [...state.baoHuangTianYiGouMai, item.id],
+        baoHuangTianDongJieJiLu: nextDongJie,
       };
     });
+    const tuiHuanWenAn = tuiHuanE > 0 ? `，退还冻结差额 ${tuiHuanE}` : "";
     return {
       ok: true,
-      msg: `成交！以 ${chengJiaoJia} ${item.huoBiLeiXing} 得「${item.mingCheng}」。天意抽成 ${shuiShouJinE}（天意收取，用于维持仙网运转）。`,
+      msg: `成交！以 ${shiJiKouKuan} ${item.huoBiLeiXing} 得「${item.mingCheng}」${tuiHuanWenAn}。天意抽成 ${shuiShouJinE}（天意收取，用于维持仙网运转）。`,
     };
   },
 
@@ -1696,28 +1753,36 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
 
   /**
    * 添加材料到背包
-   * 若材料已存在则叠加数量（注：当前CaiLiao接口为单条记录，实际可扩展数量字段）
+   * 若材料已存在则叠加数量，否则新增条目并设数量
    */
   addCaiLiao: (caiLiaoId: string, shuLiang: number = 1): { ok: boolean; msg: string } => {
-    const { xiuShi } = get();
     const caiLiao = getCaiLiaoById(caiLiaoId);
     if (!caiLiao) {
       return { ok: false, msg: "材料不存在，无法添加。" };
     }
-    if (shuLiang <= 0) {
-      return { ok: false, msg: "添加数量须大于零。" };
+    // 数量必须为正整数
+    if (
+      !Number.isFinite(shuLiang) ||
+      !Number.isInteger(shuLiang) ||
+      shuLiang <= 0
+    ) {
+      return { ok: false, msg: "添加数量须为正整数。" };
     }
 
     set((state) => {
-      const nextBeiBao = [...state.xiuShi.beiBao];
-      // 简单实现：每种材料可叠加，以ID去重
-      const yiYou = nextBeiBao.find((c) => c.id === caiLiaoId);
-      if (!yiYou) {
-        nextBeiBao.push(caiLiao);
+      const nextBeiBao: BeiBaoCaiLiao[] = [...state.xiuShi.beiBao];
+      const idx = nextBeiBao.findIndex((c) => c.id === caiLiaoId);
+      if (idx >= 0) {
+        // 已存在：叠加数量
+        nextBeiBao[idx] = {
+          ...nextBeiBao[idx],
+          shuLiang: nextBeiBao[idx].shuLiang + shuLiang,
+        };
+      } else {
+        // 不存在：新增条目
+        nextBeiBao.push({ ...caiLiao, shuLiang });
       }
-      return {
-        xiuShi: { ...state.xiuShi, beiBao: nextBeiBao },
-      };
+      return { xiuShi: { ...state.xiuShi, beiBao: nextBeiBao } };
     });
 
     return {
@@ -1727,35 +1792,61 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   },
 
   /**
-   * 从背包移除材料
+   * 从背包移除材料（按数量扣减，归零时移除条目）
    */
   removeCaiLiao: (caiLiaoId: string, shuLiang: number = 1): { ok: boolean; msg: string } => {
-    const { xiuShi } = get();
     const caiLiao = getCaiLiaoById(caiLiaoId);
     if (!caiLiao) {
       return { ok: false, msg: "材料不存在。" };
     }
-    if (shuLiang <= 0) {
-      return { ok: false, msg: "移除数量须大于零。" };
-    }
-    const yiYou = xiuShi.beiBao.find((c) => c.id === caiLiaoId);
-    if (!yiYou) {
-      return { ok: false, msg: `背包中并无「${caiLiao.name}」。` };
+    if (
+      !Number.isFinite(shuLiang) ||
+      !Number.isInteger(shuLiang) ||
+      shuLiang <= 0
+    ) {
+      return { ok: false, msg: "移除数量须为正整数。" };
     }
 
-    set((state) => ({
-      xiuShi: {
-        ...state.xiuShi,
-        beiBao: state.xiuShi.beiBao.filter((c) => c.id !== caiLiaoId),
-      },
-    }));
+    let ok = false;
+    set((state) => {
+      const idx = state.xiuShi.beiBao.findIndex((c) => c.id === caiLiaoId);
+      if (idx < 0) return state; // 不存在，不修改
+      const cur = state.xiuShi.beiBao[idx];
+      if (cur.shuLiang < shuLiang) return state; // 数量不足，不修改
+      ok = true;
+      const nextBeiBao = [...state.xiuShi.beiBao];
+      const shengYu = cur.shuLiang - shuLiang;
+      if (shengYu <= 0) {
+        // 归零：移除条目
+        nextBeiBao.splice(idx, 1);
+      } else {
+        nextBeiBao[idx] = { ...cur, shuLiang: shengYu };
+      }
+      return { xiuShi: { ...state.xiuShi, beiBao: nextBeiBao } };
+    });
 
+    if (!ok) {
+      return { ok: false, msg: `背包中「${caiLiao.name}」数量不足。` };
+    }
     return {
       ok: true,
       msg: `消耗${caiLiao.type}「${caiLiao.name}」×${shuLiang}。`,
     };
   },
 }));
+
+/**
+ * 持久化回写：每当 xiuShi 变化，按当前登录道号回写到 users 表。
+ * 这是修复"刷新即回档"的核心机制 —— authStore 只在注册/登录时读取，
+ * 运行期所有修为/货币变动由此 subscription 落盘。
+ */
+useXiuShiStore.subscribe((state, prevState) => {
+  // 仅在 xiuShi 变化时回写（避免其他状态变动触发无谓 IO）
+  if (state.xiuShi === prevState.xiuShi) return;
+  const daoHao = readCurrentDaoHao();
+  if (!daoHao) return;
+  updateXiuShiData(daoHao, state.xiuShi);
+});
 
 /** 仙元等级映射：根据转数获取仙元等级名称 */
 export function getXianYuanDengJi(zhuanShu: number): string {

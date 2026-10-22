@@ -4,6 +4,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { XiuShi } from "@/types/xiuShi";
 import { useXiuShiStore } from "./useXiuShiStore";
+import {
+  readAllUsers,
+  writeAllUsers,
+  readCurrentDaoHao,
+  writeCurrentDaoHao,
+  type XianWangYongHu,
+} from "@/lib/userStorage";
 
 /**
  * 仙网认证状态管理
@@ -17,19 +24,6 @@ import { useXiuShiStore } from "./useXiuShiStore";
  * 存储结构：JSON 数组，每项 { daoHao, miYaoHash, xiuShiData }
  */
 
-/** 仙网用户存储条目 */
-interface XianWangYongHu {
-  /** 仙网道号 */
-  daoHao: string;
-  /** 仙元密钥哈希 */
-  miYaoHash: string;
-  /** 修士完整数据 */
-  xiuShiData: XiuShi;
-}
-
-const STORAGE_KEY = "xian-wang-yong-hu";
-const CURRENT_USER_KEY = "xian-wang-dang-qian-yong-hu";
-
 /** 简单密码哈希（前端 mock，非安全加密） */
 function simpleHash(str: string): string {
   // 使用 btoa + 自定义置换作为简单哈希
@@ -41,41 +35,6 @@ function simpleHash(str: string): string {
     hash = hash & hash; // 转换为32位整数
   }
   return `hash_${Math.abs(hash).toString(16)}_${base.length}`;
-}
-
-/** 从 localStorage 读取所有用户 */
-function readAllUsers(): XianWangYongHu[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
-}
-
-/** 写入所有用户到 localStorage */
-function writeAllUsers(users: XianWangYongHu[]): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
-}
-
-/** 读取当前登录道号 */
-function readCurrentDaoHao(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(CURRENT_USER_KEY);
-}
-
-/** 写入当前登录道号 */
-function writeCurrentDaoHao(daoHao: string | null): void {
-  if (typeof window === "undefined") return;
-  if (daoHao) {
-    window.localStorage.setItem(CURRENT_USER_KEY, daoHao);
-  } else {
-    window.localStorage.removeItem(CURRENT_USER_KEY);
-  }
 }
 
 export interface AuthState {

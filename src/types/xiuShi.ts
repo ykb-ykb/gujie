@@ -6,7 +6,7 @@
 import type { FanGuShi, GuXian, ZiZhiDengJi } from "./guXiu";
 import type { ChouHenDuiXiang } from "./enYuanLu";
 import type { ChiYouGuChong } from "./guChong";
-import type { CaiLiao } from "./materials";
+import type { BeiBaoCaiLiao } from "./materials";
 
 /** 出身类型 */
 export type ChuShenLeiXing = "散修" | "正道弟子" | "魔道传人" | "家族子弟";
@@ -108,7 +108,7 @@ export interface XiuShi {
   /** 气运上限 */
   qiYunShangXian: number;
   /** 背包中的材料列表（凡材/仙材等物品道具） */
-  beiBao: CaiLiao[];
+  beiBao: BeiBaoCaiLiao[];
 }
 
 /** 仙籍编号生成 */

@@ -44,6 +44,14 @@ export async function POST(request: Request) {
     isAnonymous?: unknown;
   };
 
+  // 1.5 仙籍编号不能为空
+  if (typeof userId !== "string" || !userId.trim()) {
+    return NextResponse.json(
+      { error: "仙籍编号无效。" },
+      { status: 400 }
+    );
+  }
+
   // 2. 风控校验（金额、附言、仙籍编号、频率）
   const fengKong = fengKongJiaoYan({
     xianJiBianHao: userId,
