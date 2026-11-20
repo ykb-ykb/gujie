@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import WarningBanner from "@/components/WarningBanner";
@@ -19,6 +19,13 @@ import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { getChengHu } from "@/constants/chengHu";
 import { useThemeStore } from "@/store/themeStore";
 import { JIN_ZHI_LIANG_SE_TI_SHI } from "@/constants/regionTheme";
+import {
+  getNengLiangMingCheng,
+  getNengLiangShangXian,
+  getNengLiangYuLiang,
+  getNengLiangDengJiMing,
+} from "@/constants/zhenYuan";
+import { formatGuJieLi, SHI_JIE_SU_LV_SHUO_MING } from "@/lib/shiJieShiJian";
 import { shiLiList, getShiLiByMingCheng } from "@/data/mock";
 import type { ShiLi } from "@/types/shiLi";
 
@@ -202,14 +209,29 @@ function ShuXingMianBan() {
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
 
+  // 蛊界历：现实 1 天 = 蛊界 1 年（客户端计算，避免服务端/客户端时间不一致）
+  const [guJieLi, setGuJieLi] = useState("");
+  useEffect(() => {
+    const gengXin = () => setGuJieLi(formatGuJieLi(xiuShi.chuangJianShiJian));
+    gengXin();
+    const dingShiQi = setInterval(gengXin, 60_000);
+    return () => clearInterval(dingShiQi);
+  }, [xiuShi.chuangJianShiJian]);
+
   // 寿元最大值（六转蛊仙约500年寿元）
   const shouYuanPercent = Math.min((xiuShi.shouYuanShengYu / maxShouYuan) * 100, 100);
 
   const shiXianJing = xiuShi.zhuanShu >= 6;
 
-  // 仙元余量 / 真元充盈度
-  const nengLiangBaiFenBi = shiXianJing ? 65 : 72;
-  const nengLiangMingCheng = shiXianJing ? "仙元余量" : "真元充盈";
+  // 真元（六转以下）/ 仙元（六转及以上）：同一份能量的两种称谓
+  const nengLiangMingCheng = getNengLiangMingCheng(xiuShi.zhuanShu);
+  const nengLiangDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
+  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const nengLiangYuLiang = getNengLiangYuLiang(xiuShi);
+  const nengLiangBaiFenBi =
+    nengLiangShangXian > 0
+      ? Math.round((nengLiangYuLiang / nengLiangShangXian) * 100)
+      : 0;
   const kongQiaoMingCheng = shiXianJing ? "仙窍" : "空窍";
 
   // 空窍压力（仅凡境且十绝体相关，此处作展示用）
@@ -251,16 +273,22 @@ function ShuXingMianBan() {
               style={{ backgroundColor: shouYuanColor }}
             />
           </div>
+          <div className="font-mono text-[9px] text-[var(--xian-muted)] mt-1 text-right tracking-wider">
+            {guJieLi || "蛊界历 …"} · {SHI_JIE_SU_LV_SHUO_MING}
+          </div>
         </div>
 
-        {/* 仙元余量 / 真元充盈 */}
+        {/* 真元（凡境）/ 仙元（仙境） */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1.5">
             <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
-              {nengLiangMingCheng}
+              {nengLiangMingCheng}余量 · {nengLiangDengJi}
             </span>
             <span className="font-mono text-xs text-[var(--xian-gold)] font-bold">
-              {nengLiangBaiFenBi}%
+              {nengLiangYuLiang} / {nengLiangShangXian}
+              <span className="text-[var(--xian-muted)] ml-1 font-normal">
+                {nengLiangBaiFenBi}%
+              </span>
             </span>
           </div>
           <div className="w-full h-2.5 bg-[var(--xian-line)] skew-progress overflow-hidden">

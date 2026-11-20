@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fengKongJiaoYan } from "@/lib/riskControl";
 import { cunChuDingDan } from "@/lib/paymentStore";
+import { duZhiFuPeiZhi } from "@/lib/zhiFuPeiZhi";
 import {
   shengChengYiZhiFuQianMing,
   shengChengDingDanHao,
@@ -66,16 +67,15 @@ export async function POST(request: Request) {
     );
   }
 
-  // 3. 读取易支付配置（环境变量，禁止硬编码）
-  const apiUrl = process.env.PAYMENT_API_URL;
-  const pid = process.env.PAYMENT_PID;
-  const md5Key = process.env.PAYMENT_MD5_KEY;
-  if (!apiUrl || !pid || !md5Key) {
+  // 3. 读取易支付配置（环境变量，禁止硬编码；兼容新旧两套变量名）
+  const peiZhi = duZhiFuPeiZhi();
+  if (!peiZhi) {
     return NextResponse.json(
       { error: "支付网关未配置，请联系天意。" },
       { status: 503 }
     );
   }
+  const { apiUrl, pid, md5Key } = peiZhi;
 
   const heFaJinE = jieDuanJinE(amount as number);
   const dingDanHao = shengChengDingDanHao();
@@ -96,9 +96,9 @@ export async function POST(request: Request) {
   // 5. 构建通知地址和回跳地址
   const benDiYuan = new URL(request.url).origin;
   const notifyUrl =
-    process.env.PAYMENT_NOTIFY_URL ?? `${benDiYuan}/api/payment/notify`;
+    peiZhi.notifyUrl ?? `${benDiYuan}/api/payment/notify`;
   const returnUrl =
-    process.env.PAYMENT_RETURN_URL ?? `${benDiYuan}/payment/success`;
+    peiZhi.returnUrl ?? `${benDiYuan}/payment/success`;
 
   // 6. 构建易支付标准参数
   const canShu: Record<string, string> = {

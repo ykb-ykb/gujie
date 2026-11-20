@@ -1496,7 +1496,8 @@ export const guChongList: GuChong[] = [
     liuPai: "木道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "草木精气",
-    miaoShu: "由木魅蛊与百年寿蛊合炼而成。",
+    miaoShu:
+      "木魅蛊历经百年草木精气浸润、自然蜕变而成的四转木道蛊虫。寿蛊乃天地生成、不可合炼，故此蛊非以寿蛊为料，只是年岁既久，自带了百年木性底蕴。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,

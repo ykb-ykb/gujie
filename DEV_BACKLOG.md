@@ -1,0 +1,133 @@
+# 开发待办（当前阶段）
+
+> 生成依据：`参考站数据/` 里的 75 轮对话规格 + 根目录 17 份审计报告 + 对 `src/` 的源码核对。
+> 状态随时更新；完成一项删一项或标 ✅。
+
+---
+
+## 已完成（本轮）
+
+- [x] `tsconfig.json` 把 `参考站数据/` 排除出类型检查（此前 `tsc --noEmit` 因导出的代码块报 8 个语法错误）
+- [x] `.gitignore` 排除 `参考站数据/`，避免 23 MB 对话数据进仓库
+- [x] **站名改为「蛊界」**：metadata、登录页主标题、副标题 `GU JIE PROTOCOL`、关于页、README
+- [x] **注册测两次资质**：加互斥锁 + 骨相只测一次（原「重测骨相」按钮可无限刷新资质，违反「天赋由天定」）
+- [x] **真元 / 仙元按境界切换**：新增 `src/constants/zhenYuan.ts`；六转以下真元、六转以上仙元，上限按转数翻倍 × 资质系数；仙籍／神识中枢／突破页三处原本写死的假百分比（65/72）全部换成真实数值
+- [x] **时间流速**：新增 `src/lib/shiJieShiJian.ts` + `ShiJieShiJianZhuShou`，现实 1 天 = 蛊界 1 年，逐整年扣寿元；仙籍页显示「蛊界历 X 年」
+- [x] **支付环境变量**：新增 `src/lib/zhiFuPeiZhi.ts` 兼容新旧两套命名；`create`/`notify` 全部改走它；README、DEPLOYMENT_READY、.env.example 三处文档统一
+- [x] **天庭功勋闭环**：页面改读 store（不再写死 680）；兑换真实扣减 + 记录 + 提示；功勋随存档持久化；完成天道敕令可获功勋（杂役 10 / 悬赏 50 / 杀局 200）
+- [x] **登录守卫**：新增 `DengLuShouWei`，未登录访问内页打回登录页（公开：`/`、`/register`、`/payment/success`、`/guan-yu`）
+- [x] **春秋蝉**：宝黄天「七转仙蛊·春秋蝉」→ 六转，与图鉴一致
+- [x] **宝黄天关联图鉴**：`BaoHuangTianItem` 新增 `guChongId`，7 个蛊虫类商品已挂上图鉴 ID，不再靠名称模糊匹配
+- [x] **突破道痕**：改走 `zengJiaDaoHen`，恢复互斥与爆体检测
+- [x] **辅修上限**：`FU_XIU_SHANG_XIAN = 3`
+- [x] **百年木魅**：描述改写，不再与「寿蛊不可合炼」冲突
+- [x] 构建验证：`next build` 通过，37 路由 0 错误；`tsc --noEmit` 0 错误
+
+---
+
+## 待办
+
+### P1
+
+- [ ] 论坛帖子 / 传讯私信不持久化（`lun-dao`、`chuan-xun` 用组件内 state，切页即丢）
+- [ ] 势力专属任务池：`zhuanShuRenWuBiao` 字段存在但无数据、无筛选、无 UI
+- [ ] 任务提交即完成，缺「待审核」态（枚举里已有 `DAI_SHEN_HE`，未使用）
+- [ ] 仙蛊持有追踪：`ChiYouLiShi` 未真正用于判定仙蛊唯一性
+
+### P2
+
+- [ ] 天灵 / 各福地地灵数据缺失；38 个流派里只有 4 个有建议文案
+- [ ] 五域资源未联动掉落与任务池；界壁系数只用于 UI，未进仙元消耗
+- [ ] 十绝体走火入魔不自动触发；杀招无释放校验；空窍无容量上限
+- [ ] 192 条蛊虫里约 185 条描述是纯功能描述，缺原著考据
+- [ ] 寿元归零后的死亡/转世处理（现在只是数字归零，没有后果）
+
+### 结构性
+
+- [ ] **B 类：接 Prisma 后端**——`prisma/schema.prisma` 有 24 个 model，但 `@prisma/client` 未安装、代码零引用；注册登录、论坛、交易目前全在 localStorage
+- [ ] 地灵对话接真实大模型（现在是 `src/lib/diLingAI.ts` 的确定性规则引擎）
+
+---
+
+## 本轮改动涉及的文件
+
+新增：`src/constants/zhenYuan.ts`、`src/lib/shiJieShiJian.ts`、`src/lib/zhiFuPeiZhi.ts`、
+`src/components/ShiJieShiJianZhuShou.tsx`、`src/components/DengLuShouWei.tsx`
+
+修改：`layout.tsx`、`page.tsx`（登录）、`guan-yu/page.tsx`、`register/page.tsx`、`xian-ji/page.tsx`、
+`shen-shi-zhong-shu/page.tsx`、`jing-jie-tu-po/JingJieTuPoClient.tsx`、`tian-ting-gong-xun/page.tsx`、
+`api/payment/create|notify/route.ts`、`store/useXiuShiStore.ts`、`store/authStore.ts`、
+`lib/userStorage.ts`、`types/xiuShi.ts`、`types/baoHuangTian.ts`、
+`data/mock/baoHuangTianData.ts`、`data/mock/guChongData.ts`、`README.md`、`DEPLOYMENT_READY.md`、
+`tsconfig.json`、`.gitignore`
+
+---
+
+## P0 · 线上会直接坏掉的
+
+### 1. 支付环境变量文档与代码不一致
+- 代码读的是 `PAYMENT_API_URL / PAYMENT_PID / PAYMENT_MD5_KEY`（`src/app/api/payment/create/route.ts:70-77`）
+- `DEPLOYMENT_READY.md` 却让人配 `PAYMENT_GATEWAY / PAYMENT_MERCHANT_ID / PAYMENT_API_KEY`
+- 后果：照文档配环境变量 → 接口 503「支付网关未配置」
+- 修法：代码兼容两套命名（`A ?? B`），文档与 `.env.example` 统一到 `.env.example` 的 5 个键
+
+---
+
+## P1 · 功能断头 / 逻辑漏洞
+
+### 2. 天庭功勋整套是死的
+- `src/app/tian-ting-gong-xun/page.tsx:590` 写死 `const gongXunZhi = 680`
+- 同文件 `:423` 的 `handleQueRenDuiHuan` 是 `// TODO: 实际兑换逻辑`，点确认什么都不发生
+- 而 store 里明明有 `gongXunZhi / gongXunDengJi / updateGongXun`（`useXiuShiStore.ts:123-129`, `:530-543`），但没人用
+- 且 `gongXunZhi` 挂在 store 根部，不在 `xiuShi` 里 → 刷新即归零（回写只存 `xiuShi`）
+- 修法：功勋并入 `xiuShi`（随存档持久化）；页面读 store；兑换真正扣减 + 写记录 + 提示
+
+### 3. 除登录/注册/出生地外，没有任何路由守卫
+- 全项目只有 3 个文件引用 `useAuthStore`；其它 28 个页面未登录也能直接进
+- 后果：直接访问 `/xian-ji` 看到的是一份默认修士数据，刷新后与真实账号脱节
+- 修法：统一 `AuthGate`（公开路径：`/`、`/register`、`/payment/success`、`/guan-yu`），其余未登录重定向
+
+### 4. 春秋蝉转数自相矛盾
+- 图鉴：`guChongData.ts` → `zhuanShu: 6`
+- 宝黄天：`baoHuangTianData.ts` → `"七转仙蛊·春秋蝉"`（`bht-012`）
+- 修法：统一为原著六转（红莲魔尊所创），宝黄天商品名改回六转
+
+### 5. 宝黄天商品与图鉴是两套 ID
+- `bht-001…` 与图鉴 `chun-qiu-chan` 毫无关联，仙蛊唯一性只能靠名称模糊匹配
+- 修法：`BaoHuangTianShangPin` 增加 `guChongId`，有蛊虫商品的强制引用图鉴 ID
+
+### 6. 突破得道痕绕过了爆体检测
+- `JingJieTuPoClient.tsx:2748 / :2876` 直接 `updateXiuShi({ daoHenLieBiao })` 写道痕
+- 而 `zengJiaDaoHen` 里才有判体/爆体/互斥逻辑
+- 修法：改为走 `zengJiaDaoHen`
+
+### 7. 辅修没有数量上限
+- `tianJiaFuXiuLiuPai` 不校验数量，可以全流派精通
+- 修法：上限 3（主修 1 + 辅修 3 的上限需与设定确认）
+
+### 8. 「百年木魅」描述与寿蛊铁律冲突
+- `guChongData.ts:1499` 写「由木魅蛊与百年寿蛊合炼而成」，而寿蛊是天地生成、不可合炼
+- 修法：改写描述
+
+### 9. 论坛 / 传讯不持久化
+- `lun-dao`、`chuan-xun` 全用组件内 `useState`，切页或刷新即丢
+- 修法：帖子与私信进 store 并随存档持久化
+
+---
+
+## P2 · 内容与体验
+
+- 势力专属任务池只有字段（`zhuanShuRenWuBiao`），无数据、无筛选、无 UI
+- 任务提交即完成，缺「待审核」态
+- 天灵 / 各福地地灵数据缺失；38 个流派里只有 4 个有建议文案
+- 五域资源未联动掉落与任务池；界壁系数只用于 UI，未进仙元消耗
+- 十绝体走火入魔不自动触发；杀招无释放校验；空窍无容量上限
+- 192 条蛊虫里约 185 条描述是纯功能描述，缺原著考据
+
+---
+
+## 结构性选择（需要拍板）
+
+1. **继续单机 mock**：一切存 localStorage，一个人玩，改动小
+2. **上真实后端**：`prisma/schema.prisma` 里 24 个 model 已经写好，但 `@prisma/client` 根本没装、代码零引用。接上之后注册登录、论坛、交易才有多人意义
+3. **接真实大模型**：地灵目前是纯规则引擎（`src/lib/diLingAI.ts`，确定性判定，不调任何模型）

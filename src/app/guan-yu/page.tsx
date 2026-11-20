@@ -40,7 +40,7 @@ export default function GuanYuPage() {
               关于
             </h1>
             <p className="font-mono text-xs text-[var(--xian-muted)] tracking-[0.2em]">
-              天意 · 仙网中枢
+              天意 · 蛊界
             </p>
           </div>
           <Link

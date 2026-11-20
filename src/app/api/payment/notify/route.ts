@@ -7,6 +7,7 @@ import {
   tianJiaTianYiGongGao,
 } from "@/lib/paymentStore";
 import { jiaoYanYiZhiFuQianMing } from "@/lib/yiZhiFuSign";
+import { duZhiFuYanQianPeiZhi } from "@/lib/zhiFuPeiZhi";
 import {
   jiSuanYuanLi,
   piPeiChengHao,
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
   }
 
   // 3. 读取密钥并验签
-  const md5Key = process.env.PAYMENT_MD5_KEY;
+  const md5Key = duZhiFuYanQianPeiZhi().md5Key;
   if (!md5Key) {
     return new NextResponse("error: payment not configured", { status: 503 });
   }
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
 
   // 5.1 校验回调 pid 与商户号一致（防止跨商户订单回调）
   const huiDiaoPid = canShu["pid"];
-  const qiWangPid = process.env.PAYMENT_PID;
+  const qiWangPid = duZhiFuYanQianPeiZhi().pid;
   if (qiWangPid && huiDiaoPid && huiDiaoPid !== qiWangPid) {
     return new NextResponse("error: pid mismatch", { status: 400 });
   }
@@ -160,7 +161,7 @@ export async function GET(request: Request) {
     return new NextResponse("error: missing params", { status: 400 });
   }
 
-  const md5Key = process.env.PAYMENT_MD5_KEY;
+  const md5Key = duZhiFuYanQianPeiZhi().md5Key;
   if (!md5Key) {
     return new NextResponse("error: payment not configured", { status: 503 });
   }
@@ -183,7 +184,7 @@ export async function GET(request: Request) {
 
   // 校验 pid 与金额一致性
   const huiDiaoPid = canShu["pid"];
-  const qiWangPid = process.env.PAYMENT_PID;
+  const qiWangPid = duZhiFuYanQianPeiZhi().pid;
   if (qiWangPid && huiDiaoPid && huiDiaoPid !== qiWangPid) {
     return new NextResponse("error: pid mismatch", { status: 400 });
   }

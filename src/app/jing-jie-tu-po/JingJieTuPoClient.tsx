@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,6 +8,11 @@ import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { useXiuShiStore, getXianYuanDengJi, getShouYuanColor, getMaxShouYuan } from "@/store/useXiuShiStore";
 import { ShengXianJieDuan, SHI_JUE_TI_KONG_QIAO_YA_LI, type QianZhiTiaoJian } from "@/types/jingJieTuPo";
+import {
+  getNengLiangMingCheng,
+  getNengLiangShangXian,
+  getNengLiangYuLiang,
+} from "@/constants/zhenYuan";
 import { ZiZhiDengJi, GuShiXiaoJingJie } from "@/types";
 import {
   jiSuanDaoHenChongTuJianYi,
@@ -397,8 +402,14 @@ function DangQianJingJieCard() {
   );
   const daoHenShuLiang = zhuXiuDaoHen?.shuLiang || 0;
 
-  // 真元/仙元余量模拟值
-  const yuanQiYuLiang = 65;
+  // 真元（六转以下）/ 仙元（六转及以上）
+  const nengLiangMingCheng = getNengLiangMingCheng(xiuShi.zhuanShu);
+  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const nengLiangYuLiang = getNengLiangYuLiang(xiuShi);
+  const yuanQiYuLiang =
+    nengLiangShangXian > 0
+      ? Math.round((nengLiangYuLiang / nengLiangShangXian) * 100)
+      : 0;
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanPercent = Math.min((xiuShi.shouYuanShengYu / maxShouYuan) * 100, 100);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
@@ -475,10 +486,13 @@ function DangQianJingJieCard() {
         <div className="mb-3">
           <div className="flex items-center justify-between mb-1.5">
             <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
-              {isFanJing ? "真元余量" : "仙元余量"}
+              {nengLiangMingCheng}余量
             </span>
             <span className="font-mono text-xs text-[var(--xian-primary)] font-bold">
-              {yuanQiYuLiang}%
+              {nengLiangYuLiang} / {nengLiangShangXian}
+              <span className="text-[var(--xian-muted)] ml-1 font-normal">
+                {yuanQiYuLiang}%
+              </span>
             </span>
           </div>
           <div className="w-full h-2 bg-[var(--xian-line)] skew-progress overflow-hidden">
@@ -2728,24 +2742,11 @@ export default function JingJieTuPoPage() {
           // 凡境道痕判定（第四十九章 49.1：概率 1/100000）
           const wuDaoHen = Math.random() < FAN_JING_DAO_HEN_GAI_LV;
           if (wuDaoHen) {
-            const yiYou = xiuShi.daoHenLieBiao.find(
-              (d) => d.leiXing === xiuShi.zhuXiuLiuPai
-            );
-            const xinDaoHen = yiYou
-              ? xiuShi.daoHenLieBiao.map((d) =>
-                  d.leiXing === xiuShi.zhuXiuLiuPai
-                    ? { ...d, shuLiang: d.shuLiang + 1 }
-                    : d
-                )
-              : [
-                  ...xiuShi.daoHenLieBiao,
-                  {
-                    liuPaiId: xiuShi.zhuXiuLiuPai,
-                    leiXing: xiuShi.zhuXiuLiuPai,
-                    shuLiang: 1,
-                  },
-                ];
-            updateXiuShi({ daoHenLieBiao: xinDaoHen });
+            // 走 store 的统一入口：带道痕互斥与爆体检测，
+            // 直接 updateXiuShi({ daoHenLieBiao }) 会绕过这些规则
+            useXiuShiStore
+              .getState()
+              .zengJiaDaoHen(xiuShi.zhuXiuLiuPai, 1);
           }
 
           setTuPoJieGuo({

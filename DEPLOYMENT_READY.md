@@ -46,17 +46,21 @@
 | `partialPrefetching` | `true` | Partial Prerender 预取 | ✅ 保留 |
 
 ### 1.4 环境变量占位符
-**文件**：`.env.example`（新建）
+**文件**：`.env.example`
 
 | 变量名 | 是否有真实值 | 状态 |
 |--------|:------------:|:----:|
-| `PAYMENT_GATEWAY` | 空 | ✅ |
-| `PAYMENT_MERCHANT_ID` | 空 | ✅ |
-| `PAYMENT_API_KEY` | 空 | ✅ |
+| `PAYMENT_API_URL` | 空 | ✅ |
+| `PAYMENT_PID` | 空 | ✅ |
+| `PAYMENT_MD5_KEY` | 空 | ✅ |
 | `PAYMENT_NOTIFY_URL` | 空 | ✅ |
+| `PAYMENT_RETURN_URL` | 空 | ✅ |
 | `DATABASE_URL` | 空 | ✅ |
 
 > 真实密钥由用户在 EdgeOne Pages 控制台手动配置。
+>
+> ⚠️ **变量名以本表为准**。早期文档曾写 `PAYMENT_GATEWAY / PAYMENT_MERCHANT_ID / PAYMENT_API_KEY`，
+> 那是旧命名；代码已做兼容（`src/lib/zhiFuPeiZhi.ts` 两套都认），但新部署请直接用上面的名字。
 
 ### 1.5 README 部署说明
 **文件**：`README.md` 新增「八、部署到 EdgeOne Pages」段落

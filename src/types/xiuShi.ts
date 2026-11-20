@@ -73,8 +73,18 @@ export interface XiuShi {
   xianYuanShi: number;
   /** 元石数量（凡境货币） */
   yuanShi: number;
+  /**
+   * 当前真元 / 仙元余量
+   * 六转以下称「真元」，六转及以上称「仙元」；上限由转数与资质决定，
+   * 见 `@/constants/zhenYuan`。缺省视为满值（老存档兼容）。
+   */
+  zhenYuanYuLiang?: number;
   /** 寿元剩余（年） */
   shouYuanShengYu: number;
+  /** 录入仙籍的时间（ISO），蛊界历与寿元消耗的起点 */
+  chuangJianShiJian?: string;
+  /** 寿元上次结算到的时间（ISO），蛊界时间流逝按此逐次扣减 */
+  shouYuanZuiHouJieSuan?: string;
   /** 当前所在位置 */
   dangQianWeiZhi: string;
   /** 状态：待命 / 执行中 / 被追杀 / 渡劫中 */

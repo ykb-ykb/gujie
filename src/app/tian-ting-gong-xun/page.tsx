@@ -411,8 +411,12 @@ function DuiHuanQueRenModal({
 
 // ========== 功勋兑换区 ==========
 function GongXunDuiHuanQu({ gongXunZhi }: { gongXunZhi: number }) {
+  const updateGongXun = useXiuShiStore((s) => s.updateGongXun);
   const [queRenWuPin, setQueRenWuPin] = useState<DuiHuanWuPin | null>(null);
   const [showQueRen, setShowQueRen] = useState(false);
+  const [tiShi, setTiShi] = useState<string | null>(null);
+  // 兑换记录（最近在前）
+  const [jiLu, setJiLu] = useState<{ mingCheng: string; haoFei: number; shiJian: string }[]>([]);
 
   const handleDuiHuan = (wuPin: DuiHuanWuPin) => {
     if (gongXunZhi < wuPin.suoXuGongXun) return;
@@ -421,8 +425,24 @@ function GongXunDuiHuanQu({ gongXunZhi }: { gongXunZhi: number }) {
   };
 
   const handleQueRenDuiHuan = () => {
+    if (!queRenWuPin) return;
+    // 二次校验：功勋可能在这期间被别的操作扣掉
+    if (gongXunZhi < queRenWuPin.suoXuGongXun) {
+      setShowQueRen(false);
+      setTiShi("功勋不足，兑换未成。");
+      return;
+    }
+    updateGongXun(-queRenWuPin.suoXuGongXun);
+    setJiLu((prev) => [
+      {
+        mingCheng: queRenWuPin.mingCheng,
+        haoFei: queRenWuPin.suoXuGongXun,
+        shiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+      },
+      ...prev,
+    ]);
+    setTiShi(`已兑换「${queRenWuPin.mingCheng}」，天上功勋录已记。`);
     setShowQueRen(false);
-    // TODO: 实际兑换逻辑
   };
 
   return (
@@ -498,6 +518,51 @@ function GongXunDuiHuanQu({ gongXunZhi }: { gongXunZhi: number }) {
           );
         })}
       </div>
+
+      {/* 兑换结果提示 */}
+      <AnimatePresence>
+        {tiShi && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="mt-3 px-3 py-2 border border-[var(--xian-gold)]/40 bg-[var(--xian-gold)]/10"
+          >
+            <p className="font-mono text-[11px] text-[var(--xian-gold)] leading-relaxed">
+              {tiShi}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 本次兑换记录 */}
+      {jiLu.length > 0 && (
+        <div className="mt-4">
+          <h4 className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider mb-2">
+            本次兑换
+          </h4>
+          <div className="space-y-1.5">
+            {jiLu.map((j, index) => (
+              <div
+                key={`${j.mingCheng}-${index}`}
+                className="flex items-center justify-between px-3 py-2 border border-[var(--xian-line)]"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="font-mono text-[11px] text-[var(--xian-primary)] truncate">
+                    {j.mingCheng}
+                  </div>
+                  <div className="font-mono text-[9px] text-[var(--xian-muted)] mt-0.5">
+                    {j.shiJian}
+                  </div>
+                </div>
+                <div className="font-mono text-xs text-[var(--xian-danger)] ml-3 flex-shrink-0">
+                  -{j.haoFei}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 兑换确认弹窗 */}
       <DuiHuanQueRenModal
@@ -585,9 +650,8 @@ function FeiTianTingChengYuan() {
 // ========== 主页面 ==========
 export default function TianTingGongXunPage() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
-
-  // 模拟功勋值（实际应从后端获取）
-  const gongXunZhi = 680;
+  // 天庭功勋：真实值来自 store（已随存档持久化），不再是写死的 680
+  const gongXunZhi = useXiuShiStore((s) => s.gongXunZhi);
 
   // 判断是否为天庭成员
   const isTianTingChengYuan =

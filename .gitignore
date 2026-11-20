@@ -66,3 +66,10 @@ PROGRESS.md
 
 # 5. 预览截图与临时素材
 预览截图/
+
+# 6. DeepSeek 对话导出数据（参考素材，非源码）
+参考站数据/
+_deepseek_export/
+
+# 7. 本机临时工具链（便携版 Git 等，勿入库）
+_tools/

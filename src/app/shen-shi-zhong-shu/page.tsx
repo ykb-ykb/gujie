@@ -12,6 +12,11 @@ import QuanJuSouSuo from "@/components/QuanJuSouSuo";
 import { useXiuShiStore, getXianYuanDengJi, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
 import { getChengHu } from "@/constants/chengHu";
 import { jieXiQuYuZhuTi } from "@/constants/regionTheme";
+import {
+  getNengLiangMingCheng,
+  getNengLiangShangXian,
+  getNengLiangYuLiang,
+} from "@/constants/zhenYuan";
 import { tianYiGongGaoList } from "@/data/mock";
 import {
   BAO_HUANG_TIAN_FAN_JING_JIN_RU,
@@ -119,15 +124,20 @@ function XiuShiPanel() {
   // 寿元最大值（六转蛊仙约500年寿元，凡境约100年）
   const shouYuanPercent = Math.min((xiuShi.shouYuanShengYu / maxShouYuan) * 100, 100);
 
-  // 能量余量模拟值
-  const nengLiangPercent = xiuShi.zhuanShu >= 6 ? 65 : 72;
+  // 真元（六转以下）/ 仙元（六转及以上）
+  const nengLiangMingCheng = getNengLiangMingCheng(xiuShi.zhuanShu);
+  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const nengLiangYuLiang = getNengLiangYuLiang(xiuShi);
+  const nengLiangPercent =
+    nengLiangShangXian > 0
+      ? Math.round((nengLiangYuLiang / nengLiangShangXian) * 100)
+      : 0;
 
   // 凡境/仙境区分
   const shiXianJing = xiuShi.zhuanShu >= 6;
   const dengJiMingCheng = shiXianJing ? "仙元等级" : "真元等级";
   const huoBiMingCheng = shiXianJing ? "仙元石" : "元石";
   const huoBiShuLiang = shiXianJing ? xiuShi.xianYuanShi : xiuShi.yuanShi;
-  const nengLiangMingCheng = shiXianJing ? "仙元余量" : "真元余量";
 
   return (
     <motion.div
@@ -211,7 +221,10 @@ function XiuShiPanel() {
               {nengLiangMingCheng}
             </span>
             <span className="font-mono text-xs text-[var(--xian-primary)] font-bold">
-              {nengLiangPercent}%
+              {nengLiangYuLiang} / {nengLiangShangXian}
+              <span className="text-[var(--xian-muted)] ml-1 font-normal">
+                {nengLiangPercent}%
+              </span>
             </span>
           </div>
           <div className="w-full h-2 bg-[var(--xian-line)] skew-progress overflow-hidden">

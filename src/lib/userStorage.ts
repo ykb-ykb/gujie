@@ -18,6 +18,8 @@ export interface XianWangYongHu {
   miYaoHash: string;
   /** 修士完整数据 */
   xiuShiData: XiuShi;
+  /** 天庭功勋（不在 xiuShi 里，需单独持久化） */
+  gongXun?: { zhi: number; dengJi: string };
 }
 
 const STORAGE_KEY = "xian-wang-yong-hu";
@@ -68,5 +70,34 @@ export function updateXiuShiData(daoHao: string, xiuShi: XiuShi): void {
   const idx = users.findIndex((u) => u.daoHao === daoHao);
   if (idx < 0) return;
   users[idx] = { ...users[idx], xiuShiData: xiuShi };
+  writeAllUsers(users);
+}
+
+/** 读取指定道号的天庭功勋 */
+export function readGongXunData(
+  daoHao: string
+): { zhi: number; dengJi: string } | null {
+  if (!daoHao) return null;
+  const users = readAllUsers();
+  const user = users.find((u) => u.daoHao === daoHao);
+  if (!user?.gongXun) return null;
+  const zhi = Number(user.gongXun.zhi);
+  return {
+    zhi: Number.isFinite(zhi) ? Math.max(0, Math.floor(zhi)) : 0,
+    dengJi: user.gongXun.dengJi ?? "新晋",
+  };
+}
+
+/** 回写指定道号的天庭功勋 */
+export function updateGongXunData(
+  daoHao: string,
+  zhi: number,
+  dengJi: string
+): void {
+  if (!daoHao) return;
+  const users = readAllUsers();
+  const idx = users.findIndex((u) => u.daoHao === daoHao);
+  if (idx < 0) return;
+  users[idx] = { ...users[idx], gongXun: { zhi, dengJi } };
   writeAllUsers(users);
 }

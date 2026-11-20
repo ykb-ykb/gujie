@@ -13,6 +13,7 @@ import type { LiuPai } from "@/types";
 import { useAuthStore } from "@/store/authStore";
 import type { XiuShi } from "@/types/xiuShi";
 import { ZiZhiDengJi } from "@/types";
+import { getNengLiangShangXian } from "@/constants/zhenYuan";
 
 /* ========== 类型定义 ========== */
 
@@ -194,6 +195,14 @@ const ZI_ZHI_DATA: ZiZhiXuanXiang[] = [
 /** 步骤标题 */
 const BU_ZHOU_BIAO_TI = ["账户信息", "选择出身", "主修流派", "分配属性", "确认仙籍"];
 
+/** 测骨资质 id → 资质等级枚举 */
+const ZI_ZHI_DENG_JI_MAP: Record<string, ZiZhiDengJi> = {
+  jiaDeng: ZiZhiDengJi.JIA_DENG,
+  yiDeng: ZiZhiDengJi.YI_DENG,
+  bingDeng: ZiZhiDengJi.BING_DENG,
+  dingDeng: ZiZhiDengJi.DING_DENG,
+};
+
 /** 用户名约束（最少1位字符，禁止特殊符号和空格） */
 const YONG_HU_MING_ZHONG_WEN_REG = /^[\u4e00-\u9fa5a-zA-Z0-9]{1,16}$/;
 /** 密码约束（第六十八章 68.1）：最少8位，必须包含字母和数字 */
@@ -355,6 +364,8 @@ export default function RegisterPage() {
   const [ceGuJieGuo, setCeGuJieGuo] = useState<CeGuJieGuo | null>(null);
   // 是否正在测骨（动画状态）
   const [ceGuZhong, setCeGuZhong] = useState(false);
+  // 测骨互斥锁：防止连点/重渲染导致重复测骨（骨相一生只测一次）
+  const ceGuSuoRef = useRef(false);
   const [xianJi, setXianJi] = useState<XianJiState>({
     chuShen: null,
     wuYu: null,
@@ -433,8 +444,8 @@ export default function RegisterPage() {
 
   const chuShiZhenYuan = useMemo(() => {
     if (!dangQianZiZhi) return 0;
-    // 一转初阶基础真元：100
-    return Math.floor(100 * dangQianZiZhi.zhenYuanXiShu);
+    // 一转·初阶：乙等 10，甲等 12，丙等 8，丁等 6（见 @/constants/zhenYuan）
+    return getNengLiangShangXian(1, ZI_ZHI_DENG_JI_MAP[dangQianZiZhi.id]);
   }, [dangQianZiZhi]);
 
   const [xianJiBianHao, setXianJiBianHao] = useState("ZZ-LD-000000");
@@ -512,9 +523,11 @@ export default function RegisterPage() {
     setXianJi((prev) => ({ ...prev, ziZhi: ziZhiId }));
   };
 
-  /** 测骨开窍：点击后触发动画并生成资质 */
+  /** 测骨开窍：点击后触发动画并生成资质（骨相天定，一生只测一次） */
   const handleCeGuKaiQiao = () => {
-    if (ceGuZhong) return;
+    // 双重互斥：已有结果 或 正在测骨 或 锁已被占用，一律忽略
+    if (ceGuSuoRef.current || ceGuZhong || ceGuJieGuo) return;
+    ceGuSuoRef.current = true;
     setCeGuZhong(true);
     setCeGuJieGuo(null);
 
@@ -523,6 +536,7 @@ export default function RegisterPage() {
       const jieGuo = ceGuKaiQiao();
       setCeGuJieGuo(jieGuo);
       setCeGuZhong(false);
+      ceGuSuoRef.current = false;
 
       // 更新仙籍状态
       if (jieGuo.ziZhiId === "shiJueTi" && jieGuo.shiJueTiId) {
@@ -558,18 +572,13 @@ export default function RegisterPage() {
 
   const handleQueRenLuRu = () => {
     // 构建修士完整数据
-    const ziZhiMap: Record<string, ZiZhiDengJi> = {
-      jiaDeng: ZiZhiDengJi.JIA_DENG,
-      yiDeng: ZiZhiDengJi.YI_DENG,
-      bingDeng: ZiZhiDengJi.BING_DENG,
-      dingDeng: ZiZhiDengJi.DING_DENG,
-    };
-
     const shiJueTiMingCheng = ceGuJieGuo?.shiJueTiMingCheng ?? "无";
-    const ziZhiDengJi = ziZhiMap[xianJi.ziZhi ?? "yiDeng"] ?? ZiZhiDengJi.YI_DENG;
+    const ziZhiDengJi =
+      ZI_ZHI_DENG_JI_MAP[xianJi.ziZhi ?? "yiDeng"] ?? ZiZhiDengJi.YI_DENG;
     const dangQianZiZhiData = ZI_ZHI_DATA.find((z) => z.id === xianJi.ziZhi);
     const shouYuan = dangQianZiZhiData?.shouYuan ?? 80;
-    const chuShiZhenYuanShu = Math.floor(100 * (dangQianZiZhiData?.zhenYuanXiShu ?? 1.0));
+    // 初始真元：一转·乙等为 10，按资质系数放大（甲12/乙10/丙8/丁6）
+    const chuShiZhenYuanShu = getNengLiangShangXian(1, ziZhiDengJi);
 
     const xiuShiData: XiuShi = {
       xianJiBianHao: xianJiBianHao,
@@ -584,6 +593,9 @@ export default function RegisterPage() {
       fuXiuLiuPai: [],
       xianYuanShi: dangQianChuShen?.xianYuanShi ?? 0,
       yuanShi: 10,
+      zhenYuanYuLiang: chuShiZhenYuanShu,
+      // 蛊界时间起点：现实 1 天 = 蛊界 1 年
+      chuangJianShiJian: new Date().toISOString(),
       shouYuanShengYu: shouYuan,
       dangQianWeiZhi: `${xianJi.wuYu ?? "中洲"} · 青茅山`,
       zhuangTai: "待命",
@@ -1091,14 +1103,17 @@ export default function RegisterPage() {
                       variant="gold"
                       size="lg"
                       onClick={handleCeGuKaiQiao}
-                      disabled={ceGuZhong}
+                      disabled={ceGuZhong || !!ceGuJieGuo}
                       className="w-full relative z-10 tracking-widest"
                     >
-                      {ceGuZhong ? "测骨中..." : ceGuJieGuo ? "重测骨相" : "测骨开窍"}
+                      {ceGuZhong ? "测骨中..." : ceGuJieGuo ? "骨相已定" : "测骨开窍"}
                     </GuButton>
                   </div>
                   <p className="text-[11px] text-[var(--xian-muted)] font-mono text-center mt-2">
                     丁等 50% · 丙等 30% · 乙等 15% · 甲等 4.9% · 十绝体 0.1%
+                  </p>
+                  <p className="text-[10px] text-[var(--xian-danger)]/70 font-mono text-center mt-1">
+                    骨相天定，测骨只此一次，不可复测
                   </p>
                 </div>
 

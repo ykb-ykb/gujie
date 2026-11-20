@@ -132,6 +132,8 @@ export const useAuthStore = create<AuthState>()(
         // 将修士数据写入 useXiuShiStore
         const xiuShiStore = useXiuShiStore.getState();
         xiuShiStore.setXiuShi(xiuShiData);
+        // 新号功勋归零
+        xiuShiStore.setGongXun(0);
 
         return { ok: true, msg: "仙籍录入成功，已接入仙网" };
       },
@@ -166,6 +168,7 @@ export const useAuthStore = create<AuthState>()(
         // 恢复修士数据到 useXiuShiStore
         const xiuShiStore = useXiuShiStore.getState();
         xiuShiStore.setXiuShi(user.xiuShiData);
+        xiuShiStore.setGongXun(user.gongXun?.zhi ?? 0);
 
         return { ok: true, msg: "接入仙网成功" };
       },
@@ -199,6 +202,7 @@ export const useAuthStore = create<AuthState>()(
         // 恢复修士数据
         const xiuShiStore = useXiuShiStore.getState();
         xiuShiStore.setXiuShi(user.xiuShiData);
+        xiuShiStore.setGongXun(user.gongXun?.zhi ?? 0);
       },
     }),
     {

@@ -1,4 +1,4 @@
-# 天庭·仙网中枢
+# 蛊界
 
 基于《蛊真人》世界观的全栈移动端 Web 应用 — Next.js 16 + React 19 + TypeScript + Tailwind CSS v4
 
@@ -312,14 +312,15 @@ npm run build
 ```
 
 ### 必须配置的环境变量
-请在 EdgeOne Pages 控制台 → 环境变量 中手动配置以下 4 个支付相关变量：
+请在 EdgeOne Pages 控制台 → 环境变量 中手动配置以下 5 个支付相关变量：
 
 | 变量名 | 说明 | 必填 |
 |--------|------|:----:|
-| `PAYMENT_GATEWAY` | 支付网关地址 | ✅ |
-| `PAYMENT_MERCHANT_ID` | 商户号 | ✅ |
-| `PAYMENT_API_KEY` | 支付 API 密钥 | ✅ |
-| `PAYMENT_NOTIFY_URL` | 支付回调地址 | ✅ |
+| `PAYMENT_API_URL` | 易支付网关地址 | ✅ |
+| `PAYMENT_PID` | 商户 PID | ✅ |
+| `PAYMENT_MD5_KEY` | 支付 MD5 密钥 | ✅ |
+| `PAYMENT_NOTIFY_URL` | 异步通知地址（回调） | ✅ |
+| `PAYMENT_RETURN_URL` | 同步跳转地址 | 可选 |
 
 > ⚠️ **重要**：真实密钥切勿写入代码或 .env.example。本地开发请复制 .env.example 为 .env.local 后填入。
 

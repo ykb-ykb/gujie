@@ -22,7 +22,7 @@ import {
   BAO_HUANG_TIAN_SHANG_JIA_FEI_LV,
   generateChuJiaZheDaiHao,
 } from "@/types";
-import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById } from "@/data/mock";
+import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList } from "@/data/mock";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -40,7 +40,28 @@ import {
   getHuChiLiuPaiList,
 } from "@/types/liuPai";
 import type { DaoHenHuChiDui } from "@/types/liuPai";
-import { readCurrentDaoHao, updateXiuShiData } from "@/lib/userStorage";
+import { readCurrentDaoHao, updateXiuShiData, updateGongXunData } from "@/lib/userStorage";
+import { jiSuanShiJieJieSuan } from "@/lib/shiJieShiJian";
+
+/** 功勋等级阶梯：新晋 → 正式 → 精英 → 核心 → 高层 → 元老 */
+export function jiSuanGongXunDengJi(zhi: number): string {
+  if (zhi >= 10000) return "元老";
+  if (zhi >= 5000) return "高层";
+  if (zhi >= 2000) return "核心";
+  if (zhi >= 500) return "精英";
+  if (zhi >= 100) return "正式";
+  return "新晋";
+}
+
+/** 完成天道敕令可获功勋：杂役 10 / 悬赏 50 / 杀局 200 */
+const GONG_XUN_JIANG_LI: Record<string, number> = {
+  凡道杂役: 10,
+  仙道悬赏: 50,
+  生死杀局: 200,
+};
+
+/** 辅修流派数量上限（主修之外最多再修三门） */
+export const FU_XIU_SHANG_XIAN = 3;
 
 /**
  * 修士状态 Store
@@ -127,6 +148,16 @@ interface XiuShiState {
   gongXunDengJi: string;
   /** 更新功勋值并自动计算等级 */
   updateGongXun: (delta: number) => void;
+  /** 从存档恢复功勋（登录 / 初始化时调用） */
+  setGongXun: (zhi: number) => void;
+
+  // ===== 蛊界时间 =====
+  /**
+   * 蛊界时间结算：现实 1 天 = 蛊界 1 年。
+   * 把上次结算以来掠过的整年从寿元中扣除，并推进结算时间。
+   * @returns 本次扣掉的年数（0 表示未满一年）
+   */
+  jieSuanShiJieNian: () => number;
 
   // ===== 道主 =====
   /** 作为道主的流派 */
@@ -417,6 +448,9 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (!xiuShi.zaiBanChiLing.includes(chiLingId)) {
       return { ok: false, msg: "此敕令不在办理中。" };
     }
+    // 结算功勋：敕令等级越高，天庭记功越多
+    const chiLing = chiLingList.find((c) => c.id === chiLingId);
+    const gongXunJiangLi = chiLing ? GONG_XUN_JIANG_LI[chiLing.fengXianDengJi] ?? 10 : 10;
     set((state) => {
       const nextZaiBan = state.xiuShi.zaiBanChiLing.filter((id) => id !== chiLingId);
       return {
@@ -427,7 +461,11 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         },
       };
     });
-    return { ok: true, msg: "敕令完成，已从在办列表移除。" };
+    get().updateGongXun(gongXunJiangLi);
+    return {
+      ok: true,
+      msg: `敕令完成，已从在办列表移除。天庭记功 +${gongXunJiangLi}。`,
+    };
   },
 
   // ===== 出生区域 =====
@@ -532,15 +570,56 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   gongXunDengJi: "新晋",
   updateGongXun: (delta) =>
     set((state) => {
-      const newZhi = Math.max(0, state.gongXunZhi + delta);
-      let dengJi = "新晋";
-      if (newZhi >= 10000) dengJi = "元老";
-      else if (newZhi >= 5000) dengJi = "高层";
-      else if (newZhi >= 2000) dengJi = "核心";
-      else if (newZhi >= 500) dengJi = "精英";
-      else if (newZhi >= 100) dengJi = "正式";
+      const buShu = Number.isFinite(delta) ? Math.trunc(delta) : 0;
+      const newZhi = Math.max(0, state.gongXunZhi + buShu);
+      const dengJi = jiSuanGongXunDengJi(newZhi);
+      // 功勋挂在 store 根部、不在 xiuShi 里，需单独回写存档
+      const daoHao = readCurrentDaoHao();
+      if (daoHao) updateGongXunData(daoHao, newZhi, dengJi);
       return { gongXunZhi: newZhi, gongXunDengJi: dengJi };
     }),
+  setGongXun: (zhi) =>
+    set(() => {
+      const anQuan = Number.isFinite(zhi) ? Math.max(0, Math.trunc(zhi)) : 0;
+      return { gongXunZhi: anQuan, gongXunDengJi: jiSuanGongXunDengJi(anQuan) };
+    }),
+
+  // ===== 蛊界时间 =====
+  jieSuanShiJieNian: () => {
+    let kouNian = 0;
+    set((state) => {
+      const xiuShi = state.xiuShi;
+      const now = Date.now();
+      const { nian, xinShangCiJieSuan } = jiSuanShiJieJieSuan(
+        xiuShi.shouYuanZuiHouJieSuan,
+        xiuShi.chuangJianShiJian,
+        now
+      );
+      if (nian <= 0) {
+        // 未满一年：仅在首次建账时补一个结算起点，避免下次重复从建号日算起
+        if (!xiuShi.shouYuanZuiHouJieSuan) {
+          return {
+            xiuShi: {
+              ...xiuShi,
+              shouYuanZuiHouJieSuan: xinShangCiJieSuan,
+              chuangJianShiJian: xiuShi.chuangJianShiJian ?? new Date(now).toISOString(),
+            },
+          };
+        }
+        return {};
+      }
+      kouNian = nian;
+      return {
+        xiuShi: {
+          ...xiuShi,
+          chuangJianShiJian: xiuShi.chuangJianShiJian ?? new Date(now).toISOString(),
+          shouYuanShengYu: Math.max(0, xiuShi.shouYuanShengYu - nian),
+          shouYuanZuiHouJieSuan: xinShangCiJieSuan,
+        },
+      };
+    });
+    return kouNian;
+  },
 
   // ===== 道主 =====
   daoZhuLiuPai: null,
@@ -1232,6 +1311,12 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }
     if (xiuShi.fuXiuLiuPai.includes(liuPai)) {
       return { ok: false, msg: `汝已辅修${liuPai}，不可重复添加。` };
+    }
+    if (xiuShi.fuXiuLiuPai.length >= FU_XIU_SHANG_XIAN) {
+      return {
+        ok: false,
+        msg: `辅修已满 ${FU_XIU_SHANG_XIAN} 门。一个人的精力有限，再分心只怕哪一门都走不到底。`,
+      };
     }
 
     // 检查与主修的冲突

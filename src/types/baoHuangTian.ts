@@ -38,6 +38,12 @@ export interface BaoHuangTianItem {
   miaoShu: string;
   /** 购买该情报后将涉及的蛊仙代号（用于恩怨录·仇杀榜联动） */
   sheJiGuXianDaiHao?: string;
+  /**
+   * 关联的蛊虫图鉴 ID
+   * 蛊虫类商品必须携带，用于与《万蛊图录》互校转数与仙蛊唯一性；
+   * 名称只是展示文案，ID 才是唯一事实来源。
+   */
+  guChongId?: string;
 }
 
 /** 宝黄天成交订单（六十一章 61 强制定义） */
