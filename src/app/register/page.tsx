@@ -570,7 +570,7 @@ export default function RegisterPage() {
     }
   };
 
-  const handleQueRenLuRu = () => {
+  const handleQueRenLuRu = async () => {
     // 构建修士完整数据
     const shiJueTiMingCheng = ceGuJieGuo?.shiJueTiMingCheng ?? "无";
     const ziZhiDengJi =
@@ -619,8 +619,8 @@ export default function RegisterPage() {
       xiuShiData.qiYunShangXian = 0;
     }
 
-    // 调用注册
-    const jieGuo = zhuCe(yongHuMing.trim(), miMa, xiuShiData);
+    // 调用注册（服务端可用则走服务端，否则本地存档）
+    const jieGuo = await zhuCe(yongHuMing.trim(), miMa, xiuShiData);
     if (!jieGuo.ok) {
       alert(jieGuo.msg);
       return;

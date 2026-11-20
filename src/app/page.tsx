@@ -20,19 +20,25 @@ export default function LoginPage() {
   const [xianWangDaoHao, setXianWangDaoHao] = useState("");
   const [xianYuanMiYao, setXianYuanMiYao] = useState("");
   const [cuoWuTiShi, setCuoWuTiShi] = useState<string | null>(null);
+  const [zhengZaiJieRu, setZhengZaiJieRu] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (zhengZaiJieRu) return;
     setCuoWuTiShi(null);
+    setZhengZaiJieRu(true);
 
-    const jieGuo = dengLu(xianWangDaoHao, xianYuanMiYao);
-    if (!jieGuo.ok) {
-      setCuoWuTiShi(jieGuo.msg);
-      return;
+    try {
+      const jieGuo = await dengLu(xianWangDaoHao, xianYuanMiYao);
+      if (!jieGuo.ok) {
+        setCuoWuTiShi(jieGuo.msg);
+        return;
+      }
+      // 登录成功，跳转到神识中枢
+      router.push("/shen-shi-zhong-shu");
+    } finally {
+      setZhengZaiJieRu(false);
     }
-
-    // 登录成功，跳转到神事中枢
-    router.push("/shen-shi-zhong-shu");
   };
 
   return (
@@ -375,9 +381,10 @@ export default function LoginPage() {
                   type="submit"
                   variant="primary"
                   size="lg"
+                  disabled={zhengZaiJieRu}
                   className="w-full relative z-10 tracking-widest"
                 >
-                  接入仙网
+                  {zhengZaiJieRu ? "接入中…" : "接入仙网"}
                 </GuButton>
               </div>
             </motion.div>

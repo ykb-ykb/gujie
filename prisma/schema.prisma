@@ -1,13 +1,13 @@
 // 蛊真人 Prisma Schema
-// 数据源：PostgreSQL + pgvector（预留道痕向量搜索）
+// 数据源：PostgreSQL（Prisma 7 起连接串不再写进 schema，见 prisma.config.ts 与 src/lib/db.ts）
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ============================================================
@@ -535,4 +535,21 @@ model TianYi {
 
   @@index([tianYiId])
   @@map("tian_yi")
+}
+
+// ============================================================
+// 26. YongHu（仙网账号）
+// 登录凭证 + 修士存档。存档以 JSON 整存，与前端 XiuShi 结构一一对应，
+// 免得为了一个字段跟上面二十多个设定表来回对表；设定库仍走规范化表。
+// ============================================================
+model YongHu {
+  id        String   @id @default(cuid())
+  daoHao    String   @unique // 仙网道号，全局唯一
+  miYaoHash String   // 仙元密钥 scrypt 哈希（"scrypt$N$salt$hash"）
+  cunDang   Json     // 修士完整存档（XiuShi）
+  gongXun   Json?    // 天庭功勋 { zhi: number, dengJi: string }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("yong_hu")
 }

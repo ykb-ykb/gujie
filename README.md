@@ -283,15 +283,37 @@ src/
 - **样式**：Tailwind CSS v4 + CSS 变量（双主题系统）
 - **状态管理**：Zustand（含 persist 中间件）
 - **动画**：Framer Motion
-- **数据库**：Prisma（预留）
+- **数据库**：PostgreSQL + Prisma 7（driver adapter 模式，未配置时自动回落到浏览器本地存档）
+- **密码哈希**：Node 原生 scrypt；会话用 HMAC 签名的 httpOnly cookie
 - **代码规范**：ESLint + Next.js 规则
 
 ---
 
 ## 七、开发说明
 
+### 双模式：有库走服务端，无库走本地
+
+- **server 模式**：配了 `DATABASE_URL`，注册 / 登录 / 修士存档全部走 PostgreSQL，多设备同步、多人可见。
+- **local 模式**：没配（接口返回 503 `NO_DB` 或请求失败）时自动回落到浏览器 localStorage，一个浏览器一个号。
+
+两种模式对页面暴露的接口完全一致，页面代码不用关心走的是哪条路。
+
+### 本地起数据库
+
+```bash
+# 方案一：Prisma 自带的本地 Postgres（无需装数据库）
+npx prisma dev -d -n gujie -P 55432
+# 把打印出来的连接串填进 .env.local 的 DATABASE_URL
+
+# 方案二：用现成的云库（Neon / Supabase），直接填 DATABASE_URL
+
+# 建表
+npm run db:deploy     # 生产：只应用已有迁移
+npm run db:migrate    # 开发：改完 schema 生成新迁移
+```
+
 ### 断点续传
-项目根目录 `PROGRESS.md` 为开发进度追踪文件，包含完整的微任务清单和执行状态。
+`DEV_BACKLOG.md` 是当前待办与已完成清单。
 
 ### 主题扩展
 新增区域主题只需在 `src/types/chuShengQuYu.ts` 中添加配置，ThemeContext 会自动应用。
@@ -312,7 +334,9 @@ npm run build
 ```
 
 ### 必须配置的环境变量
-请在 EdgeOne Pages 控制台 → 环境变量 中手动配置以下 5 个支付相关变量：
+请在 EdgeOne Pages 或云服务器上手动配置：
+
+**支付（易支付）**
 
 | 变量名 | 说明 | 必填 |
 |--------|------|:----:|
@@ -322,13 +346,22 @@ npm run build
 | `PAYMENT_NOTIFY_URL` | 异步通知地址（回调） | ✅ |
 | `PAYMENT_RETURN_URL` | 同步跳转地址 | 可选 |
 
+**数据库与会话**
+
+| 变量名 | 说明 | 必填 |
+|--------|------|:----:|
+| `DATABASE_URL` | PostgreSQL 连接串；留空则回落到本地存档模式 | 推荐 |
+| `SESSION_SECRET` | 登录 cookie 签名密钥，32 位以上随机串 | ✅ |
+
 > ⚠️ **重要**：真实密钥切勿写入代码或 .env.example。本地开发请复制 .env.example 为 .env.local 后填入。
 
 ### 部署注意事项
-1. 项目使用 Next.js SSR/Node.js 环境，**非**纯静态导出
+1. 项目使用 Next.js SSR/Node.js 环境，**非**纯静态导出；`npm run build` 会先执行 `prisma generate`
 2. 图片优化已关闭（`images.unoptimized: true`），使用 EdgeOne 原生图片优化
-3. 审计报告、进度文件等开发文档已加入 .gitignore，不会上传
+3. 审计报告、进度文件、`参考站数据/`、`generated/` 等已加入 .gitignore，不会上传
+4. 首次部署后记得跑一次 `npx prisma migrate deploy` 建表
+5. 登录 cookie 的 Secure 标记按 `x-forwarded-proto` 判定，反向代理需透传该头
 
 ---
 
-*天庭·仙网中枢 · 基于《蛊真人》世界观构建*
+*蛊界 · 基于《蛊真人》世界观构建*

@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import ThemeApplier from "@/components/ThemeApplier";
 import ShiJieShiJianZhuShou from "@/components/ShiJieShiJianZhuShou";
 import DengLuShouWei from "@/components/DengLuShouWei";
+import CunDangTongBu from "@/components/CunDangTongBu";
 
 export const metadata: Metadata = {
   title: "蛊界 | GU PROTOCOL",
@@ -22,6 +23,7 @@ export default function RootLayout({
         <ThemeProvider>
           <ThemeApplier />
           <ShiJieShiJianZhuShou />
+          <CunDangTongBu />
           {/*
             登录守读取 usePathname()，属于只在运行时才有的 URL 数据。
             根布局里直接调用会阻塞预渲染，因此按 Next 16 的要求包一层 Suspense，

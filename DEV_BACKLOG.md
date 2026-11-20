@@ -44,7 +44,14 @@
 
 ### 结构性
 
-- [ ] **B 类：接 Prisma 后端**——`prisma/schema.prisma` 有 24 个 model，但 `@prisma/client` 未安装、代码零引用；注册登录、论坛、交易目前全在 localStorage
+- [x] **B 类：接 Prisma 后端（阶段一：账号与存档上云）**
+  - Prisma 7 + PostgreSQL，driver adapter（`@prisma/adapter-pg`）模式
+  - 新增 `YongHu` 模型（道号唯一 + scrypt 密码哈希 + JSON 存档 + 功勋）
+  - 接口：`POST /api/auth/register|login|logout`、`GET /api/auth/me`、`GET|PUT /api/cun-dang`
+  - 前端：`authStore` 改双模式（server 优先，503/网络失败回落 localStorage），`CunDangTongBu` 1.5s 防抖上传
+  - 端到端验证 8/8 通过（含中文道号、重复注册 409、错误密钥 401、存档读写、登出）
+  - 未配 `DATABASE_URL` 时全站照常可用，只是回到单机存档
+- [ ] **B 类阶段二**：论坛帖、传讯私信、宝黄天交易、天道敕令搬上服务端（需要规范化表结构，不再用 JSON 存档）
 - [ ] 地灵对话接真实大模型（现在是 `src/lib/diLingAI.ts` 的确定性规则引擎）
 
 ---
