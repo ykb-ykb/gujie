@@ -604,6 +604,7 @@ export default function BaoHuangTianPage() {
   const juBao = useXiuShiStore((s) => s.juBaoXuJiaQingBao);
   const getDaiHao = useXiuShiStore((s) => s.getBaoHuangTianDaiHao);
   const shangJia = useXiuShiStore((s) => s.baoHuangTianShangJia);
+  const woShangJiaList = useXiuShiStore((s) => s.woShangJiaList);
   const getShuiLv = useXiuShiStore((s) => s.getBaoHuangTianShuiLv);
 
   // 神识入宝黄 过场
@@ -649,6 +650,40 @@ export default function BaoHuangTianPage() {
 
   const myDaiHao = getDaiHao();
 
+  // 服务端拍品列表（完整版：DB 就绪时拉取真实拍品；NO_DB 时回落 mock）
+  const [fuWuQiLieBiao, setFuWuQiLieBiao] = useState<BaoHuangTianItem[]>([]);
+  const [shuaXinDingShi, setShuaXinDingShi] = useState(true);
+  useEffect(() => {
+    let quXiao = false;
+    const laQu = async () => {
+      try {
+        const xiangYing = await fetch("/api/auction/shang-pin", { cache: "no-store" });
+        if (xiangYing.status === 503) {
+          setFuWuQiLieBiao([]); // NO_DB：回落 mock
+          return;
+        }
+        if (!xiangYing.ok) return;
+        const shuJu = await xiangYing.json();
+        if (!quXiao && Array.isArray(shuJu?.shangPinList)) {
+          // 服务端拍品 + 我本地上架的拍品（服务端列表已含本人上架）
+          const serverIds = new Set<string>(
+            shuJu.shangPinList.map((sp: BaoHuangTianItem) => sp.id),
+          );
+          const benDiDuYou = woShangJiaList.filter((sp) => !serverIds.has(sp.id));
+          setFuWuQiLieBiao([...shuJu.shangPinList, ...benDiDuYou]);
+        }
+      } catch {
+        // 网络失败：保持现状（mock）
+      }
+    };
+    void laQu();
+    const dingShi = setInterval(() => void laQu(), 20000);
+    return () => {
+      quXiao = true;
+      clearInterval(dingShi);
+    };
+  }, [shuaXinDingShi, woShangJiaList]);
+
   // 当前市场区可展示的货币（null 表示不限；凡境不可进入时按核心内市占位）
   const keShiHuoBi: HuoBiLeiXing | null =
     shiChangQu === "核心内市" ? "仙元石" : null;
@@ -659,7 +694,7 @@ export default function BaoHuangTianPage() {
     const leiXing = moKuaiPeiZhi && moKuaiPeiZhi.key !== "求购" ? moKuaiPeiZhi.key : null;
     const kw = guanJianCi.trim();
 
-    return shangPinList.filter((sp) => {
+    return (fuWuQiLieBiao.length > 0 ? fuWuQiLieBiao : shangPinList).filter((sp) => {
       if (leiXing && sp.leiXing !== leiXing) return false;
       if (keShiHuoBi && sp.huoBiLeiXing !== keShiHuoBi) return false;
       if (huoBi !== "all" && sp.huoBiLeiXing !== huoBi) return false;
@@ -674,7 +709,7 @@ export default function BaoHuangTianPage() {
       }
       return true;
     });
-  }, [moKuai, guanJianCi, huoBi, jiaGe, shiJian, keShiHuoBi]);
+  }, [moKuai, guanJianCi, huoBi, jiaGe, shiJian, keShiHuoBi, fuWuQiLieBiao]);
 
   // 出价
   const handleChuJia = (sp: BaoHuangTianItem) => {
@@ -682,9 +717,9 @@ export default function BaoHuangTianPage() {
     setModalOpen(true);
   };
 
-  const handleConfirmChuJia = (price: number) => {
+  const handleConfirmChuJia = async (price: number) => {
     if (!selected) return;
-    const res = chuJia(selected, price);
+    const res = await chuJia(selected, price);
     showToast(res.msg);
     if (res.ok) setModalOpen(false);
   };
@@ -692,13 +727,15 @@ export default function BaoHuangTianPage() {
   // 结拍结算（六十章 60.5）
   const handleJieShu = useCallback(
     (item: BaoHuangTianItem) => {
-      const woJia = baoHuangTianChuJiaJiLu[item.id];
-      if (woJia && woJia > item.dangQianZuiGaoChuJia) {
-        const res = chengJiao(item, woJia);
-        showToast(res.msg);
-      } else {
-        showToast(`${BAO_HUANG_TIAN_LIU_PAI}（${item.mingCheng}）`);
-      }
+      void (async () => {
+        const woJia = baoHuangTianChuJiaJiLu[item.id];
+        if (woJia && woJia > item.dangQianZuiGaoChuJia) {
+          const res = await chengJiao(item, woJia);
+          showToast(res.msg);
+        } else {
+          showToast(`${BAO_HUANG_TIAN_LIU_PAI}（${item.mingCheng}）`);
+        }
+      })();
     },
     [baoHuangTianChuJiaJiLu, chengJiao, showToast],
   );
@@ -728,7 +765,7 @@ export default function BaoHuangTianPage() {
   };
 
   // 上架物品（扩展包八·67.2）
-  const handleShangJia = () => {
+  const handleShangJia = async () => {
     if (!keRu) {
       setJinRuTanChuang(true);
       return;
@@ -742,7 +779,7 @@ export default function BaoHuangTianPage() {
       showToast("请输入有效的起拍价");
       return;
     }
-    const res = shangJia({
+    const res = await shangJia({
       mingCheng: shangJiaMingCheng,
       leiXing: shangJiaLeiXing,
       miaoShu: shangJiaMiaoShu,

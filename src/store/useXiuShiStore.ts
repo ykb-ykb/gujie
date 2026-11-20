@@ -43,6 +43,35 @@ import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { readCurrentDaoHao, updateXiuShiData, updateGongXunData } from "@/lib/userStorage";
 import { jiSuanShiJieJieSuan } from "@/lib/shiJieShiJian";
 
+/** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
+function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
+  if (!Number.isFinite(shuLiang) || shuLiang <= 0) return;
+  useXiuShiStore.setState((state) => ({
+    xiuShi:
+      huoBi === "仙元石"
+        ? { ...state.xiuShi, xianYuanShi: state.xiuShi.xianYuanShi + shuLiang }
+        : { ...state.xiuShi, yuanShi: state.xiuShi.yuanShi + shuLiang },
+  }));
+}
+
+/**
+ * 云存档防抖同步（PUT /api/cun-dang）
+ * 3 秒防抖合并高频变动；NO_DB 时服务端 503，静默忽略——本地仍是完整存档。
+ */
+let yunTongBuDingShi: ReturnType<typeof setTimeout> | null = null;
+function paiFaYunTongBu(cunDang: XiuShi): void {
+  if (!readCurrentDaoHao()) return;
+  if (yunTongBuDingShi) clearTimeout(yunTongBuDingShi);
+  yunTongBuDingShi = setTimeout(() => {
+    yunTongBuDingShi = null;
+    void fetch("/api/cun-dang", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cunDang }),
+    }).catch(() => {});
+  }, 3000);
+}
+
 /** 功勋等级阶梯：新晋 → 正式 → 精英 → 核心 → 高层 → 元老 */
 export function jiSuanGongXunDengJi(zhi: number): string {
   if (zhi >= 10000) return "元老";
@@ -178,7 +207,7 @@ interface XiuShiState {
   addFaBuRenWu: (renWuId: string) => void;
   /** 我颁布的任务完整记录（时间倒序） */
   woFaBuRenWuList: FaBuRenWu[];
-  /** 颁布任务：校验风险等级，扣除报酬托管与手续费，写入记录 */
+  /** 颁布任务：校验风险等级，扣除报酬托管与手续费，写入记录（API-first，NO_DB 回落本地） */
   faBuRenWu: (canShu: {
     biaoTi: string;
     miaoShu: string;
@@ -190,7 +219,7 @@ interface XiuShiState {
     fuYan?: string;
     baoChouShuLiang: number;
     huoBiLeiXing: HuoBiLeiXing;
-  }) => { ok: boolean; msg: string };
+  }) => Promise<{ ok: boolean; msg: string }>;
 
   // ===== 天意香火 =====
   /** 我的香火供奉记录（时间倒序） */
@@ -219,16 +248,16 @@ interface XiuShiState {
   getBaoHuangTianDaiHao: () => string;
   /** 消耗指定货币（不足返回 false） */
   consumeHuoBi: (huoBi: HuoBiLeiXing, amount: number) => boolean;
-  /** 宝黄天出价：校验货币上限，记录最高出价者代号 */
+  /** 宝黄天出价：校验货币上限，记录最高出价者代号（API-first，服务端冻结为准） */
   baoHuangTianChuJia: (
     item: BaoHuangTianItem,
     chuJia: number,
-  ) => { ok: boolean; msg: string };
-  /** 宝黄天成交结算：扣款、5%抽成、发放商品、恩怨录联动 */
+  ) => Promise<{ ok: boolean; msg: string }>;
+  /** 宝黄天成交结算：扣款、5%抽成、发放商品、恩怨录联动（API-first 幂等结拍） */
   baoHuangTianChengJiao: (
     item: BaoHuangTianItem,
     chengJiaoJia: number,
-  ) => { ok: boolean; msg: string };
+  ) => Promise<{ ok: boolean; msg: string }>;
   /** 发布求购（托管标价） */
   faBuBaoHuangTianQiuGou: (qiuGou: {
     mingCheng: string;
@@ -240,7 +269,7 @@ interface XiuShiState {
   cheXiaoBaoHuangTianQiuGou: (qiuGouId: string) => { ok: boolean; msg: string };
   /** 我上架的商品列表 */
   woShangJiaList: BaoHuangTianItem[];
-  /** 上架物品：收取 1% 上架费，商品进入拍卖列表 */
+  /** 上架物品：收取 1% 上架费，商品进入拍卖列表（API-first，NO_DB 回落本地） */
   baoHuangTianShangJia: (shangPin: {
     mingCheng: string;
     leiXing: BaoHuangTianShangPinLeiXing;
@@ -248,7 +277,7 @@ interface XiuShiState {
     qiPaiJia: number;
     huoBiLeiXing: HuoBiLeiXing;
     daoJiShi: number;
-  }) => { ok: boolean; msg: string };
+  }) => Promise<{ ok: boolean; msg: string }>;
   /** 举报虚假情报（扣除信誉值） */
   juBaoXuJiaQingBao: () => { ok: boolean; msg: string };
   /** 获取当前宝黄天成交税率（势力联动：正道5%/魔道10%/散修5%） */
@@ -642,7 +671,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       return { faBuRenWuList: [...state.faBuRenWuList, renWuId] };
     }),
 
-  faBuRenWu: (canShu) => {
+  faBuRenWu: async (canShu) => {
     const { xiuShi } = get();
     if (!canShu.biaoTi.trim() || !canShu.miaoShu.trim()) {
       return { ok: false, msg: "任务标题与描述不得为空。" };
@@ -665,35 +694,77 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       canShu.baoChouShuLiang,
       canShu.niMing,
     );
+    // 本地先扣托管款（服务端复验未过则退还）
     if (!get().consumeHuoBi(canShu.huoBiLeiXing, zongJiKouChu)) {
       return { ok: false, msg: `${canShu.huoBiLeiXing}不足，无法托管报酬。` };
     }
-    const renWuId = `fb-${Date.now()}`;
-    const renWu: FaBuRenWu = {
-      id: renWuId,
-      // 匿名颁布：不暴露发布者仙籍编号
-      faBuZheId: canShu.niMing ? "" : xiuShi.xianJiBianHao,
-      biaoTi: canShu.biaoTi.trim(),
-      miaoShu: canShu.miaoShu.trim(),
-      muBiaoQuYu: canShu.muBiaoQuYu,
-      fengXianDengJi: canShu.fengXianDengJi,
-      baoChou: `${canShu.baoChouShuLiang}块${canShu.huoBiLeiXing}`,
-      baoChouTuoGuan: true,
-      youXiaoQi: canShu.youXiaoQi,
-      xianDingJingJie: canShu.xianDingJingJie || undefined,
-      zhuangTai: "招募中",
-      jieQuZhe: [],
-      niMing: canShu.niMing,
-      fuYan: canShu.fuYan?.trim() || undefined,
+
+    /** 本地模式：NO_DB / 网络失败时按原逻辑入库本地记录 */
+    const benDiRuKu = (): { ok: boolean; msg: string } => {
+      const renWuId = `fb-${Date.now()}`;
+      const renWu: FaBuRenWu = {
+        id: renWuId,
+        faBuZheId: canShu.niMing ? "" : xiuShi.xianJiBianHao,
+        biaoTi: canShu.biaoTi.trim(),
+        miaoShu: canShu.miaoShu.trim(),
+        muBiaoQuYu: canShu.muBiaoQuYu,
+        fengXianDengJi: canShu.fengXianDengJi,
+        baoChou: `${canShu.baoChouShuLiang}块${canShu.huoBiLeiXing}`,
+        baoChouTuoGuan: true,
+        youXiaoQi: canShu.youXiaoQi,
+        xianDingJingJie: canShu.xianDingJingJie || undefined,
+        zhuangTai: "招募中",
+        jieQuZhe: [],
+        niMing: canShu.niMing,
+        fuYan: canShu.fuYan?.trim() || undefined,
+      };
+      set((state) => ({
+        faBuRenWuList: [...state.faBuRenWuList, renWuId],
+        woFaBuRenWuList: [renWu, ...state.woFaBuRenWuList],
+      }));
+      return {
+        ok: true,
+        msg: `仙令已颁布，托管 ${canShu.baoChouShuLiang} 块${canShu.huoBiLeiXing}，手续费 ${shouXuFei} 块${canShu.huoBiLeiXing}。`,
+      };
     };
-    set((state) => ({
-      faBuRenWuList: [...state.faBuRenWuList, renWuId],
-      woFaBuRenWuList: [renWu, ...state.woFaBuRenWuList],
-    }));
-    return {
-      ok: true,
-      msg: `仙令已颁布，托管 ${canShu.baoChouShuLiang} 块${canShu.huoBiLeiXing}，手续费 ${shouXuFei} 块${canShu.huoBiLeiXing}。`,
-    };
+
+    // API-first：服务端是结算真源（行锁复验境界与余额、扣托管款）
+    try {
+      const xiangYing = await fetch("/api/ren-wu", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          biaoTi: canShu.biaoTi,
+          miaoShu: canShu.miaoShu,
+          muBiaoQuYu: canShu.muBiaoQuYu,
+          fengXianDengJi: canShu.fengXianDengJi,
+          baoChouShuLiang: canShu.baoChouShuLiang,
+          huoBiLeiXing: canShu.huoBiLeiXing,
+          niMing: canShu.niMing,
+          youXiaoQi: canShu.youXiaoQi,
+          xianDingJingJie: canShu.xianDingJingJie,
+          fuYan: canShu.fuYan,
+        }),
+      });
+      // 503：NO_DB，回落本地
+      if (xiangYing.status === 503) return benDiRuKu();
+      const shuJu = await xiangYing.json().catch(() => ({}));
+      if (!xiangYing.ok) {
+        // 服务端复验未过：退还本地托管款
+        tuHuanHuoBi(canShu.huoBiLeiXing, zongJiKouChu);
+        return { ok: false, msg: shuJu?.error ?? "颁布失败。" };
+      }
+      // 成功：以服务端余额对账（服务端已扣托管款），写入颁布记录
+      const zhi = canShu.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
+      set((state) => ({
+        xiuShi: { ...state.xiuShi, [zhi]: Number(shuJu.xinYuE) || 0 },
+        woFaBuRenWuList: [shuJu.renWu, ...state.woFaBuRenWuList],
+        faBuRenWuList: [...state.faBuRenWuList, shuJu.renWu.id],
+      }));
+      return { ok: true, msg: shuJu.msg };
+    } catch {
+      return benDiRuKu();
+    }
   },
 
   // ===== 天意香火 =====
@@ -769,7 +840,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     return ok;
   },
 
-  baoHuangTianChuJia: (item, chuJia) => {
+  baoHuangTianChuJia: async (item, chuJia) => {
     // 出价必须为正整数
     if (!Number.isFinite(chuJia) || !Number.isInteger(chuJia) || chuJia <= 0) {
       return { ok: false, msg: "出价须为正整数。" };
@@ -780,36 +851,61 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         msg: `出价须高于当前最高价 ${item.dangQianZuiGaoChuJia} ${item.huoBiLeiXing}`,
       };
     }
-    const { xiuShi, baoHuangTianNiMingDaiHao, baoHuangTianChuJiaJiLu, baoHuangTianDongJieJiLu } = get();
-    // 可用余额 = 总额 − 已冻结总额（防止一份钱押全场）
-    const dongJieZongE = Object.values(baoHuangTianDongJieJiLu).reduce((a, b) => a + b, 0);
-    const zongE = item.huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
-    const keYong = zongE - dongJieZongE;
-    if (chuJia > keYong) {
+    const { xiuShi, baoHuangTianNiMingDaiHao, baoHuangTianDongJieJiLu } = get();
+
+    /** 本地模式：NO_DB / 网络失败时按本地冻结模型出价 */
+    const benDiChuJia = (): { ok: boolean; msg: string } => {
+      // 可用余额 = 总额 − 已冻结总额（防止一份钱押全场）
+      const dongJieZongE = Object.values(baoHuangTianDongJieJiLu).reduce((a, b) => a + b, 0);
+      const zongE = item.huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
+      const keYong = zongE - dongJieZongE;
+      if (chuJia > keYong) {
+        return {
+          ok: false,
+          msg: `出价不得超过可用${item.huoBiLeiXing}（可用 ${keYong}，含冻结 ${dongJieZongE}）`,
+        };
+      }
+      const daiHao = generateChuJiaZheDaiHao(
+        xiuShi.zhuanShu,
+        xiuShi.zhuanShu >= 6,
+        baoHuangTianNiMingDaiHao ?? undefined,
+      );
+      set((state) => ({
+        baoHuangTianChuJiaJiLu: { ...state.baoHuangTianChuJiaJiLu, [item.id]: chuJia },
+        baoHuangTianDongJieJiLu: { ...state.baoHuangTianDongJieJiLu, [item.id]: chuJia },
+      }));
       return {
-        ok: false,
-        msg: `出价不得超过可用${item.huoBiLeiXing}（可用 ${keYong}，含冻结 ${dongJieZongE}）`,
+        ok: true,
+        msg: `已匿名出价 ${chuJia} ${item.huoBiLeiXing}（代号：${daiHao}）`,
       };
-    }
-    const daiHao = generateChuJiaZheDaiHao(
-      xiuShi.zhuanShu,
-      xiuShi.zhuanShu >= 6,
-      baoHuangTianNiMingDaiHao ?? undefined,
-    );
-    // 若对同一拍品重复出价，先退还之前冻结的差额，再冻结新出价
-    const yiQianDongJie = baoHuangTianDongJieJiLu[item.id] ?? 0;
-    set((state) => ({
-      baoHuangTianChuJiaJiLu: { ...state.baoHuangTianChuJiaJiLu, [item.id]: chuJia },
-      baoHuangTianDongJieJiLu: { ...state.baoHuangTianDongJieJiLu, [item.id]: chuJia },
-    }));
-    void yiQianDongJie; // 旧冻结额已被新值覆盖，无需额外处理
-    return {
-      ok: true,
-      msg: `已匿名出价 ${chuJia} ${item.huoBiLeiXing}（代号：${daiHao}）`,
     };
+
+    // API-first：服务端事务冻结（FOR UPDATE 行锁 + FROZEN 账本）
+    try {
+      const xiangYing = await fetch("/api/auction/chu-jia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shangPinId: item.id, chuJia }),
+      });
+      // 503：NO_DB，回落本地
+      if (xiangYing.status === 503) return benDiChuJia();
+      const shuJu = await xiangYing.json().catch(() => ({}));
+      if (!xiangYing.ok) {
+        return { ok: false, msg: shuJu?.msg ?? shuJu?.error ?? "出价失败。" };
+      }
+      // 成功：服务端已扣冻结款，余额以服务端为准；本地不再重复冻结（避免双扣）
+      const zhi = item.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
+      set((state) => ({
+        xiuShi: { ...state.xiuShi, [zhi]: Number(shuJu.xinYuE) || 0 },
+        baoHuangTianChuJiaJiLu: { ...state.baoHuangTianChuJiaJiLu, [item.id]: chuJia },
+      }));
+      return { ok: true, msg: shuJu.msg };
+    } catch {
+      return benDiChuJia();
+    }
   },
 
-  baoHuangTianChengJiao: (item, chengJiaoJia) => {
+  baoHuangTianChengJiao: async (item, chengJiaoJia) => {
     // 成交价必须为正整数
     if (
       !Number.isFinite(chengJiaoJia) ||
@@ -818,113 +914,71 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     ) {
       return { ok: false, msg: "成交价须为正整数。" };
     }
-    const { xiuShi, baoHuangTianNiMingDaiHao, baoHuangTianYiGouMai, baoHuangTianDongJieJiLu } = get();
-    // 幂等：已购商品不可重复成交
-    if (baoHuangTianYiGouMai.includes(item.id)) {
-      return { ok: false, msg: "此商品已成交，不可重复结算。" };
-    }
-    // 从冻结资金扣款（出价时已冻结），退还出价与成交价的差额
-    const dongJieE = baoHuangTianDongJieJiLu[item.id] ?? 0;
-    const shiJiKouKuan = Math.min(chengJiaoJia, dongJieE);
-    const tuiHuanE = dongJieE - shiJiKouKuan;
-    // 仙蛊唯一性校验（在扣款前校验，避免扣了钱才发现不能买）
-    // ===== 仙蛊唯一性校验 =====
-    // 若为仙蛊，检查玩家是否已持有同款仙蛊；仙蛊唯一，不可重复获取
-    if (item.shiFouXianGu) {
-      const yiChiYou = xiuShi.xianQiaoXianGu.some(
-        (g) => g.guChongId === item.id && g.zhuangTai !== "陨落",
-      );
-      if (yiChiYou) {
-        return { ok: false, msg: `此仙蛊已为汝所有。仙蛊唯一，不可重复获取。` };
-      }
-      // 检查全局宝黄天商品+我上架的商品中是否已有同款仙蛊在售（唯一性约束）
-      const yiZaiShou = shangPinList.some(
-        (s) => s.shiFouXianGu && s.id !== item.id && s.mingCheng === item.mingCheng,
-      );
-      if (yiZaiShou) {
-        return { ok: false, msg: `宝黄天中已有同款仙蛊在售。仙蛊唯一，天意不容二主。` };
-      }
-    }
-    // 成交税：根据所属势力联动（正道5%/魔道10%/散修5%），默认 5%
-    const shiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
-    const shuiLv = shiLi?.jieYuan?.baoHuangTianShuiLv ?? BAO_HUANG_TIAN_CHENG_JIAO_SHUI_LV;
-    const shuiShouJinE = Math.floor(chengJiaoJia * shuiLv);
-    const maiJiaDaiHao = generateChuJiaZheDaiHao(
-      xiuShi.zhuanShu,
-      xiuShi.zhuanShu >= 6,
-      baoHuangTianNiMingDaiHao ?? undefined,
-    );
-    const order: BaoHuangTianOrder = {
-      id: `bht-order-${Date.now()}`,
-      maiJiaId: xiuShi.xianJiBianHao,
-      maiJiaDaiHao,
-      shangPinId: item.id,
-      chengJiaoJia,
-      chengJiaoShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
-      shuiShouJinE,
-      shiFouYiJiaoFu: true,
+
+    /** 本地模式：NO_DB / 网络失败时按本地结算 */
+    const benDiChengJiao = (): { ok: boolean; msg: string } => {
+      return benDiChengJiaoJieSuan(item, chengJiaoJia);
     };
-    set((state) => {
-      const nextXiuShi = { ...state.xiuShi };
-      // 从余额扣除实际成交价（冻结额中超出成交价的部分自动解冻，无需退款操作）
-      if (item.huoBiLeiXing === "仙元石") nextXiuShi.xianYuanShi -= shiJiKouKuan;
-      else nextXiuShi.yuanShi -= shiJiKouKuan;
-      // 清除该商品的冻结记录
-      const nextDongJie = { ...state.baoHuangTianDongJieJiLu };
-      delete nextDongJie[item.id];
-      // 发放商品（蛊虫居于空窍/仙窍之中，为活体，非道具）
-      if (item.shiFouXianGu) {
-        const xinGu: ChiYouGuChong = {
-          guChongId: item.id,
-          zhuangTai: "存活",
-          baoShiDu: 80,
-          shiBenMingGu: false,
-          jiTuoWeiZhi: xiuShi.zhuanShu >= 6 ? "仙窍" : "空窍",
-          huoDeShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
-          shangCiWeiYangShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
-        };
-        nextXiuShi.xianQiaoXianGu = [...nextXiuShi.xianQiaoXianGu, xinGu];
-      } else if (item.leiXing === "蛊虫") {
-        const xinGu: ChiYouGuChong = {
-          guChongId: item.id,
-          zhuangTai: "存活",
-          baoShiDu: 80,
-          shiBenMingGu: false,
-          jiTuoWeiZhi: xiuShi.zhuanShu >= 6 ? "仙窍" : "空窍",
-          huoDeShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
-          shangCiWeiYangShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
-        };
-        nextXiuShi.kongQiaoFanGu = [...nextXiuShi.kongQiaoFanGu, xinGu];
+
+    // API-first：服务端幂等结拍（条件更新抢占 OPEN → SOLD 闸门）
+    try {
+      const xiangYing = await fetch("/api/auction/jie-pai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shangPinId: item.id }),
+      });
+      // 503：NO_DB，回落本地
+      if (xiangYing.status === 503) return benDiChengJiao();
+      const shuJu = await xiangYing.json().catch(() => ({}));
+      if (!xiangYing.ok) {
+        return { ok: false, msg: shuJu?.error ?? "结拍失败。" };
       }
-      // 恩怨录联动：购买情报后，涉及蛊仙自动进入仇杀榜（六十章 60.7）
-      if (item.leiXing === "情报" && item.sheJiGuXianDaiHao) {
-        const yiYou = nextXiuShi.chouHenLieBiao.some(
-          (c) => c.daiHao === item.sheJiGuXianDaiHao,
-        );
-        if (!yiYou) {
-          const duiXiang: ChouHenDuiXiang = {
-            daiHao: item.sheJiGuXianDaiHao,
-            jingJie: "未知",
-            liuPai: "未知",
-            zuiHouChuXianDiDian: item.laiYuanQuYu,
-            chouHenZhi: -20,
-            biaoZhu: "已购其情报",
+      // 服务端已结算：以服务端存档为准（买家物品已入背包 / 其余人冻结已退还）
+      if (typeof shuJu.woYing === "boolean") {
+        try {
+          const dang = await fetch("/api/cun-dang");
+          if (dang.ok) {
+            const j = await dang.json();
+            if (j?.cunDang && typeof j.cunDang === "object") {
+              set({ xiuShi: j.cunDang });
+            }
+          }
+        } catch {
+          // 存档拉取失败不阻断结拍提示
+        }
+        if (shuJu.woYing) {
+          const order: BaoHuangTianOrder = {
+            id: `bht-order-${Date.now()}`,
+            maiJiaId: get().xiuShi.xianJiBianHao,
+            maiJiaDaiHao: get().getBaoHuangTianDaiHao(),
+            shangPinId: item.id,
+            chengJiaoJia,
+            chengJiaoShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+            shuiShouJinE: 0,
+            shiFouYiJiaoFu: true,
           };
-          nextXiuShi.chouHenLieBiao = [...nextXiuShi.chouHenLieBiao, duiXiang];
+          set((state) => ({
+            baoHuangTianOrders: [order, ...state.baoHuangTianOrders],
+            baoHuangTianYiGouMai: [...state.baoHuangTianYiGouMai, item.id],
+            baoHuangTianDongJieJiLu: (() => {
+              const next = { ...state.baoHuangTianDongJieJiLu };
+              delete next[item.id];
+              return next;
+            })(),
+          }));
+        } else {
+          // 未中拍：清除本地冻结记录（服务端已退还）
+          set((state) => {
+            const next = { ...state.baoHuangTianDongJieJiLu };
+            delete next[item.id];
+            return { baoHuangTianDongJieJiLu: next };
+          });
         }
       }
-      return {
-        xiuShi: nextXiuShi,
-        baoHuangTianOrders: [order, ...state.baoHuangTianOrders],
-        baoHuangTianYiGouMai: [...state.baoHuangTianYiGouMai, item.id],
-        baoHuangTianDongJieJiLu: nextDongJie,
-      };
-    });
-    const tuiHuanWenAn = tuiHuanE > 0 ? `，退还冻结差额 ${tuiHuanE}` : "";
-    return {
-      ok: true,
-      msg: `成交！以 ${shiJiKouKuan} ${item.huoBiLeiXing} 得「${item.mingCheng}」${tuiHuanWenAn}。天意抽成 ${shuiShouJinE}（天意收取，用于维持仙网运转）。`,
-    };
+      return { ok: true, msg: shuJu.msg ?? "已结拍。" };
+    } catch {
+      return benDiChengJiao();
+    }
   },
 
   faBuBaoHuangTianQiuGou: (qiuGou) => {
@@ -987,7 +1041,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
 
   // ===== 宝黄天上架售卖（扩展包八·第六十七章 67.2） =====
   woShangJiaList: [],
-  baoHuangTianShangJia: (shangPin) => {
+  baoHuangTianShangJia: async (shangPin) => {
     const { xiuShi, baoHuangTianNiMingDaiHao, woShangJiaList } = get();
     if (xiuShi.zhuanShu < 6) {
       return { ok: false, msg: "凡境修为不足，无法在宝黄天上架物品。" };
@@ -1034,47 +1088,88 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       }
     }
 
-    // 上架费：起拍价的 1%
-    const shangJiaFei = Math.max(1, Math.floor(shangPin.qiPaiJia * BAO_HUANG_TIAN_SHANG_JIA_FEI_LV));
-    if (shangPin.huoBiLeiXing === "仙元石" && xiuShi.xianYuanShi < shangJiaFei) {
-      return { ok: false, msg: `仙元石不足，无法支付上架费（${shangJiaFei} 仙元石）` };
-    }
-    if (shangPin.huoBiLeiXing === "元石" && xiuShi.yuanShi < shangJiaFei) {
-      return { ok: false, msg: `元石不足，无法支付上架费（${shangJiaFei} 元石）` };
-    }
-
-    // 扣除上架费
-    if (!get().consumeHuoBi(shangPin.huoBiLeiXing, shangJiaFei)) {
-      return { ok: false, msg: "支付上架费失败" };
-    }
-
-    const daiHao = generateChuJiaZheDaiHao(
-      xiuShi.zhuanShu,
-      xiuShi.zhuanShu >= 6,
-      baoHuangTianNiMingDaiHao ?? undefined,
-    );
-
-    const newItem: BaoHuangTianItem = {
-      id: `sp-self-${Date.now()}`,
-      mingCheng: shangPin.mingCheng.trim(),
-      leiXing: shangPin.leiXing,
-      dangQianZuiGaoChuJia: shangPin.qiPaiJia,
-      huoBiLeiXing: shangPin.huoBiLeiXing,
-      chuJiaZheDaiHao: daiHao,
-      daoJiShi: shangPin.daoJiShi,
-      shiFouXianGu: shiFouXianGu,
-      laiYuanQuYu: xiuShi.chuShen ?? "未知",
-      miaoShu: shangPin.miaoShu.trim() || "卖家暂未填写描述。",
+    /** 本地模式：NO_DB / 网络失败时按原逻辑扣上架费并记录 */
+    const benDiShangJia = (): { ok: boolean; msg: string } => {
+      // 上架费：起拍价的 1%
+      const shangJiaFei = Math.max(1, Math.floor(shangPin.qiPaiJia * BAO_HUANG_TIAN_SHANG_JIA_FEI_LV));
+      if (
+        !get().consumeHuoBi(shangPin.huoBiLeiXing, shangJiaFei)
+      ) {
+        return { ok: false, msg: `${shangPin.huoBiLeiXing}不足，无法支付上架费（${shangJiaFei}）` };
+      }
+      const daiHao = generateChuJiaZheDaiHao(
+        get().xiuShi.zhuanShu,
+        get().xiuShi.zhuanShu >= 6,
+        baoHuangTianNiMingDaiHao ?? undefined,
+      );
+      const newItem: BaoHuangTianItem = {
+        id: `sp-self-${Date.now()}`,
+        mingCheng: shangPin.mingCheng.trim(),
+        leiXing: shangPin.leiXing,
+        dangQianZuiGaoChuJia: shangPin.qiPaiJia,
+        huoBiLeiXing: shangPin.huoBiLeiXing,
+        chuJiaZheDaiHao: daiHao,
+        daoJiShi: shangPin.daoJiShi,
+        shiFouXianGu: shiFouXianGu,
+        laiYuanQuYu: get().xiuShi.chuShen ?? "未知",
+        miaoShu: shangPin.miaoShu.trim() || "卖家暂未填写描述。",
+      };
+      set((state) => ({
+        woShangJiaList: [newItem, ...state.woShangJiaList],
+      }));
+      return {
+        ok: true,
+        msg: `上架成功！已收取上架费 ${shangJiaFei} ${shangPin.huoBiLeiXing}（天意收取）。`,
+      };
     };
 
-    set((state) => ({
-      woShangJiaList: [newItem, ...state.woShangJiaList],
-    }));
-
-    return {
-      ok: true,
-      msg: `上架成功！已收取上架费 ${shangJiaFei} ${shangPin.huoBiLeiXing}（天意收取）。`,
-    };
+    // API-first：服务端事务扣上架费并建档
+    try {
+      const xiangYing = await fetch("/api/auction/shang-jia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mingCheng: shangPin.mingCheng,
+          leiXing: shangPin.leiXing,
+          miaoShu: shangPin.miaoShu,
+          qiPaiJia: shangPin.qiPaiJia,
+          huoBiLeiXing: shangPin.huoBiLeiXing,
+          daoJiShi: shangPin.daoJiShi,
+        }),
+      });
+      // 503：NO_DB，回落本地
+      if (xiangYing.status === 503) return benDiShangJia();
+      const shuJu = await xiangYing.json().catch(() => ({}));
+      if (!xiangYing.ok) {
+        return { ok: false, msg: shuJu?.msg ?? shuJu?.error ?? "上架失败。" };
+      }
+      // 成功：余额以服务端为准；记录本地售卖列表（公共列表由 shang-pin API 拉取）
+      const zhi = shangPin.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
+      const daiHao = generateChuJiaZheDaiHao(
+        xiuShi.zhuanShu,
+        xiuShi.zhuanShu >= 6,
+        baoHuangTianNiMingDaiHao ?? undefined,
+      );
+      const newItem: BaoHuangTianItem = {
+        id: shuJu.paiPinId ?? `sp-self-${Date.now()}`,
+        mingCheng: shangPin.mingCheng.trim(),
+        leiXing: shangPin.leiXing,
+        dangQianZuiGaoChuJia: shangPin.qiPaiJia,
+        huoBiLeiXing: shangPin.huoBiLeiXing,
+        chuJiaZheDaiHao: daiHao,
+        daoJiShi: shangPin.daoJiShi,
+        shiFouXianGu: shiFouXianGu,
+        laiYuanQuYu: xiuShi.chuShen ?? "未知",
+        miaoShu: shangPin.miaoShu.trim() || "卖家暂未填写描述。",
+      };
+      set((state) => ({
+        xiuShi: { ...state.xiuShi, [zhi]: Number(shuJu.xinYuE) || 0 },
+        woShangJiaList: [newItem, ...state.woShangJiaList],
+      }));
+      return { ok: true, msg: shuJu.msg };
+    } catch {
+      return benDiShangJia();
+    }
   },
 
   juBaoXuJiaQingBao: () => {
@@ -1921,6 +2016,123 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
 }));
 
 /**
+ * 本地模式成交结算（NO_DB / 网络失败回落）
+ * 与原同步版本逻辑一致：冻结扣款、成交税、发放蛊虫、恩怨录联动
+ */
+function benDiChengJiaoJieSuan(
+  item: BaoHuangTianItem,
+  chengJiaoJia: number,
+): { ok: boolean; msg: string } {
+  const {
+    xiuShi,
+    baoHuangTianNiMingDaiHao,
+    baoHuangTianYiGouMai,
+    baoHuangTianDongJieJiLu,
+  } = useXiuShiStore.getState();
+  // 幂等：已购商品不可重复成交
+  if (baoHuangTianYiGouMai.includes(item.id)) {
+    return { ok: false, msg: "此商品已成交，不可重复结算。" };
+  }
+  // 从冻结资金扣款（出价时已冻结），退还出价与成交价的差额
+  const dongJieE = baoHuangTianDongJieJiLu[item.id] ?? 0;
+  const shiJiKouKuan = Math.min(chengJiaoJia, dongJieE);
+  const tuiHuanE = dongJieE - shiJiKouKuan;
+  // 仙蛊唯一性校验（在扣款前校验，避免扣了钱才发现不能买）
+  if (item.shiFouXianGu) {
+    const yiChiYou = xiuShi.xianQiaoXianGu.some(
+      (g) => g.guChongId === item.id && g.zhuangTai !== "陨落",
+    );
+    if (yiChiYou) {
+      return { ok: false, msg: `此仙蛊已为汝所有。仙蛊唯一，不可重复获取。` };
+    }
+    const yiZaiShou = shangPinList.some(
+      (s) => s.shiFouXianGu && s.id !== item.id && s.mingCheng === item.mingCheng,
+    );
+    if (yiZaiShou) {
+      return { ok: false, msg: `宝黄天中已有同款仙蛊在售。仙蛊唯一，天意不容二主。` };
+    }
+  }
+  // 成交税：根据所属势力联动（正道5%/魔道10%/散修5%），默认 5%
+  const shiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
+  const shuiLv = shiLi?.jieYuan?.baoHuangTianShuiLv ?? BAO_HUANG_TIAN_CHENG_JIAO_SHUI_LV;
+  const shuiShouJinE = Math.floor(chengJiaoJia * shuiLv);
+  const maiJiaDaiHao = generateChuJiaZheDaiHao(
+    xiuShi.zhuanShu,
+    xiuShi.zhuanShu >= 6,
+    baoHuangTianNiMingDaiHao ?? undefined,
+  );
+  const order: BaoHuangTianOrder = {
+    id: `bht-order-${Date.now()}`,
+    maiJiaId: xiuShi.xianJiBianHao,
+    maiJiaDaiHao,
+    shangPinId: item.id,
+    chengJiaoJia,
+    chengJiaoShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+    shuiShouJinE,
+    shiFouYiJiaoFu: true,
+  };
+  useXiuShiStore.setState((state) => {
+    const nextXiuShi = { ...state.xiuShi };
+    if (item.huoBiLeiXing === "仙元石") nextXiuShi.xianYuanShi -= shiJiKouKuan;
+    else nextXiuShi.yuanShi -= shiJiKouKuan;
+    const nextDongJie = { ...state.baoHuangTianDongJieJiLu };
+    delete nextDongJie[item.id];
+    // 发放商品（蛊虫居于空窍/仙窍之中，为活体，非道具）
+    if (item.shiFouXianGu) {
+      const xinGu: ChiYouGuChong = {
+        guChongId: item.id,
+        zhuangTai: "存活",
+        baoShiDu: 80,
+        shiBenMingGu: false,
+        jiTuoWeiZhi: xiuShi.zhuanShu >= 6 ? "仙窍" : "空窍",
+        huoDeShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+        shangCiWeiYangShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+      };
+      nextXiuShi.xianQiaoXianGu = [...nextXiuShi.xianQiaoXianGu, xinGu];
+    } else if (item.leiXing === "蛊虫") {
+      const xinGu: ChiYouGuChong = {
+        guChongId: item.id,
+        zhuangTai: "存活",
+        baoShiDu: 80,
+        shiBenMingGu: false,
+        jiTuoWeiZhi: xiuShi.zhuanShu >= 6 ? "仙窍" : "空窍",
+        huoDeShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+        shangCiWeiYangShiJian: new Date().toLocaleString("zh-CN", { hour12: false }),
+      };
+      nextXiuShi.kongQiaoFanGu = [...nextXiuShi.kongQiaoFanGu, xinGu];
+    }
+    // 恩怨录联动：购买情报后，涉及蛊仙自动进入仇杀榜（六十章 60.7）
+    if (item.leiXing === "情报" && item.sheJiGuXianDaiHao) {
+      const yiYou = nextXiuShi.chouHenLieBiao.some(
+        (c) => c.daiHao === item.sheJiGuXianDaiHao,
+      );
+      if (!yiYou) {
+        const duiXiang: ChouHenDuiXiang = {
+          daiHao: item.sheJiGuXianDaiHao,
+          jingJie: "未知",
+          liuPai: "未知",
+          zuiHouChuXianDiDian: item.laiYuanQuYu,
+          chouHenZhi: -20,
+          biaoZhu: "已购其情报",
+        };
+        nextXiuShi.chouHenLieBiao = [...nextXiuShi.chouHenLieBiao, duiXiang];
+      }
+    }
+    return {
+      xiuShi: nextXiuShi,
+      baoHuangTianOrders: [order, ...state.baoHuangTianOrders],
+      baoHuangTianYiGouMai: [...state.baoHuangTianYiGouMai, item.id],
+      baoHuangTianDongJieJiLu: nextDongJie,
+    };
+  });
+  const tuiHuanWenAn = tuiHuanE > 0 ? `，退还冻结差额 ${tuiHuanE}` : "";
+  return {
+    ok: true,
+    msg: `成交！以 ${shiJiKouKuan} ${item.huoBiLeiXing} 得「${item.mingCheng}」${tuiHuanWenAn}。天意抽成 ${shuiShouJinE}（天意收取，用于维持仙网运转）。`,
+  };
+}
+
+/**
  * 持久化回写：每当 xiuShi 变化，按当前登录道号回写到 users 表。
  * 这是修复"刷新即回档"的核心机制 —— authStore 只在注册/登录时读取，
  * 运行期所有修为/货币变动由此 subscription 落盘。
@@ -1931,6 +2143,8 @@ useXiuShiStore.subscribe((state, prevState) => {
   const daoHao = readCurrentDaoHao();
   if (!daoHao) return;
   updateXiuShiData(daoHao, state.xiuShi);
+  // 云端同步：防抖 PUT /api/cun-dang（NO_DB 时服务端 503，静默忽略）
+  paiFaYunTongBu(state.xiuShi);
 });
 
 /** 仙元等级映射：根据转数获取仙元等级名称 */

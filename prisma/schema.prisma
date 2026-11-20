@@ -231,21 +231,57 @@ model TianDaoChiLing {
 }
 
 // ============================================================
-// 11. BaoHuangTianShangPin（宝黄天商品）
+// 11. BaoHuangTianShangPin（宝黄天商品）—— 服务端拍卖状态机
+// zhuangTai: OPEN（拍卖中）/ SOLD（已成交）/ LIU_PAI（流拍）
+// 结拍唯一事实来源为 jieShuShiJian，daoJiShi 仅作展示缓存
 // ============================================================
 model BaoHuangTianShangPin {
-  id                 String  @id
-  mingCheng          String  // 商品名称
-  leiXing            String  // 类型：仙材/蛊虫/情报/杀招传承/仙蛊屋图纸
-  dangQianZuiGaoChuJia Float  // 当前最高出价
-  huoBiLeiXing       String  // 货币类型：元石/仙元石/以物易物
-  chuJiaZheDaiHao    String  // 出价者匿名代号
-  daoJiShi           Int     // 倒计时（秒）
-  miaoShu            String? // 描述
+  id                 String    @id
+  mingCheng          String    // 商品名称
+  leiXing            String    // 类型：仙材/蛊虫/情报/传承残方/求购
+  qiPaiJia           Float     @default(0) // 起拍价
+  dangQianZuiGaoChuJia Float   @default(0) // 当前最高出价
+  huoBiLeiXing       String    // 货币类型：元石/仙元石
+  chuJiaZheDaiHao    String    @default("") // 最高出价者匿名代号
+  daoJiShi           Int       @default(86400) // 展示用倒计时（秒）
+  miaoShu            String?   // 描述
+  laiYuanQuYu        String    @default("") // 来源区域
+  liuPai             String?   // 所属流派（传承残方用）
+  shiFouXianGu       Boolean   @default(false) // 是否仙蛊（唯一性校验用）
+  qingBaoKeXinDu     String?   // 情报可信度
+  sheJiGuXianDaiHao  String?   // 涉及蛊仙代号（恩怨录联动）
+  guChongId          String?   // 关联蛊虫图鉴 ID
+  zhuangTai          String    @default("OPEN") // OPEN/SOLD/LIU_PAI
+  jieShuShiJian      DateTime  // 拍卖截止时间（结拍判定的唯一依据）
+  maiJiaBianHao      String?   // 成交买家仙籍编号
+  shangJiaFei        Float     @default(0) // 上架费（1%，不退）
+  chuJiaJiLu         BaoHuangTianChuJia[]
+  createdAt          DateTime  @default(now())
 
+  @@index([zhuangTai])
   @@index([leiXing])
-  @@index([daoJiShi])
+  @@index([jieShuShiJian])
   @@map("bao_huang_tian_shang_pin")
+}
+
+// ============================================================
+// 11a. BaoHuangTianChuJia（宝黄天出价）—— 出价即冻结的账本
+// zhuangTai: FROZEN（冻结中）/ SETTLED（已结算成交）/ REFUNDED（已退还/被超价）
+// 一份钱只能押一个拍品：FROZEN 金额在用户存档货币之外单独冻结
+// ============================================================
+model BaoHuangTianChuJia {
+  id               String                 @id @default(cuid())
+  shangPinId       String
+  shangPin         BaoHuangTianShangPin   @relation(fields: [shangPinId], references: [id])
+  chuJiaZheBianHao String                 // 出价者仙籍编号
+  jinE             Float                  // 冻结金额
+  huoBiLeiXing     String                 // 元石/仙元石
+  zhuangTai        String                 @default("FROZEN")
+  createdAt        DateTime               @default(now())
+
+  @@index([shangPinId, zhuangTai])
+  @@index([chuJiaZheBianHao, zhuangTai])
+  @@map("bao_huang_tian_chu_jia")
 }
 
 // ============================================================
@@ -402,6 +438,7 @@ model FaBuRenWu {
   zhuangTai        String   // 状态：招募中/进行中/已完成/已取消/已流拍
   jieQuZhe         String[] // 接取者列表
   niMing           Boolean  @default(false) // 是否匿名
+  fuYan            String?  // 附言（≤30字）
   createdAt        DateTime @default(now())
 
   @@index([faBuZheId])
@@ -470,6 +507,7 @@ model RealWorldPayment {
   id                String   @id
   dingDanHao        String   @unique // 订单号
   xianJiBianHao     String   // 供奉者仙籍编号
+  daoHao            String?  // 供奉者仙网道号（创建订单时从会话捕获；游客供奉为空）
   jinE              Int      // 供奉金额（人民币元）
   shouXuFei         Float    // 支付网关手续费
   shiJiDaoZhang     Float    // 开发者实际到账

@@ -534,25 +534,27 @@ export default function FaBuRenWuPage() {
   // 确认颁布
   const handleConfirm = () => {
     setShowConfirm(false);
-    const jieGuo = faBuRenWu({
-      biaoTi,
-      miaoShu,
-      muBiaoQuYu,
-      fengXianDengJi,
-      youXiaoQi,
-      xianDingJingJie,
-      niMing,
-      fuYan,
-      baoChouShuLiang,
-      huoBiLeiXing,
-    });
-    setJieGuoTishi(jieGuo.msg);
-    setTimeout(() => setJieGuoTishi(null), 3500);
-    if (jieGuo.ok) {
-      setBiaoTi("");
-      setMiaoShu("");
-      setFuYan("");
-    }
+    void (async () => {
+      const jieGuo = await faBuRenWu({
+        biaoTi,
+        miaoShu,
+        muBiaoQuYu,
+        fengXianDengJi,
+        youXiaoQi,
+        xianDingJingJie,
+        niMing,
+        fuYan,
+        baoChouShuLiang,
+        huoBiLeiXing,
+      });
+      setJieGuoTishi(jieGuo.msg);
+      setTimeout(() => setJieGuoTishi(null), 3500);
+      if (jieGuo.ok) {
+        setBiaoTi("");
+        setMiaoShu("");
+        setFuYan("");
+      }
+    })();
   };
 
   return (

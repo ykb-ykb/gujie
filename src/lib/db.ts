@@ -1,4 +1,4 @@
-import { PrismaClient } from "../../generated/prisma/client";
+import { PrismaClient, Prisma } from "../../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 /**
@@ -56,4 +56,13 @@ export class ShuJuKuWeiPeiZhiError extends Error {
     super("天机未通：数据库尚未配置（DATABASE_URL 为空）。");
     this.name = "ShuJuKuWeiPeiZhiError";
   }
+}
+
+/**
+ * 把读改写后的存档对象转成 Prisma JSON 输入类型
+ * raw SQL 读出的 JsonNode 是 Record<string, unknown>，
+ * 与 Prisma.InputJsonValue 结构不兼容，这里统一收口转换。
+ */
+export function cunDangShuRu(x: Record<string, unknown>): Prisma.InputJsonValue {
+  return x as unknown as Prisma.InputJsonValue;
 }

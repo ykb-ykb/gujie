@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { fengKongJiaoYan } from "@/lib/riskControl";
 import { cunChuDingDan } from "@/lib/paymentStore";
+import { quPrisma, shuJuKuJiuXu } from "@/lib/db";
+import { duHuiHua } from "@/lib/huiHua";
 import { duZhiFuPeiZhi } from "@/lib/zhiFuPeiZhi";
 import {
   shengChengYiZhiFuQianMing,
@@ -82,6 +84,9 @@ export async function POST(request: Request) {
   const chuangJianShiJian = new Date().toISOString();
 
   // 4. 构建订单并存储（用于回调验证）
+  //    已登录用户额外捕获道号：回调结算时据此把愿力加进其存档
+  const huiHua = await duHuiHua();
+  const daoHao = huiHua?.daoHao ?? null;
   const dingDan: RealWorldPayment = {
     dingDanHao,
     xianJiBianHao: userId as string,
@@ -91,7 +96,33 @@ export async function POST(request: Request) {
     zhuangTai: "待支付",
     chuangJianShiJian,
   };
-  cunChuDingDan(dingDan);
+
+  // 数据库就绪 → 落库（NO_DB 模式回落进程内存订单簿）
+  if (shuJuKuJiuXu()) {
+    try {
+      await quPrisma().realWorldPayment.create({
+        data: {
+          id: dingDanHao,
+          dingDanHao,
+          xianJiBianHao: userId as string,
+          daoHao,
+          jinE: heFaJinE,
+          shouXuFei: dingDan.shouXuFei,
+          shiJiDaoZhang: dingDan.shiJiDaoZhang,
+          zhuangTai: "待支付",
+          chuangJianShiJian,
+        },
+      });
+    } catch (e) {
+      console.error("[payment create] 订单落库失败：", e);
+      return NextResponse.json(
+        { error: "天机紊乱：订单创建失败，请稍后再试。" },
+        { status: 500 }
+      );
+    }
+  } else {
+    cunChuDingDan(dingDan);
+  }
 
   // 5. 构建通知地址和回跳地址
   const benDiYuan = new URL(request.url).origin;
