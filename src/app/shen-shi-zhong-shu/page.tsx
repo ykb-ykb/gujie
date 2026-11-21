@@ -10,13 +10,14 @@ import TianYiGongGaoBanner from "@/components/TianYiGongGaoBanner";
 import QuYuZhuTiGuanLi from "@/components/QuYuZhuTiGuanLi";
 import QuYuBeiJing from "@/components/QuYuBeiJing";
 import QuanJuSouSuo from "@/components/QuanJuSouSuo";
-import { useXiuShiStore, getXianYuanDengJi, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
+import { useXiuShiStore, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
 import { getChengHu } from "@/constants/chengHu";
 import { jieXiQuYuZhuTi } from "@/constants/regionTheme";
 import {
   getNengLiangMingCheng,
   getNengLiangShangXian,
   getNengLiangYuLiang,
+  getNengLiangDengJiMing,
 } from "@/constants/zhenYuan";
 import { tianYiGongGaoList } from "@/data/mock";
 import {
@@ -117,7 +118,7 @@ function XianWangStatus() {
 // ========== XiuShiPanel 组件 ==========
 function XiuShiPanel() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
-  const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
+  const xianYuanDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
   const zhuangTaiStyle = getZhuangTaiStyle(xiuShi.zhuangTai);

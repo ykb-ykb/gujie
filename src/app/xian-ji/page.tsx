@@ -98,7 +98,7 @@ const CHENG_ZUN_SI_TIAO_JIAN = [
 function XiuShiTouBu() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
-  const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
+  const xianYuanDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
   const zhuangTaiStyle = getZhuangTaiStyle(xiuShi.zhuangTai);
   const chengHu = getChengHu(xiuShi.zhuanShu);
   const shiXianJing = xiuShi.zhuanShu >= 6;

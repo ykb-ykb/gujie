@@ -17,6 +17,7 @@ import {
   SHI_JUE_TI_MIAO_SHU,
 } from "@/types/xiuShi";
 import type { ShiJueTi } from "@/types/xiuShi";
+import { getNengLiangShangXian } from "@/constants/zhenYuan";
 
 /* ========== 常量定义 ========== */
 
@@ -402,6 +403,7 @@ export default function ChuShengDianPage() {
           zhuanShu: 1,
           xiaoJingJie: "初阶",
           ziZhi,
+          zhenYuanYuLiang: getNengLiangShangXian(1, ziZhi),
           shiJueTi,
           zhuXiuLiuPai,
           fuXiuLiuPai: [],

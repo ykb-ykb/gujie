@@ -6,12 +6,13 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
-import { useXiuShiStore, getXianYuanDengJi, getShouYuanColor, getMaxShouYuan } from "@/store/useXiuShiStore";
+import { useXiuShiStore, getShouYuanColor, getMaxShouYuan } from "@/store/useXiuShiStore";
 import { ShengXianJieDuan, SHI_JUE_TI_KONG_QIAO_YA_LI, type QianZhiTiaoJian } from "@/types/jingJieTuPo";
 import {
   getNengLiangMingCheng,
   getNengLiangShangXian,
   getNengLiangYuLiang,
+  getNengLiangDengJiMing,
 } from "@/constants/zhenYuan";
 import { ZiZhiDengJi, GuShiXiaoJingJie } from "@/types";
 import {
@@ -393,7 +394,7 @@ function getXianJingTuPoData(
 // ========== 当前境界概览卡片 ==========
 function DangQianJingJieCard() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
-  const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
+  const xianYuanDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
   const isFanJing = xiuShi.zhuanShu <= 5;
 
   // 主修流派道痕
