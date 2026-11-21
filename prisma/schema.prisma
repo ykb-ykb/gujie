@@ -591,3 +591,18 @@ model YongHu {
 
   @@map("yong_hu")
 }
+
+// ============================================================
+// 27. XianGuChiYou（仙蛊持有登记）
+// 原著铁律：仙蛊天生地养，同一时间全天下只有一只。
+// 以 guChongId 为主键，天然保证一只仙蛊只能登记给一名修士，
+// 并发认领时由主键冲突裁决，先到先得。
+// ============================================================
+model XianGuChiYou {
+  guChongId    String   @id
+  daoHao       String
+  huoDeShiJian DateTime @default(now())
+
+  @@index([daoHao])
+  @@map("xian_gu_chi_you")
+}

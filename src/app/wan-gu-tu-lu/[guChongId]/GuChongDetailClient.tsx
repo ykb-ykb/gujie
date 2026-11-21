@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
@@ -10,6 +10,7 @@ import HeLianTree from "@/components/HeLianTree";
 import { guChongList } from "@/data/mock";
 import type { GuChong } from "@/types";
 import { WEI_YANG_JING_GAO } from "@/types";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
 
 /**
  * 蛊虫详情页
@@ -31,6 +32,71 @@ export default function GuChongDetailClient({
     () => guChongList.find((g) => g.id === guChongId),
     [guChongId]
   );
+
+  const huoDeGuChong = useXiuShiStore((s) => s.huoDeGuChong);
+
+  // 仙蛊唯一 · 天机登记
+  const [chiYouZhe, setChiYouZhe] = useState<string | null>(null);
+  const [shiBenRen, setShiBenRen] = useState(false);
+  const [tianJiZhuangTai, setTianJiZhuangTai] = useState<"chaXun" | "keYong" | "weiTong">(
+    "chaXun"
+  );
+  const [tiShi, setTiShi] = useState("");
+  const [tiJiaoZhong, setTiJiaoZhong] = useState(false);
+
+  useEffect(() => {
+    if (!guChong || !guChong.shiXianGu || !guChong.weiYiXing) return;
+    let quXiao = false;
+    setTianJiZhuangTai("chaXun");
+    fetch(`/api/xian-gu/chi-you?guChongId=${encodeURIComponent(guChong.id)}`)
+      .then(async (r) => {
+        if (quXiao) return;
+        if (r.status === 503) {
+          setTianJiZhuangTai("weiTong");
+          return;
+        }
+        const j = await r.json().catch(() => ({}));
+        setChiYouZhe(j?.chiYouZhe ?? null);
+        setShiBenRen(Boolean(j?.shiBenRen));
+        setTianJiZhuangTai("keYong");
+      })
+      .catch(() => {
+        if (!quXiao) setTianJiZhuangTai("weiTong");
+      });
+    return () => {
+      quXiao = true;
+    };
+  }, [guChong]);
+
+  const renLingXianGu = async () => {
+    if (!guChong) return;
+    setTiJiaoZhong(true);
+    setTiShi("");
+    try {
+      const r = await fetch("/api/xian-gu/chi-you", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guChongId: guChong.id }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const jieGuo = huoDeGuChong(guChong.id);
+        setChiYouZhe(j?.daoHao ?? null);
+        setShiBenRen(true);
+        setTiShi(jieGuo.ok ? "结缘成功，仙蛊已归入仙窍。" : "天机已登记，请到仙窍查看。");
+      } else if (r.status === 503) {
+        const jieGuo = huoDeGuChong(guChong.id);
+        setTianJiZhuangTai("weiTong");
+        setTiShi(jieGuo.msg);
+      } else {
+        setTiShi(j?.error ?? "认领失败。");
+      }
+    } catch {
+      setTiShi("仙网紊乱，认领未成。");
+    } finally {
+      setTiJiaoZhong(false);
+    }
+  };
 
   // 蛊虫不存在
   if (!guChong) {
@@ -192,6 +258,66 @@ export default function GuChongDetailClient({
             )}
           </GuCard>
         </motion.div>
+
+        {/* ========== 区块一·附：仙蛊唯一 · 天机登记 ========== */}
+        {isXianGu && guChong.weiYiXing && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+          >
+            <GuCard variant="gold" className="p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span
+                  className="font-mono text-[11px] tracking-widest"
+                  style={{ color: "var(--xian-gold)" }}
+                >
+                  仙蛊唯一 · 天机登记
+                </span>
+                <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+                  {tianJiZhuangTai === "chaXun"
+                    ? "查询中"
+                    : tianJiZhuangTai === "weiTong"
+                      ? "仙网未通"
+                      : chiYouZhe
+                        ? "已现世"
+                        : "无主"}
+                </span>
+              </div>
+              <p className="font-mono text-xs leading-relaxed text-[var(--xian-primary)]/80">
+                {tianJiZhuangTai === "weiTong"
+                  ? "仙网未通，此蛊暂不登记天机，可自行获取。"
+                  : chiYouZhe
+                    ? shiBenRen
+                      ? "此仙蛊已为你所有。仙蛊唯一，天下不可有二。"
+                      : `此仙蛊已为「${chiYouZhe}」所有，天下不可有二。`
+                    : "此仙蛊暂无主人。先到先得，认领之后，他人永不可再得。"}
+              </p>
+              {tianJiZhuangTai === "keYong" && !chiYouZhe && (
+                <button
+                  onClick={renLingXianGu}
+                  disabled={tiJiaoZhong}
+                  className="mt-3 w-full py-2 border font-mono text-xs tracking-widest transition-colors disabled:opacity-50"
+                  style={{
+                    borderColor: "var(--xian-gold)",
+                    color: "var(--xian-gold)",
+                    backgroundColor: "rgba(197, 160, 89, 0.12)",
+                  }}
+                >
+                  {tiJiaoZhong ? "登记中……" : "结缘认领"}
+                </button>
+              )}
+              {tiShi && (
+                <p
+                  className="mt-2 font-mono text-[11px]"
+                  style={{ color: "var(--xian-muted)" }}
+                >
+                  {tiShi}
+                </p>
+              )}
+            </GuCard>
+          </motion.div>
+        )}
 
         {/* ========== 区块二：合炼路线图 ========== */}
         <motion.div
