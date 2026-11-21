@@ -27,16 +27,6 @@ interface ChuShenXuanXiang {
   xuYaoXuanZeWuYu?: boolean;
 }
 
-interface ZiZhiXuanXiang {
-  id: string;
-  mingCheng: string;
-  miaoShu: string;
-  zhenYuanHuiFu: number;
-  zhenYuanXiShu: number;
-  shouYuan: number;
-  teShuTiShi?: boolean;
-}
-
 /* ========== 常量定义 ========== */
 
 /** 出身选项 */
@@ -155,53 +145,8 @@ const LIU_PAI_JIAN_CHENG: Record<string, string> = {
   yingDao: "YINGD",
 };
 
-/** 资质数据 */
-const ZI_ZHI_DATA: ZiZhiXuanXiang[] = [
-  {
-    id: "jiaDeng",
-    mingCheng: "甲等",
-    miaoShu: "天庭会优先招募",
-    zhenYuanHuiFu: 1.5,
-    zhenYuanXiShu: 1.2,
-    shouYuan: 100,
-    teShuTiShi: true,
-  },
-  {
-    id: "yiDeng",
-    mingCheng: "乙等",
-    miaoShu: "中上之姿，修行顺畅",
-    zhenYuanHuiFu: 1.2,
-    zhenYuanXiShu: 1.0,
-    shouYuan: 80,
-  },
-  {
-    id: "bingDeng",
-    mingCheng: "丙等",
-    miaoShu: "普通资质，勤能补拙",
-    zhenYuanHuiFu: 1.0,
-    zhenYuanXiShu: 0.8,
-    shouYuan: 60,
-  },
-  {
-    id: "dingDeng",
-    mingCheng: "丁等",
-    miaoShu: "资质低劣，修行艰难",
-    zhenYuanHuiFu: 0.7,
-    zhenYuanXiShu: 0.6,
-    shouYuan: 40,
-  },
-];
-
 /** 步骤标题 */
-const BU_ZHOU_BIAO_TI = ["账户信息", "选择出身", "主修流派", "分配属性", "确认仙籍"];
-
-/** 测骨资质 id → 资质等级枚举 */
-const ZI_ZHI_DENG_JI_MAP: Record<string, ZiZhiDengJi> = {
-  jiaDeng: ZiZhiDengJi.JIA_DENG,
-  yiDeng: ZiZhiDengJi.YI_DENG,
-  bingDeng: ZiZhiDengJi.BING_DENG,
-  dingDeng: ZiZhiDengJi.DING_DENG,
-};
+const BU_ZHOU_BIAO_TI = ["账户信息", "选择出身", "主修流派", "确认仙籍"];
 
 /** 用户名约束（最少1位字符，禁止特殊符号和空格） */
 const YONG_HU_MING_ZHONG_WEN_REG = /^[\u4e00-\u9fa5a-zA-Z0-9]{1,16}$/;
@@ -240,85 +185,7 @@ function jianChaMiMa(miMa: string): {
 
 /* ========== 类型定义（续） ========== */
 
-/* ========== 资质测骨开窍相关 ========== */
-
-/** 资质等级与描述 */
-interface CeGuJieGuo {
-  ziZhiId: string;
-  mingCheng: string;
-  miaoShu: string;
-  shiJueTiId?: string;
-  shiJueTiMingCheng?: string;
-  shiJueTiMiaoShu?: string;
-}
-
-/**
- * 测骨开窍：加权随机生成资质
- * 概率：丁等 50%、丙等 30%、乙等 15%、甲等 4.9%、十绝体 0.1%
- * 十绝体在 0.1% 概率中再随机分配 8 种之一
- */
-function ceGuKaiQiao(): CeGuJieGuo {
-  const rand = Math.random() * 100;
-
-  if (rand < 50) {
-    // 丁等 50%
-    return {
-      ziZhiId: "dingDeng",
-      mingCheng: "丁等",
-      miaoShu: "资质低劣，仙途渺茫，修行举步维艰",
-    };
-  } else if (rand < 80) {
-    // 丙等 30%
-    return {
-      ziZhiId: "bingDeng",
-      mingCheng: "丙等",
-      miaoShu: "资质平庸，仙途渺茫，需付出数倍努力",
-    };
-  } else if (rand < 95) {
-    // 乙等 15%
-    return {
-      ziZhiId: "yiDeng",
-      mingCheng: "乙等",
-      miaoShu: "中上之姿，修行顺畅，有望晋升蛊仙",
-    };
-  } else if (rand < 99.9) {
-    // 甲等 4.9%
-    return {
-      ziZhiId: "jiaDeng",
-      mingCheng: "甲等",
-      miaoShu: "稀世之才，天庭会优先招募，仙途光明",
-    };
-  } else {
-    // 十绝体 0.1%
-    const jueTi = SHI_JUE_TI_LIST[Math.floor(Math.random() * SHI_JUE_TI_LIST.length)];
-    return {
-      ziZhiId: "shiJueTi",
-      mingCheng: "十绝体",
-      miaoShu: "天生绝体，修行速度冠绝同代，然天道不容，多夭折于半途",
-      shiJueTiId: jueTi.id,
-      shiJueTiMingCheng: jueTi.mingCheng,
-      shiJueTiMiaoShu: getShiJueTiMiaoShu(jueTi.mingCheng),
-    };
-  }
-}
-
-/** 获取十绝体原著描述 */
-function getShiJueTiMiaoShu(mingCheng: string): string {
-  const map: Record<string, string> = {
-    太日阳莽体: "宇道绝体，身蕴大日阳莽之力，空间造诣冠绝天下，然阳火焚身，寿元短促",
-    古月阴荒体: "宙道绝体，身蕴古月阴荒之力，时间法则感悟卓绝，然阴寒蚀魂，易入魔道",
-    北冥冰魄体: "冰雪道绝体，北冥寒冰凝魄，冰道修行一日千里，然体寒至极，生机微弱",
-    森海轮回体: "木道绝体，森罗万象轮回转生，木道底蕴深不可测，然轮回无常，记忆易失",
-    炎煌雷泽体: "炎道绝体，炎煌雷泽交相辉映，炎雷双修势不可挡，然火雷反噬，动辄爆体",
-    万金妙华体: "金道绝体，万金之躯妙华天成，金道锋锐无坚不摧，然金气伤肺，易受内伤",
-    大力真武体: "力道绝体，天生神力真武之躯，力道修行一日千里，然肉身强横，智计稍逊",
-    逍遥智心体: "智道绝体，智计无双逍遥自在，智道推演算无遗策，然心思过甚，寿元有损",
-  };
-  return map[mingCheng] ?? "十绝体之一，天赋异禀，然命运多舛";
-}
-
 type ChuShenId = string;
-type ZiZhiId = string;
 type LiuPaiFilter = "yiKaiChuang" | "weiKaiChuang" | "quanBu";
 
 interface XianJiState {
@@ -326,7 +193,6 @@ interface XianJiState {
   wuYu: string | null;
   zhuXiuLiuPai: string | null;
   shiJueTi: string | null;
-  ziZhi: ZiZhiId | null;
 }
 
 /* ========== 工具函数 ========== */
@@ -360,18 +226,12 @@ export default function RegisterPage() {
     keYong: boolean;
     tiShi: string;
   } | null>(null);
-  // 测骨开窍结果
-  const [ceGuJieGuo, setCeGuJieGuo] = useState<CeGuJieGuo | null>(null);
-  // 是否正在测骨（动画状态）
-  const [ceGuZhong, setCeGuZhong] = useState(false);
-  // 测骨互斥锁：防止连点/重渲染导致重复测骨（骨相一生只测一次）
-  const ceGuSuoRef = useRef(false);
+  // 测骨开窍结果（已移至出生地「开窍大典」，注册不再测定）
   const [xianJi, setXianJi] = useState<XianJiState>({
     chuShen: null,
     wuYu: null,
     zhuXiuLiuPai: null,
     shiJueTi: null,
-    ziZhi: null,
   });
 
   /* ---- 账户信息实时校验（第六十八章 68.1 用户名唯一性） ---- */
@@ -419,11 +279,6 @@ export default function RegisterPage() {
     [xianJi.zhuXiuLiuPai],
   );
 
-  const dangQianZiZhi = useMemo(
-    () => ZI_ZHI_DATA.find((z) => z.id === xianJi.ziZhi) ?? null,
-    [xianJi.ziZhi],
-  );
-
   const dangQianShiJueTi = useMemo(
     () => SHI_JUE_TI_LIST.find((s) => s.id === xianJi.shiJueTi) ?? null,
     [xianJi.shiJueTi],
@@ -441,12 +296,6 @@ export default function RegisterPage() {
         return liuPaiList;
     }
   }, [liuPaiShaiXuan]);
-
-  const chuShiZhenYuan = useMemo(() => {
-    if (!dangQianZiZhi) return 0;
-    // 一转·初阶：乙等 10，甲等 12，丙等 8，丁等 6（见 @/constants/zhenYuan）
-    return getNengLiangShangXian(1, ZI_ZHI_DENG_JI_MAP[dangQianZiZhi.id]);
-  }, [dangQianZiZhi]);
 
   const [xianJiBianHao, setXianJiBianHao] = useState("ZZ-LD-000000");
 
@@ -480,8 +329,6 @@ export default function RegisterPage() {
       case 3:
         return !!xianJi.zhuXiuLiuPai;
       case 4:
-        return !!ceGuJieGuo;
-      case 5:
         return true;
       default:
         return false;
@@ -519,45 +366,6 @@ export default function RegisterPage() {
     }));
   };
 
-  const handleZiZhiXuanZe = (ziZhiId: ZiZhiId) => {
-    setXianJi((prev) => ({ ...prev, ziZhi: ziZhiId }));
-  };
-
-  /** 测骨开窍：点击后触发动画并生成资质（骨相天定，一生只测一次） */
-  const handleCeGuKaiQiao = () => {
-    // 双重互斥：已有结果 或 正在测骨 或 锁已被占用，一律忽略
-    if (ceGuSuoRef.current || ceGuZhong || ceGuJieGuo) return;
-    ceGuSuoRef.current = true;
-    setCeGuZhong(true);
-    setCeGuJieGuo(null);
-
-    // 模拟测骨动画延迟
-    setTimeout(() => {
-      const jieGuo = ceGuKaiQiao();
-      setCeGuJieGuo(jieGuo);
-      setCeGuZhong(false);
-      ceGuSuoRef.current = false;
-
-      // 更新仙籍状态
-      if (jieGuo.ziZhiId === "shiJueTi" && jieGuo.shiJueTiId) {
-        // 十绝体：自动设置对应流派
-        const jueTi = SHI_JUE_TI_LIST.find((j) => j.id === jieGuo.shiJueTiId);
-        setXianJi((prev) => ({
-          ...prev,
-          ziZhi: "jiaDeng", // 十绝体按甲等资质算
-          shiJueTi: jieGuo.shiJueTiId!,
-          zhuXiuLiuPai: jueTi?.liuPaiId ?? prev.zhuXiuLiuPai,
-        }));
-      } else {
-        setXianJi((prev) => ({
-          ...prev,
-          ziZhi: jieGuo.ziZhiId,
-          shiJueTi: null,
-        }));
-      }
-    }, 1500);
-  };
-
   const handleShangYiBu = () => {
     if (dangQianBuZhou > 1) {
       setDangQianBuZhou((prev) => prev - 1);
@@ -565,18 +373,17 @@ export default function RegisterPage() {
   };
 
   const handleXiaYiBu = () => {
-    if (dangQianBuZhou < 5 && keYiJinRuXiaYiBu) {
+    if (dangQianBuZhou < 4 && keYiJinRuXiaYiBu) {
       setDangQianBuZhou((prev) => prev + 1);
     }
   };
 
   const handleQueRenLuRu = async () => {
-    // 构建修士完整数据
-    const shiJueTiMingCheng = ceGuJieGuo?.shiJueTiMingCheng ?? "无";
-    const ziZhiDengJi =
-      ZI_ZHI_DENG_JI_MAP[xianJi.ziZhi ?? "yiDeng"] ?? ZiZhiDengJi.YI_DENG;
-    const dangQianZiZhiData = ZI_ZHI_DATA.find((z) => z.id === xianJi.ziZhi);
-    const shouYuan = dangQianZiZhiData?.shouYuan ?? 80;
+    // 资质由出生地「开窍大典」唯一测定，注册时先占位
+    // 十绝体为注册时选定的先天体质，需带入存档由大典确认
+    const shiJueTiMingCheng = dangQianShiJueTi?.mingCheng ?? "无";
+    const ziZhiDengJi = ZiZhiDengJi.BING_DENG;
+    const shouYuan = 80;
     // 初始真元：一转·乙等为 10，按资质系数放大（甲12/乙10/丙8/丁6）
     const chuShiZhenYuanShu = getNengLiangShangXian(1, ziZhiDengJi);
 
@@ -611,6 +418,8 @@ export default function RegisterPage() {
       qiYun: 50,
       qiYunShangXian: 100,
       beiBao: [],
+      // 开窍尚未完成，资质待出生地大典测定
+      kaiQiao: false,
     };
 
     // 十绝体：气运为0
@@ -1082,187 +891,11 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* 第四步：测骨开窍 */}
+            {/* 第四步：确认仙籍 */}
             {dangQianBuZhou === 4 && (
               <div className="space-y-4">
                 <h2 className="title-serif text-lg text-[var(--xian-primary)] mb-4">
-                  第四步·测骨开窍
-                </h2>
-
-                <p className="font-mono text-xs text-[var(--xian-muted)] leading-relaxed">
-                  测骨观资质，开窍定仙途。天赋由天定，非人力所能强取。
-                </p>
-
-                {/* 测骨开窍按钮 */}
-                <div className="py-6">
-                  <div className="relative">
-                    {!ceGuJieGuo && (
-                      <div className="absolute inset-0 animate-breathe glow-gold clip-card" />
-                    )}
-                    <GuButton
-                      variant="gold"
-                      size="lg"
-                      onClick={handleCeGuKaiQiao}
-                      disabled={ceGuZhong || !!ceGuJieGuo}
-                      className="w-full relative z-10 tracking-widest"
-                    >
-                      {ceGuZhong ? "测骨中..." : ceGuJieGuo ? "骨相已定" : "测骨开窍"}
-                    </GuButton>
-                  </div>
-                  <p className="text-[11px] text-[var(--xian-muted)] font-mono text-center mt-2">
-                    丁等 50% · 丙等 30% · 乙等 15% · 甲等 4.9% · 十绝体 0.1%
-                  </p>
-                  <p className="text-[10px] text-[var(--xian-danger)]/70 font-mono text-center mt-1">
-                    骨相天定，测骨只此一次，不可复测
-                  </p>
-                </div>
-
-                {/* 测骨中动画 */}
-                <AnimatePresence>
-                  {ceGuZhong && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      className="py-8 text-center"
-                    >
-                      <div className="inline-block">
-                        <div className="w-20 h-20 border-2 border-[var(--xian-gold)] rounded-full mx-auto animate-spin"
-                          style={{ borderTopColor: "transparent", borderRightColor: "transparent" }} />
-                        <p className="mt-4 font-mono text-sm text-[var(--xian-gold)]">
-                          正在探查根骨...
-                        </p>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* 测骨结果 */}
-                <AnimatePresence mode="wait">
-                  {ceGuJieGuo && !ceGuZhong && (
-                    <motion.div
-                      key="result"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
-                      transition={{ duration: 0.5 }}
-                      className="space-y-4"
-                    >
-                      {/* 十绝体特殊展示 */}
-                      {ceGuJieGuo.ziZhiId === "shiJueTi" ? (
-                        <GuCard variant="gold" glow className="p-6 relative overflow-hidden">
-                          {/* 金光闪烁效果 */}
-                          <div className="absolute inset-0 pointer-events-none">
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[var(--xian-gold)]/20 to-transparent animate-shimmer" />
-                          </div>
-                          <div className="relative z-10 text-center">
-                            <p className="text-[11px] text-[var(--xian-danger)] font-mono mb-2 tracking-widest">
-                              ⚠ 天现异象 ⚠
-                            </p>
-                            <h3 className="title-serif text-2xl text-[var(--xian-gold)] mb-2">
-                              {ceGuJieGuo.shiJueTiMingCheng}
-                            </h3>
-                            <p className="text-xs text-[var(--xian-gold)]/80 font-mono mb-3">
-                              十绝体·万中无一
-                            </p>
-                            <p className="text-sm text-[var(--xian-primary)] leading-relaxed">
-                              {ceGuJieGuo.shiJueTiMiaoShu}
-                            </p>
-                            <div className="mt-4 pt-4 border-t border-[var(--xian-gold)]/30">
-                              <p className="text-[11px] text-[var(--xian-danger)] font-mono">
-                                此体天妒，多不得好死，夭折半途者不知凡几
-                              </p>
-                            </div>
-                          </div>
-                        </GuCard>
-                      ) : (
-                        <GuCard
-                          variant={
-                            ceGuJieGuo.ziZhiId === "jiaDeng"
-                              ? "gold"
-                              : ceGuJieGuo.ziZhiId === "yiDeng"
-                                ? "green"
-                                : "default"
-                          }
-                          glow={ceGuJieGuo.ziZhiId === "jiaDeng"}
-                          className="p-6 text-center"
-                        >
-                          <h3
-                            className={`title-serif text-3xl mb-3 ${
-                              ceGuJieGuo.ziZhiId === "jiaDeng"
-                                ? "text-[var(--xian-gold)]"
-                                : ceGuJieGuo.ziZhiId === "yiDeng"
-                                  ? "text-[var(--xian-primary)]"
-                                  : "text-[var(--xian-primary)]"
-                            }`}
-                          >
-                            {ceGuJieGuo.mingCheng}资质
-                          </h3>
-                          <p className="text-sm text-[var(--xian-muted)] leading-relaxed">
-                            {ceGuJieGuo.miaoShu}
-                          </p>
-                          {ceGuJieGuo.ziZhiId === "jiaDeng" && (
-                            <p className="text-[11px] text-[var(--xian-gold)] font-mono mt-3">
-                              · 天庭关注名录 ·
-                            </p>
-                          )}
-                        </GuCard>
-                      )}
-
-                      {/* 初始真元显示 */}
-                      <GuCard className="p-4" variant="default">
-                        <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-3">
-                          初始真元
-                        </h3>
-                        <div className="flex items-end gap-3">
-                          <span className="text-3xl font-mono text-[var(--xian-primary)]">
-                            {chuShiZhenYuan}
-                          </span>
-                          <span className="text-xs text-[var(--xian-muted)] mb-1 font-mono">
-                            / 一转·初阶
-                          </span>
-                        </div>
-                        <div className="mt-3 h-2 bg-[var(--xian-line)] clip-card overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${(chuShiZhenYuan / 120) * 100}%` }}
-                            transition={{ duration: 0.6, delay: 0.2 }}
-                            className="h-full bg-[var(--xian-primary)] glow-green skew-progress"
-                          />
-                        </div>
-                        <p className="text-[11px] text-[var(--xian-muted)] mt-2 font-mono">
-                          修为境界：一转·初阶
-                        </p>
-                      </GuCard>
-
-                      {/* 寿元显示 */}
-                      <GuCard className="p-4" variant="default">
-                        <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-3">
-                          寿元
-                        </h3>
-                        <div className="flex items-end gap-3">
-                          <span className="text-3xl font-mono text-[var(--xian-primary)]">
-                            {dangQianZiZhi?.shouYuan ?? "--"}
-                          </span>
-                          <span className="text-xs text-[var(--xian-muted)] mb-1 font-mono">
-                            载
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[var(--xian-muted)] mt-2 font-mono">
-                          寿元耗尽则身死道消，可通过延寿蛊、生死道等手段延长
-                        </p>
-                      </GuCard>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {/* 第五步：确认仙籍 */}
-            {dangQianBuZhou === 5 && (
-              <div className="space-y-4">
-                <h2 className="title-serif text-lg text-[var(--xian-primary)] mb-4">
-                  第五步·确认仙籍
+                  第四步·确认仙籍
                 </h2>
 
                 {/* 仙籍编号 */}
@@ -1313,8 +946,8 @@ export default function RegisterPage() {
                       <span className="text-sm text-[var(--xian-muted)] font-mono">
                         资质
                       </span>
-                      <span className="text-sm text-[var(--xian-primary)] font-mono">
-                        {dangQianZiZhi?.mingCheng ?? "--"}
+                      <span className="text-sm text-[var(--xian-gold)] font-mono">
+                        待开窍大典测定
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-[var(--xian-line)]">
@@ -1322,7 +955,7 @@ export default function RegisterPage() {
                         初始境界
                       </span>
                       <span className="text-sm text-[var(--xian-primary)] font-mono">
-                        一转·初阶
+                        开窍后方入一转
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-[var(--xian-line)]">
@@ -1330,7 +963,7 @@ export default function RegisterPage() {
                         初始真元
                       </span>
                       <span className="text-sm text-[var(--xian-primary)] font-mono">
-                        {chuShiZhenYuan}
+                        开窍后测定
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-[var(--xian-line)]">
@@ -1338,7 +971,7 @@ export default function RegisterPage() {
                         寿元
                       </span>
                       <span className="text-sm text-[var(--xian-primary)] font-mono">
-                        {dangQianZiZhi?.shouYuan ?? "--"}载
+                        开窍后测定
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-[var(--xian-line)]">
@@ -1409,7 +1042,7 @@ export default function RegisterPage() {
             <div className="flex-1" />
           )}
 
-          {dangQianBuZhou < 5 ? (
+          {dangQianBuZhou < 4 ? (
             <GuButton
               variant="primary"
               size="md"

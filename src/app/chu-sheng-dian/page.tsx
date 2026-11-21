@@ -57,6 +57,118 @@ const REN_ZHI_ZHUANG_TAI_STYLE: Record<string, { bg: string; border: string; tex
   },
 };
 
+/* ========== 开窍大典（原著流程） ========== */
+
+interface KaiQiaoYiShiBu {
+  biaoTi: string;
+  miaoShu: string;
+  anNiu: string;
+}
+
+/** 家族／门派的正式大典：择日 → 入场 → 祭祖 → 引蛊 → 聚窍 */
+const YI_SHI_JIA_ZU: KaiQiaoYiShiBu[] = [
+  {
+    biaoTi: "择 日",
+    miaoShu:
+      "族老焚香卜卦，择定吉日良辰。开窍须得天时——早了根基不稳，晚了空窍渐浊。",
+    anNiu: "静候吉日",
+  },
+  {
+    biaoTi: "入 场",
+    miaoShu:
+      "祠堂前的青石广场上，朱砂绘就开窍阵纹。族人列队而立，目光灼灼——都在看你能否开出一片前程。",
+    anNiu: "步入阵中",
+  },
+  {
+    biaoTi: "祭 祖",
+    miaoShu:
+      "三炷香燃起，族老诵读家训，声震屋瓦。先祖在上，护佑后辈空窍得开、仙途无碍。",
+    anNiu: "叩拜先祖",
+  },
+  {
+    biaoTi: "引 蛊",
+    miaoShu:
+      "族老取出一只晶莹剔透的蛊虫——希望蛊。它悬于你眉心三寸，翅翼轻颤，如一点星火。",
+    anNiu: "引蛊入窍",
+  },
+  {
+    biaoTi: "聚 窍",
+    miaoShu:
+      "希望蛊钻入体内，在空窍中化开。窍内微光点点，聚拢成溪、成河、成海——光点聚得越多，资质越高。此乃天定，不可更改。",
+    anNiu: "凝神聚窍",
+  },
+];
+
+/** 散修：无族无派，无大典可依 */
+const YI_SHI_SAN_XIU: KaiQiaoYiShiBu[] = [
+  {
+    biaoTi: "寻 地",
+    miaoShu:
+      "无族无派，无人为你操持大典。你独自寻了一处僻静山洞，掸净石台，盘膝坐下。",
+    anNiu: "静坐调息",
+  },
+  {
+    biaoTi: "引 蛊",
+    miaoShu:
+      "倾尽积蓄换来的希望蛊握在掌心，掌心全是汗。能否开窍、资质几何，全看这一遭。",
+    anNiu: "引蛊入窍",
+  },
+  {
+    biaoTi: "聚 窍",
+    miaoShu:
+      "蛊虫入体，空窍中生出微光。光点一盏盏亮起，又一盏盏熄灭——聚得住的，才是你的资质。",
+    anNiu: "凝神聚窍",
+  },
+];
+
+/** 福地遗民：古老部落仪式 */
+const YI_SHI_FU_DI: KaiQiaoYiShiBu[] = [
+  {
+    biaoTi: "卜 时",
+    miaoShu:
+      "巫祝以骨甲卜卦，择定星月齐辉之夜。遗民们说，那一夜灵泉最盛，先祖的魂灵会回来看着。",
+    anNiu: "静候星月",
+  },
+  {
+    biaoTi: "祭 灵",
+    miaoShu:
+      "灵泉旁燃起篝火，遗民围坐成圈。巫祝披羽戴角，跳起古老的祭舞，骨铃摇曳，如诉如泣。",
+    anNiu: "随舞而拜",
+  },
+  {
+    biaoTi: "引 蛊",
+    miaoShu:
+      "巫祝将世代相传的希望蛊放入你口中，枯瘦的手按在你天灵盖上：「孩子，莫怕。」",
+    anNiu: "引蛊入窍",
+  },
+  {
+    biaoTi: "聚 窍",
+    miaoShu:
+      "光点在空窍中汇聚。巫祝闭目低吟，篝火忽明忽暗，仿佛整座福地都在屏息。",
+    anNiu: "凝神聚窍",
+  },
+];
+
+/** 希望蛊聚拢成数（原著的资质判定说法） */
+function deJuChengShu(
+  dengJi: ZiZhiDengJi | null,
+  shiJueTi: ShiJueTi | null,
+): string {
+  if (shiJueTi) return "光点不聚于窍，反自结成一界之相";
+  switch (dengJi) {
+    case ZiZhiDengJi.JIA_DENG:
+      return "光点十成聚拢，几近圆满";
+    case ZiZhiDengJi.YI_DENG:
+      return "光点七成聚拢，中上之姿";
+    case ZiZhiDengJi.BING_DENG:
+      return "光点五成聚拢，庸常之姿";
+    case ZiZhiDengJi.DING_DENG:
+      return "光点三成聚拢，资质低劣";
+    default:
+      return "光点散乱，难以成数";
+  }
+}
+
 /* ========== 资质数据（与注册页一致） ========== */
 
 const ZI_ZHI_DATA = [
@@ -150,6 +262,8 @@ export default function ChuShengDianPage() {
   const [kaiQiaoZhong, setKaiQiaoZhong] = useState(false);
   const [kaiQiaoJieGuo, setKaiQiaoJieGuo] = useState<ReturnType<typeof suiJiShengChengZiZhi> | null>(null);
   const [kaiQiaoJinDu, setKaiQiaoJinDu] = useState(0);
+  // 开窍大典当前步骤（聚窍为最后一步，触发测定）
+  const [yiShiBu, setYiShiBu] = useState(0);
 
   /* ---- 计算属性 ---- */
 
@@ -172,6 +286,13 @@ export default function ChuShengDianPage() {
     return chuShengQuYuList.find((q) => q.id === xuanZhongQuYuId) ?? null;
   }, [xuanZhongQuYuId]);
 
+  /** 按出身与地域决定开窍大典流程：福地部落仪式 / 散修独修 / 家族大典 */
+  const yiShiBuZhou = useMemo(() => {
+    if (dangQianQuYu?.id === "fu-di-yi-min") return YI_SHI_FU_DI;
+    if (xiuShi.chuShen === "散修") return YI_SHI_SAN_XIU;
+    return YI_SHI_JIA_ZU;
+  }, [dangQianQuYu, xiuShi.chuShen]);
+
   /* ---- 事件处理 ---- */
 
   const handleQuYuXuanZe = (id: string) => {
@@ -188,8 +309,19 @@ export default function ChuShengDianPage() {
     setShowQueRenTanChuang(false);
     // 保存出生地
     setChuShengQuYu(dangQianQuYu.mingCheng);
-    // 进入开窍阶段
+    // 进入开窍阶段：大典自第一步起
+    setYiShiBu(0);
     setJieDuan("kaiQiao");
+  };
+
+  /** 大典步骤推进：最后一步（聚窍）触发资质测定 */
+  const handleYiShiXiaYiBu = () => {
+    if (kaiQiaoZhong) return;
+    if (yiShiBu >= yiShiBuZhou.length - 1) {
+      handleKaiQiao();
+      return;
+    }
+    setYiShiBu((i) => i + 1);
   };
 
   /** 执行开窍仪式 */
@@ -206,8 +338,10 @@ export default function ChuShengDianPage() {
       if (jinDu >= 100) {
         jinDu = 100;
         clearInterval(jianGe);
-        // 资质已在注册时测定，这里沿用，避免重复随机
-        const yiCeZiZhi = Boolean(currentDaoHao) && Boolean(xiuShi.ziZhi);
+        // 注册时标记未开窍（kaiQiao === false）才在此测定；老存档沿用原资质
+        const weiKaiQiao = xiuShi.kaiQiao === false;
+        const yiCeZiZhi = Boolean(currentDaoHao) && !weiKaiQiao;
+        // 注册时选定的先天十绝体，由大典确认，不重掷
         const jieGuo = yiCeZiZhi
           ? {
               ziZhi: xiuShi.shiJueTi !== "无" ? xiuShi.shiJueTi : xiuShi.ziZhi,
@@ -219,18 +353,31 @@ export default function ChuShengDianPage() {
                   ? SHI_JUE_TI_MIAO_SHU[xiuShi.shiJueTi] ?? "十绝之体，天妒英才"
                   : ZI_ZHI_DATA.find((z) => z.dengJi === xiuShi.ziZhi)?.miaoShu ?? "",
             }
-          : suiJiShengChengZiZhi();
+          : weiKaiQiao && xiuShi.shiJueTi !== "无"
+            ? {
+                ziZhi: xiuShi.shiJueTi,
+                dengJi: ZiZhiDengJi.JIA_DENG,
+                shiJueTi: xiuShi.shiJueTi,
+                liuPai: xiuShi.zhuXiuLiuPai ?? null,
+                miaoShu: SHI_JUE_TI_MIAO_SHU[xiuShi.shiJueTi] ?? "十绝之体，天妒英才",
+              }
+            : suiJiShengChengZiZhi();
         setKaiQiaoJieGuo(jieGuo);
         setKaiQiaoZhong(false);
         // 写入修士数据
         const quYuMing = dangQianQuYu.mingCheng;
         const shiJueTi = yiCeZiZhi ? xiuShi.shiJueTi : jieGuo.shiJueTi ?? "无";
-        const ziZhi = yiCeZiZhi ? xiuShi.ziZhi : jieGuo.dengJi ?? ZiZhiDengJi.BING_DENG;
+        // 十绝体按甲等资质计
+        const ziZhi = yiCeZiZhi
+          ? xiuShi.ziZhi
+          : jieGuo.shiJueTi
+            ? ZiZhiDengJi.JIA_DENG
+            : jieGuo.dengJi ?? ZiZhiDengJi.BING_DENG;
         const shouYuan = yiCeZiZhi
           ? xiuShi.shouYuanShengYu
-          : jieGuo.dengJi
-            ? ZI_ZHI_DATA.find((z) => z.dengJi === jieGuo.dengJi)?.shouYuan ?? 60
-            : 50; // 十绝体寿元较短
+          : jieGuo.shiJueTi
+            ? 50 // 十绝体寿元较短
+            : ZI_ZHI_DATA.find((z) => z.dengJi === jieGuo.dengJi)?.shouYuan ?? 60;
         const zhuXiuLiuPai = yiCeZiZhi
           ? xiuShi.zhuXiuLiuPai
           : jieGuo.liuPai ?? "力道"; // 默认力道
@@ -259,6 +406,7 @@ export default function ChuShengDianPage() {
           yuanShi: 10,
           xianYuanShi: 0,
           daoHenLieBiao: [],
+          kaiQiao: true,
         });
 
         // 确认出生
@@ -284,8 +432,24 @@ export default function ChuShengDianPage() {
 
   /* ---- 渲染 ---- */
 
-  // 开窍阶段
+  // 开窍阶段（原著流程：择日 → 入场 → 祭祖 → 引蛊 → 聚窍）
   if (jieDuan === "kaiQiao") {
+    const bu = yiShiBuZhou[Math.min(yiShiBu, yiShiBuZhou.length - 1)];
+    const shiFuDi = dangQianQuYu?.id === "fu-di-yi-min";
+    const shiSanXiu = !shiFuDi && xiuShi.chuShen === "散修";
+    // 十绝体异象：依出身不同而不同
+    const yiXiang = shiFuDi
+      ? "巫祝手中骨铃坠地，噗通一声跪伏在地，口中喃喃不休。"
+      : shiSanXiu
+        ? "洞中无风，石壁却自行震鸣，你听见自己心跳如鼓。"
+        : "天现异象，族老手中茶盏跌落于地，半晌无言。";
+    // 记名与训诫
+    const jiMing = shiFuDi
+      ? `巫祝以骨刀在骨牌上刻下你的名字：${xiuShi.mingCheng}。`
+      : shiSanXiu
+        ? "无人为你记名。此番开窍，只有你自己知道。"
+        : `族老提笔，在族谱上记下你的名字：${xiuShi.mingCheng}。`;
+
     return (
       <div className="min-h-screen bg-[var(--xian-base)] text-[var(--xian-primary)] flex flex-col items-center justify-center px-4">
         <WarningBanner variant="gold" />
@@ -293,17 +457,51 @@ export default function ChuShengDianPage() {
           <AnimatePresence mode="wait">
             {!kaiQiaoJieGuo ? (
               <motion.div
-                key="kaiqiao-ing"
+                key={`yi-shi-${yiShiBu}`}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
                 className="w-full text-center"
               >
-                {/* 开窍阵纹 */}
-                <div className="relative w-40 h-40 mx-auto mb-8">
-                  <div className="absolute inset-0 border-2 border-[var(--xian-gold)] rounded-full animate-spin" style={{ animationDuration: "3s" }} />
-                  <div className="absolute inset-4 border border-[var(--xian-gold)]/50 rounded-full animate-spin" style={{ animationDuration: "2s", animationDirection: "reverse" }} />
-                  <div className="absolute inset-8 border border-[var(--xian-gold)]/30 rounded-full animate-spin" style={{ animationDuration: "1.5s" }} />
+                {/* 大典名目 */}
+                <p className="font-mono text-[10px] text-[var(--xian-muted)] tracking-[0.3em] mb-3">
+                  开窍大典 · {dangQianQuYu?.mingCheng}
+                </p>
+                <p className="font-mono text-[10px] text-[var(--xian-muted)]/70 mb-6 leading-relaxed">
+                  {dangQianQuYu?.kaiQiaoDiDian}
+                </p>
+
+                {/* 进度点 */}
+                <div className="flex items-center justify-center gap-2 mb-8">
+                  {yiShiBuZhou.map((b, i) => (
+                    <span
+                      key={b.biaoTi}
+                      className={`h-1.5 transition-all duration-300 ${
+                        i < yiShiBu
+                          ? "w-6 bg-[var(--xian-gold)]"
+                          : i === yiShiBu
+                            ? "w-10 bg-[var(--xian-gold)]"
+                            : "w-4 bg-[var(--xian-line)]"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* 仪式阵纹（聚窍时旋转） */}
+                <div className="relative w-36 h-36 mx-auto mb-8">
+                  <div
+                    className={`absolute inset-0 border-2 border-[var(--xian-gold)] rounded-full ${
+                      kaiQiaoZhong ? "animate-spin" : ""
+                    }`}
+                    style={{ animationDuration: "3s" }}
+                  />
+                  <div
+                    className={`absolute inset-4 border border-[var(--xian-gold)]/50 rounded-full ${
+                      kaiQiaoZhong ? "animate-spin" : ""
+                    }`}
+                    style={{ animationDuration: "2s", animationDirection: "reverse" }}
+                  />
+                  <div className="absolute inset-8 border border-[var(--xian-gold)]/30 rounded-full" />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="title-serif text-2xl text-[var(--xian-gold)] animate-breathe">
                       窍
@@ -311,25 +509,39 @@ export default function ChuShengDianPage() {
                   </div>
                 </div>
 
-                <h2 className="title-serif text-2xl text-[var(--xian-gold)] mb-3 tracking-widest">
-                  开窍仪式进行中
+                <h2 className="title-serif text-2xl text-[var(--xian-gold)] mb-4 tracking-[0.3em]">
+                  {bu.biaoTi}
                 </h2>
-                <p className="font-mono text-sm text-[var(--xian-muted)] mb-6">
-                  天道有感，资质自显
+                <p className="font-mono text-sm text-[var(--xian-primary)]/80 leading-relaxed mb-6 min-h-[72px]">
+                  {bu.miaoShu}
                 </p>
 
-                {/* 进度条 */}
-                <div className="w-full h-2 bg-[var(--xian-inset)] border border-[var(--xian-line)] mb-3 overflow-hidden">
-                  <motion.div
-                    className="h-full bg-[var(--xian-gold)]"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${kaiQiaoJinDu}%` }}
-                    transition={{ duration: 0.1 }}
-                  />
-                </div>
-                <p className="font-mono text-xs text-[var(--xian-muted)]">
-                  {Math.floor(kaiQiaoJinDu)}%
-                </p>
+                {/* 聚窍进度条 */}
+                {kaiQiaoZhong && (
+                  <div className="mb-6">
+                    <div className="w-full h-2 bg-[var(--xian-inset)] border border-[var(--xian-line)] mb-3 overflow-hidden">
+                      <motion.div
+                        className="h-full bg-[var(--xian-gold)]"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${kaiQiaoJinDu}%` }}
+                        transition={{ duration: 0.1 }}
+                      />
+                    </div>
+                    <p className="font-mono text-xs text-[var(--xian-muted)]">
+                      {Math.floor(kaiQiaoJinDu)}%
+                    </p>
+                  </div>
+                )}
+
+                <GuButton
+                  variant="gold"
+                  size="lg"
+                  onClick={handleYiShiXiaYiBu}
+                  disabled={kaiQiaoZhong}
+                  className="w-full"
+                >
+                  {kaiQiaoZhong ? "聚窍中……" : bu.anNiu}
+                </GuButton>
               </motion.div>
             ) : (
               <motion.div
@@ -369,6 +581,11 @@ export default function ChuShengDianPage() {
                     {kaiQiaoJieGuo.ziZhi}
                   </h2>
 
+                  {/* 希望蛊聚拢成数 */}
+                  <p className="font-mono text-xs text-[var(--xian-gold)]/80 mb-4">
+                    {deJuChengShu(kaiQiaoJieGuo.dengJi, kaiQiaoJieGuo.shiJueTi)}
+                  </p>
+
                   <p className="font-mono text-sm text-[var(--xian-primary)]/80 leading-relaxed mb-4">
                     {kaiQiaoJieGuo.miaoShu}
                   </p>
@@ -391,9 +608,9 @@ export default function ChuShengDianPage() {
                         寿元
                       </span>
                       <span className="font-mono text-xs text-[var(--xian-primary)]">
-                        {kaiQiaoJieGuo.dengJi
-                          ? ZI_ZHI_DATA.find((z) => z.dengJi === kaiQiaoJieGuo.dengJi)?.shouYuan ?? 60
-                          : 50}
+                        {kaiQiaoJieGuo.shiJueTi
+                          ? 50
+                          : ZI_ZHI_DATA.find((z) => z.dengJi === kaiQiaoJieGuo.dengJi)?.shouYuan ?? 60}
                         载
                       </span>
                     </div>
@@ -407,17 +624,32 @@ export default function ChuShengDianPage() {
                     </div>
                   </div>
 
+                  {/* 记名与训诫 */}
+                  <div className="mt-4 pt-4 border-t border-[var(--xian-line)] text-left">
+                    <p className="font-mono text-xs text-[var(--xian-primary)]/80 leading-relaxed mb-2">
+                      {jiMing}
+                    </p>
+                    <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed">
+                      大典只分发凡蛊，本命蛊须待修行有成、自行寻得。
+                    </p>
+                  </div>
+
                   {/* 十绝体警告 */}
                   {kaiQiaoJieGuo.shiJueTi && (
-                    <motion.p
+                    <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.6 }}
-                      className="mt-4 pt-4 border-t border-[var(--xian-danger)]/30 font-mono text-xs text-[var(--xian-danger)] leading-relaxed"
+                      className="mt-4 pt-4 border-t border-[var(--xian-danger)]/30 text-left"
                     >
-                      ⚠ 十绝之体，天资绝世，然天妒英才，多不得好死。
-                      空窍压力随境界倍增，六十则爆体而亡。
-                    </motion.p>
+                      <p className="font-mono text-xs text-[var(--xian-danger)] leading-relaxed mb-2">
+                        {yiXiang}
+                      </p>
+                      <p className="font-mono text-xs text-[var(--xian-danger)] leading-relaxed">
+                        ⚠ 十绝之体，天资绝世，然天妒英才，多不得好死。
+                        空窍压力随境界倍增，六十则爆体而亡。
+                      </p>
+                    </motion.div>
                   )}
                 </GuCard>
 
@@ -440,25 +672,6 @@ export default function ChuShengDianPage() {
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* 点击开窍按钮（仅初始状态显示） */}
-          {!kaiQiaoZhong && !kaiQiaoJieGuo && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="mt-8 w-full"
-            >
-              <GuButton
-                variant="gold"
-                size="lg"
-                onClick={handleKaiQiao}
-                className="w-full"
-              >
-                测骨开窍
-              </GuButton>
-            </motion.div>
-          )}
         </div>
       </div>
     );

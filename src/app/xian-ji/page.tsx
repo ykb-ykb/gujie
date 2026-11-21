@@ -868,6 +868,13 @@ function GuChongGaiLan() {
   const guChongShuLiang = xiuShi.kongQiaoFanGu.length;
   const xianGuShuLiang = xiuShi.xianQiaoXianGu.length;
 
+  // 签到状态
+  const qianDaoJi = xiuShi.qianDao;
+  const jinRi = new Date();
+  const jinRiZiFu = `${jinRi.getFullYear()}-${String(jinRi.getMonth() + 1).padStart(2, "0")}-${String(jinRi.getDate()).padStart(2, "0")}`;
+  const jinRiYiQian = qianDaoJi?.zuiHouRiQi === jinRiZiFu;
+  const lianXuTianShu = qianDaoJi?.lianXuTianShu ?? 0;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -905,6 +912,43 @@ function GuChongGaiLan() {
           </div>
         </div>
       </GuCard>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.7 }}
+      >
+        <GuCard
+          className="p-4 cursor-pointer"
+          variant="default"
+          onClick={() => router.push("/qian-dao")}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 flex items-center justify-center border border-[var(--xian-line)]">
+                <span className="text-xl text-[var(--xian-gold)]">◷</span>
+              </div>
+              <div>
+                <h3 className="title-serif text-sm text-[var(--xian-ink)] tracking-wider mb-0.5">
+                  每日签到
+                </h3>
+                <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+                  连签七日，元石自来
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="font-mono text-sm text-[var(--xian-ink)]">
+                {lianXuTianShu}
+                <span className="text-xs ml-0.5 text-[var(--xian-muted)]">日</span>
+              </div>
+              <div className="font-mono text-[10px] text-[var(--xian-gold)]">
+                {jinRiYiQian ? "今日已签" : "今日未签"}
+              </div>
+            </div>
+          </div>
+        </GuCard>
+      </motion.div>
     </motion.div>
   );
 }

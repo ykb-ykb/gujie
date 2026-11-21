@@ -117,6 +117,21 @@ export interface XiuShi {
   qiYun: number;
   /** 气运上限 */
   qiYunShangXian: number;
+  /**
+   * 是否已完成开窍大典
+   * 新注册用户注册时置 false，出生地开窍仪式结束后置 true；
+   * 老存档缺省视为已完成，沿用原资质。
+   */
+  kaiQiao?: boolean;
+  /**
+   * 签到记录
+   * zuiHouRiQi 为本地日期 YYYY-MM-DD；lianXuTianShu 为连续签到天数，断签重置。
+   */
+  qianDao?: {
+    zuiHouRiQi: string;
+    lianXuTianShu: number;
+    zongTianShu: number;
+  };
   /** 背包中的材料列表（凡材/仙材等物品道具） */
   beiBao: BeiBaoCaiLiao[];
 }

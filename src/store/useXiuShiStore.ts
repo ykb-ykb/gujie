@@ -323,6 +323,8 @@ interface XiuShiState {
   huoDeGuChong: (guChongId: string) => { ok: boolean; msg: string };
   /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验 */
   heLianGuChong: (muBiaoGuChongId: string, yuanGuChongIds: string[]) => { ok: boolean; msg: string };
+  /** 每日签到：连签有加成，第七日额外奖励；断签重置为一日 */
+  qianDao: () => { ok: boolean; msg: string; lianXuTianShu?: number };
 
   // ===== 背包材料系统 =====
   /** 添加材料到背包 */
@@ -1826,6 +1828,56 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   },
 
   /* ========== 蛊虫系统（仙蛊唯一性约束） ========== */
+
+  /**
+   * 每日签到
+   * 凡境：基础 10 元石 + (连签天数-1)×5，第 7 日额外 +30；六转以上改发仙元石。
+   * 断签重置为第 1 天。
+   */
+  qianDao: () => {
+    const geShi = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const jin = new Date();
+    const jinRi = geShi(jin);
+    const zuo = new Date(jin);
+    zuo.setDate(zuo.getDate() - 1);
+    const zuoRi = geShi(zuo);
+
+    const { xiuShi, updateXiuShi } = get();
+    const ji = xiuShi.qianDao;
+    if (ji?.zuiHouRiQi === jinRi) {
+      return { ok: false, msg: "今日已签，明日再来。" };
+    }
+
+    const lianXu = ji && ji.zuiHouRiQi === zuoRi ? ji.lianXuTianShu + 1 : 1;
+    const zongTianShu = (ji?.zongTianShu ?? 0) + 1;
+    const shiXianJie = xiuShi.zhuanShu >= 6;
+    const manQiRi = lianXu % 7 === 0;
+
+    if (shiXianJie) {
+      const de = 1 + (manQiRi ? 1 : 0);
+      updateXiuShi({
+        xianYuanShi: xiuShi.xianYuanShi + de,
+        qianDao: { zuiHouRiQi: jinRi, lianXuTianShu: lianXu, zongTianShu },
+      });
+      return {
+        ok: true,
+        msg: `签到得仙元石 ${de} 枚，已连签 ${lianXu} 日。`,
+        lianXuTianShu: lianXu,
+      };
+    }
+
+    const de = 10 + (Math.min(lianXu, 7) - 1) * 5 + (manQiRi ? 30 : 0);
+    updateXiuShi({
+      yuanShi: xiuShi.yuanShi + de,
+      qianDao: { zuiHouRiQi: jinRi, lianXuTianShu: lianXu, zongTianShu },
+    });
+    return {
+      ok: true,
+      msg: `签到得元石 ${de} 枚，已连签 ${lianXu} 日。`,
+      lianXuTianShu: lianXu,
+    };
+  },
 
   /**
    * 获得蛊虫
