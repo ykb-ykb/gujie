@@ -325,8 +325,6 @@ interface XiuShiState {
   heLianGuChong: (muBiaoGuChongId: string, yuanGuChongIds: string[]) => { ok: boolean; msg: string };
   /** 每日签到：连签有加成，第七日额外奖励；断签重置为一日 */
   qianDao: () => { ok: boolean; msg: string; lianXuTianShu?: number };
-  /** 打赏元石（论道赏赐），余额不足则失败 */
-  daShangYuanShi: (jinE: number) => { ok: boolean; msg: string };
 
   // ===== 背包材料系统 =====
   /** 添加材料到背包 */
@@ -1878,22 +1876,6 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       msg: `签到得元石 ${de} 枚，已连签 ${lianXu} 日。`,
       lianXuTianShu: lianXu,
     };
-  },
-
-  /**
-   * 打赏元石
-   * 论道帖下赏赐，元石自赏者囊中划出；余额不足或数额不合法则失败。
-   */
-  daShangYuanShi: (jinE: number): { ok: boolean; msg: string } => {
-    const { xiuShi, updateXiuShi } = get();
-    if (!Number.isInteger(jinE) || jinE <= 0) {
-      return { ok: false, msg: "赏额须为正整数。" };
-    }
-    if (xiuShi.yuanShi < jinE) {
-      return { ok: false, msg: "囊中元石不足，赏不起这般手笔。" };
-    }
-    updateXiuShi({ yuanShi: xiuShi.yuanShi - jinE });
-    return { ok: true, msg: `已赏 ${jinE} 元石。` };
   },
 
   /**

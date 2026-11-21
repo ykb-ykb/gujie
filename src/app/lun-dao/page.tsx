@@ -179,33 +179,6 @@ function TieZiXiangQing({
   tieZi: LunDaoTieZi | null;
   onClose: () => void;
 }) {
-  const daShangYuanShi = useXiuShiStore((s) => s.daShangYuanShi);
-  const [shangE, setShangE] = useState(0);
-  const [shangTiShi, setShangTiShi] = useState("");
-
-  const handleDaShang = async (jinE: number) => {
-    if (!tieZi) return;
-    const kouKuan = daShangYuanShi(jinE);
-    if (!kouKuan.ok) {
-      setShangTiShi(kouKuan.msg);
-      return;
-    }
-    setShangE((e) => e + jinE);
-    // 本地帖（ld- 前缀）不落库，仅本地记账
-    if (!tieZi.id.startsWith("ld-")) {
-      try {
-        await fetch(`/api/lun-dao/${tieZi.id}/da-shang`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jinE }),
-        });
-      } catch {
-        // 记账失败不回滚元石，仙网自会补账
-      }
-    }
-    setShangTiShi(kouKuan.msg);
-  };
-
   return (
     <AnimatePresence>
       {tieZi && (
@@ -298,33 +271,6 @@ function TieZiXiangQing({
                   <span className="font-mono text-[11px] text-[var(--xian-muted)]">
                     ✎ 评论 {tieZi.pingLunShu}
                   </span>
-                  {shangE > 0 && (
-                    <span className="font-mono text-[11px] text-[var(--xian-gold)]">
-                      ◈ 已赏 {shangE}
-                    </span>
-                  )}
-                </div>
-
-                {/* 打赏：元石自囊中划出，记名于帖 */}
-                <div className="flex items-center gap-2 mt-3">
-                  <span className="font-mono text-[10px] text-[var(--xian-muted)]">
-                    打赏
-                  </span>
-                  {[10, 50, 100].map((jinE) => (
-                    <button
-                      key={jinE}
-                      type="button"
-                      onClick={() => handleDaShang(jinE)}
-                      className="px-2 py-0.5 border border-[var(--xian-gold)]/50 text-[var(--xian-gold)] font-mono text-[10px] hover:bg-[var(--xian-gold)]/10 transition-colors"
-                    >
-                      {jinE} 元石
-                    </button>
-                  ))}
-                  {shangTiShi && (
-                    <span className="font-mono text-[10px] text-[var(--xian-muted)]">
-                      {shangTiShi}
-                    </span>
-                  )}
                 </div>
 
                 {tieZi.shiFouQingBao && (
