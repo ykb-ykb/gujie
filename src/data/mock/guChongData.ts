@@ -569,7 +569,8 @@ export const guChongList: GuChong[] = [
     liuPai: "变化道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "玉石粉",
-    miaoShu: "由白豕蛊与玉皮蛊加野猪牙合炼而成，防御出色。",
+    miaoShu:
+      "变化道二转防御蛊，以玉石粉为食，蛊身如凝脂白玉，入手冰凉。催动后肌肤泛起玉色，硬而韧，寻常刀剑砍上去只留一道白痕。玉质护体极耗真元，撑不过半刻便须收功，否则空窍真元被抽干，反伤经脉。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -582,7 +583,8 @@ export const guChongList: GuChong[] = [
     liuPai: "暗道",
     leiXing: GuChongLeiXing.YI_DONG,
     shiWu: "暗影",
-    miaoShu: "辅助类蛊虫，能让身体化为一团浓郁的黑暗。",
+    miaoShu:
+      "暗道二转移动蛊，栖息在屋脊阴影与夜雾里，以暗影为食。催动时身形随光暗一同隐去，贴墙疾行不辨人形，夜行、追踪、脱身皆靠它。白日强光下效力大减，暗影稀薄处甚至无从催动。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -595,7 +597,8 @@ export const guChongList: GuChong[] = [
     liuPai: "毒道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "爱人之心",
-    miaoShu: "号称二转蛊虫第一毒，须以一转生息草、寡妇蛛、红针蝎及一颗爱人之心炼成。",
+    miaoShu:
+      "毒道二转蛊，形如一枚干枯的心，以有情之人的心头血为食，最是难养。催动后毒随情动，凡动真情者沾之即溃，越是刻骨越难捱。此蛊不辨敌我，蛊主自身若动了情，一样反噬。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -608,7 +611,8 @@ export const guChongList: GuChong[] = [
     liuPai: "月道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "月光石",
-    miaoShu: "由玉皮蛊与月光蛊合炼而成，防御略逊于白玉蛊，但能帮助他人防御。",
+    miaoShu:
+      "月道二转防御蛊，以月光石为食，蛊身薄如蝉翼，月色流转。催动时周身笼一层月华薄纱，敌刃及体先被卸去三分劲力，月夜之下更见坚韧。日光一照便随之黯淡，白日里不堪大用。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -621,7 +625,8 @@ export const guChongList: GuChong[] = [
     liuPai: "木道",
     leiXing: GuChongLeiXing.ZHI_LIAO,
     shiWu: "水土",
-    miaoShu: "草类治疗蛊虫，每一片叶子撕下即为生机叶，可用于疗伤。",
+    miaoShu:
+      "木道二转治疗蛊，一株九叶灵草，食水土精气而生，一年只长一叶。催动后草木之气渗入伤处，断骨可续、朽肉可生。草木之性只补不防，斗法中催它等于白让一回合，重伤后调养才见其效。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -634,7 +639,8 @@ export const guChongList: GuChong[] = [
     liuPai: "月道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "月光石",
-    miaoShu: "月刃由蓝变绿，攻击轨迹由直线变为曲线。",
+    miaoShu:
+      "月道二转攻击蛊，以月光石为食，蛊翅旋如银盘。催动后月华化作旋刃，绕身一周，近身者尽被削去。旋转须持续以真元维持，转得越久越耗，久战之下反不如一刀断得干脆。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -647,7 +653,8 @@ export const guChongList: GuChong[] = [
     liuPai: "食道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "酸甜苦辣四种美酒",
-    miaoShu: "由两只酒虫加酸甜苦辣四种美酒合炼而成，能凝练提纯真元提高半阶，仅对二转蛊师有效。",
+    miaoShu:
+      "食道二转蛊，由一转酒虫以酸甜苦辣四味美酒养足而成。养得越杂，酿出的酒越醇；催动后腹中酒气化开，真元回复快过常人，醉意却也跟着上涌，连催三次只怕先把自己灌倒。青茅山一带的酒肆蛊师多豢一只。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -660,7 +667,8 @@ export const guChongList: GuChong[] = [
     liuPai: "月道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "痕石",
-    miaoShu: "由月光蛊与痕石蛊合炼而成，攻击力不变而攻击范围扩至二十米。",
+    miaoShu:
+      "月道二转攻击蛊，以痕石为食，蛊身留一道浅浅的月痕，如旧伤未愈。催动后月痕离体，钉在哪处，哪处便留一道化不开的伤，血止不住、药敷不上。伤痕只留不解，蛊主须自行收归，落在外人手里便是把柄。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -673,7 +681,8 @@ export const guChongList: GuChong[] = [
     liuPai: "骨道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "骨粉",
-    miaoShu: "骨枪蛊的进阶蛊，凝结出的骨枪更为强韧锋锐。",
+    miaoShu:
+      "骨道二转攻击蛊，以骨粉为食，蛊身盘成螺旋，通体白骨。催动时骨枪成形，旋着钻入，专破甲胄与护体蛊光。枪成之后极难回收，多是一击便弃，骨道蛊师常为此耗空家底。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -686,7 +695,8 @@ export const guChongList: GuChong[] = [
     liuPai: "水道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "清水",
-    miaoShu: "防御优于白玉蛊，但须成圆球状、依靠水流不断卸力分散伤害才能发挥最大防御。",
+    miaoShu:
+      "水道二转防御蛊，以清水为食，蛊身似一滴悬而不落的水珠。催动后水膜罩身，刀枪入水先滞三分，火攻近身则嗤然化汽散去。水膜须以真元不断续养，遇火最受克，遇寒则会结壳，反把蛊主困在里头。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -699,7 +709,8 @@ export const guChongList: GuChong[] = [
     liuPai: "人道",
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "舍利",
-    miaoShu: "消耗类蛊虫，瞬间提升一个小境界，仅对二转蛊师有效。",
+    miaoShu:
+      "人道二转舍利蛊，色如赤铁，为舍利一系之次。以舍利为食，蛊身如铁丸，沉手。蛊师吞服炼化，可淬炼根骨、充盈空窍，令资质修为更进一层。舍利蛊一转青铜、五转紫晶，越往上越难求，散修得一枚赤铁已算天大机缘。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -712,7 +723,8 @@ export const guChongList: GuChong[] = [
     liuPai: "力道",
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "熊血",
-    miaoShu: "消耗类蛊虫，能赋予蛊师临时性的巨大力量，号称「一熊之力」。",
+    miaoShu:
+      "力道二转蛊，以熊血为食，蛊性暴烈，养它须得日日见血。催动后蛮力骤增，一拳可裂石，然只此一瞬，过后力竭手软，须缓上数息方能再动。体质不济者强行催动，往往连自己一并伤到。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -725,7 +737,8 @@ export const guChongList: GuChong[] = [
     liuPai: "信道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "纸张",
-    miaoShu: "后勤类蛊虫，专门用来传信，亦是三王传承中信王传承的钥匙。",
+    miaoShu:
+      "信道二转蛊，以纸张为食，蛊身叠成一枚小小的纸鹤。催动后鹤自手中飞起，循着蛊师意念寻人，青茅山到商家城不过一日可达。纸鹤怕水怕火，中途被截被毁，音讯便断在那里。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -738,7 +751,8 @@ export const guChongList: GuChong[] = [
     liuPai: "暗道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "鱼鳞",
-    miaoShu: "由隐石蛊与鱼鳞蛊合炼而成，可连同身上衣物一起隐身。",
+    miaoShu:
+      "暗道二转辅助蛊，以鱼鳞为食，鳞色随周遭明暗而变。催动后周身敛息，与墙影同色，同境者近身亦难辨。敛息只瞒耳目，瞒不过魂道侦查与嗅觉灵敏的野兽，遇此类对手形同虚设。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -751,7 +765,8 @@ export const guChongList: GuChong[] = [
     liuPai: "魂道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "阴气",
-    miaoShu: "寄托在蛊师舌底，催动后可化为蓝色火焰团，与一转骨竹蛊搭配可修复战骨车轮。",
+    miaoShu:
+      "魂道二转攻击蛊，以阴气为食，多见于乱葬坡、病区一类的阴地。催动后鬼火自生，蓝焰不灼皮肉，专烧魂魄神识，中者不觉疼，魂却一点点被烤散。鬼火畏阳，白日催动十不存一，蛊师自身也须防它反噬神魂。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -764,7 +779,8 @@ export const guChongList: GuChong[] = [
     liuPai: "宙道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "寿元之气",
-    miaoShu: "二转宙道凡蛊，颇为珍稀，服用后可增寿十年。寿蛊乃天地生成，不可合炼。",
+    miaoShu:
+      "宙道二转寿蛊，天地自生，不可合炼，也没有蛊方能炼出来，只能在山川灵气汇聚处碰上。以寿元之气为食，蛊身半透，里头似有一缕极缓的沙在走。炼化后可增十年寿元，一生只得一次，用尽便成废蛊。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -779,7 +795,8 @@ export const guChongList: GuChong[] = [
     liuPai: "月道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "金辉草",
-    miaoShu: "月芒蛊升炼的黄金路线，攻击附带金辉灼烧效果，威力刚猛。",
+    miaoShu:
+      "月道三转攻击蛊，由月芒蛊合炼而成，与霜霖月蛊同为月道中段的两条岔路。以金辉草为食，蛊翅泛金，催动时月刃成环、色如熔金，比月芒更沉更利。金光毕露藏不住身形，偷袭者用它是自曝行藏。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -792,7 +809,8 @@ export const guChongList: GuChong[] = [
     liuPai: "月道、冰道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "寒冰玉",
-    miaoShu: "月芒蛊升炼的冰系路线，攻击附带冰霜寒气，可冻结敌人。",
+    miaoShu:
+      "月道与冰道双属的三转蛊，与黄金月蛊同出月芒一炉，取的是月华里的寒气。以寒冰玉为食，蛊落之处霜花自开，催动时月刃带霜，伤人之外更冻住气血，伤处三日不愈。寒气同样侵伤蛊主，体弱之人催上两回，指节先僵。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -805,7 +823,8 @@ export const guChongList: GuChong[] = [
     liuPai: "血道、月道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "鲜血",
-    miaoShu: "血道与月道结合的攻击蛊，以鲜血为食，攻击吸血疗伤。",
+    miaoShu:
+      "血道与月道双属的三转蛊，以鲜血为食，蛊月成赤，像一轮被浸透的月。催动后月轮染血，凡被照到者气血逆乱，伤处血流不止。此蛊认血不认人，蛊主自身流血时同样被勾动，故血道蛊师出手前总先备着金疮药。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -818,7 +837,8 @@ export const guChongList: GuChong[] = [
     liuPai: "暗道",
     leiXing: GuChongLeiXing.YI_DONG,
     shiWu: "黑羽",
-    miaoShu: "暗道移动蛊虫，能化身黑影快速移动，隐匿行踪。",
+    miaoShu:
+      "暗道三转移动蛊，以黑羽为食，双翼平日只作折叠之状。催动时翼展而形不显，人已掠出数丈，落地无声，衣袂不起风。催动一次须缓一个时辰，连用则气息紊乱，反倒暴露行迹。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -831,7 +851,8 @@ export const guChongList: GuChong[] = [
     liuPai: "力道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "猛兽精血",
-    miaoShu: "力道辅助蛊虫，能让蛊师自由催发兽力虚影。",
+    miaoShu:
+      "力道三转辅助蛊，以猛兽精血为食，蛊身绷如满弦。催动后一身力道尽数压上，攻伐之力成倍翻涨，是力道杀招「万我」的核心蛊。只能拼命一时，过后力竭气空、筋骨酸软，一刻钟内连走路都难。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -844,7 +865,8 @@ export const guChongList: GuChong[] = [
     liuPai: "气道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "天地灵气",
-    miaoShu: "气道防御蛊虫，能在身周形成真气护罩，抵挡攻击。",
+    miaoShu:
+      "气道三转防御蛊，以天地灵气为食，不靠粮肉，只需在灵气充裕处静置。催动后气罩成形，浑圆无隙，刀剑蛊光撞上去皆被荡开。气罩以真元维持，被打得越狠真元掉得越快，撑到真元见底，罩便自行溃散。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -857,7 +879,8 @@ export const guChongList: GuChong[] = [
     liuPai: "光道、音道",
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "光芒与声音",
-    miaoShu: "靠吸食光芒和声音为生，能将影像与声音刻印留存并投射出来，只能记录一次。",
+    miaoShu:
+      "光道与音道双属的三转蛊，以光芒与声音为食，催动时只静静悬着。它把一段时日里的光影声响尽数收进去，日后放出分毫不差，是探人虚实、留人把柄的利器。存下的影像有限，满则覆写，催动一次耗真元不轻。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -870,7 +893,8 @@ export const guChongList: GuChong[] = [
     liuPai: "变化道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "兽毛",
-    miaoShu: "由黑鬃蛊晋升而来，防御较黑鬃蛊更强。",
+    miaoShu:
+      "变化道三转防御蛊，以兽毛为食，蛊身覆一层钢青短鬃。催动后毛鬃自皮下钻出，硬如铁针，贴身肉搏者先被扎得鲜血淋漓，钝器重击也能卸去大半。钢鬃长成时钻出皮肉，痛楚极烈，蛊主须有忍痛之能。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -883,7 +907,8 @@ export const guChongList: GuChong[] = [
     liuPai: "变化道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "玉石粉",
-    miaoShu: "由二转白玉蛊与一只水行防御蛊虫合炼而成。",
+    miaoShu:
+      "变化道三转防御蛊，以玉石粉为食，蛊身如一顶蓬开的华盖。催动后身形鼓胀如篷，罩住周身，风雨蛊光皆向外滑开，最擅群战守阵。鼓胀之后手脚滞重、转身迟慢，被人近身缠住反倒不好脱。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -896,7 +921,8 @@ export const guChongList: GuChong[] = [
     liuPai: "食道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "美酒",
-    miaoShu: "由四味酒虫晋升而成，能将蛊师的真元提升一个小境界，仅限三转。",
+    miaoShu:
+      "食道三转蛊，由四味酒虫以七种香花所酿美酒养足而成，是酒虫一系的第三节。催动后酒香自散，一方蛊师真元同复，比独饮四味酒虫划算得多。香散得远，也把位置告诉得远，伏击时千万别用。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -909,7 +935,8 @@ export const guChongList: GuChong[] = [
     liuPai: "木道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "天地灵气",
-    miaoShu: "号称「移动元泉」，可不断产生原石与真元，一天能供应约五十枚元石及大量真元，有合炼至六转的潜力。",
+    miaoShu:
+      "木道三转辅助蛊，以天地灵气为食，蛊身是一朵半开的宝莲，瓣上凝露。催动后莲开一尺，周围草木疯长，蛊师坐于其中，真元自行汇聚，疗伤练功都快上数倍。莲开时动静极大藏不住，且须择灵气之地，枯山恶水里开不出花。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -922,7 +949,8 @@ export const guChongList: GuChong[] = [
     liuPai: "雷道",
     leiXing: GuChongLeiXing.YI_DONG,
     shiWu: "雷电",
-    miaoShu: "辅助类蛊虫，能凝聚出一对雷光羽翼，令蛊师短时间内拥有飞翔之能。",
+    miaoShu:
+      "雷道三转移动蛊，以雷电为食，须在雷雨天放出去自行取食，平日里极难养活。催动时背生雷翼，一跃数丈、声如裂帛，遁走追击都快得惊人。雷翼一响便如打雷，夜袭等同报信，且雷雨天之外催动，反噬伤身。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -935,7 +963,8 @@ export const guChongList: GuChong[] = [
     liuPai: "力道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "风气",
-    miaoShu: "由风气蛊逆炼而成，可产生无形的力之气，使兽力虚影脱离蛊师身体附着其上、获得直接攻击的能力。",
+    miaoShu:
+      "力道三转辅助蛊，以风气为食，蛊身轻若无物。它不直接加力，而是把蛊师一身力气拧成一股，出手更稳更准，力道蛊师多备一只。拧劲须得身骨撑得住，体质不济者强行催动，容易自己把自己扯伤。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -948,7 +977,8 @@ export const guChongList: GuChong[] = [
     liuPai: "魂道",
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "胆石",
-    miaoShu: "藏于胆石中，产于荡魂山，敲碎胆石后飞出，只能存在一瞬，可壮人魂魄。",
+    miaoShu:
+      "魂道三转消耗蛊，荡魂山所产，以胆石为食，蛊色青黑如胆。吞服炼化可壮大魂魄、增长胆识，见血不慌、临阵不乱，魂道蛊师几乎人手一只。荡魂山不是谁都能进，胆识蛊在市上素来价高，炼化一次也只能壮一分。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -961,7 +991,8 @@ export const guChongList: GuChong[] = [
     liuPai: "金道",
     leiXing: GuChongLeiXing.FANG_YU,
     shiWu: "金精",
-    miaoShu: "防御类蛊虫，用于防御。",
+    miaoShu:
+      "金道三转防御蛊，以金精为食，蛊身覆一层暗金罡气。催动后周身如披金甲，蛊光刀气撞上来铮然作响，化不掉也挡得住大半。罡气沉重，披着它行动迟缓，追人之前最好先收起来。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -974,7 +1005,8 @@ export const guChongList: GuChong[] = [
     liuPai: "血道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "鲜血",
-    miaoShu: "暗红色蝙蝠，双耳尖长、长有两对翅膀，极易喂养只需血液；蛊师操纵其中唯一的雄蝠便能号令所有雌蝠。",
+    miaoShu:
+      "血道三转攻击蛊，以鲜血为食，蝠翼如刀，通体赤红。催动后蝠群扑出，翼过之处皮开肉绽，且嗜血不休，非得见血才肯回窍。蝠群一旦失控连蛊主也照咬，故血道蛊师催它时，手边总要备一盆血。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -987,7 +1019,8 @@ export const guChongList: GuChong[] = [
     liuPai: "剑道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "剑气",
-    miaoShu: "与刀光蛊齐名，是三转蛊虫中攻击最强的一种。",
+    miaoShu:
+      "剑道三转攻击蛊，以剑气为食，蛊身是一道凝而不散的剑影。催动后剑影分化，三道齐出，虚虚实实，对手挡得住一道挡不住三道。剑影散后须以剑气重养，蛊师若不随身带剑，养它极难。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1000,7 +1033,8 @@ export const guChongList: GuChong[] = [
     liuPai: "信道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "纸张",
-    miaoShu: "辅助类蛊虫，用于传信，得自仙鹤门。",
+    miaoShu:
+      "信道三转辅助蛊，是纸鹤蛊的进境之形，以纸张为食。催动后鹤行如电，一炷香可越千里，比寻常纸鹤快上数倍。太快则易失，途中被界壁、蛊阵拦下，消息便不知落到谁手里，机要之物少用它。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1013,7 +1047,8 @@ export const guChongList: GuChong[] = [
     liuPai: "信道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "剑气",
-    miaoShu: "速度奇快且有破空之能，即便福地没有漏洞，也能射入其中传信。",
+    miaoShu:
+      "信道三转辅助蛊，以剑气为食，形如一柄寸许小剑，藏于袖中。催动后剑化流光，认人而投，沿途遇阻可自行斩开，比纸鹤稳妥。剑光破空极易被察觉，暗处传讯反倒不如纸鹤。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1026,7 +1061,8 @@ export const guChongList: GuChong[] = [
     liuPai: "刀道",
     leiXing: GuChongLeiXing.GONG_JI,
     shiWu: "刀气",
-    miaoShu: "与剑影蛊齐名，是三转蛊虫中攻击最强的一种。",
+    miaoShu:
+      "刀道三转攻击蛊，以刀气为食，蛊锋薄如纸。催动时一道刀光劈出，快得看不清影，中者往往到死都不知刀从何来。出刀不认人，距离算错便要先伤到自己，刀道蛊师练它，先练的是分寸。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1039,7 +1075,8 @@ export const guChongList: GuChong[] = [
     liuPai: "力道",
     leiXing: GuChongLeiXing.YI_DONG,
     shiWu: "天地灵气",
-    miaoShu: "移动类蛊虫，效果是强行突破，若无阻碍便笔直冲出五十步。",
+    miaoShu:
+      "力道三转移动蛊，以天地灵气为食，蛊性直愣，只会往前撞。催动后身形如撞木，一路冲过去，拦路的石、墙、人一并撞开。只会直不会拐，前头若有深涧或蛊阵，照样一头栽进去。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1052,7 +1089,8 @@ export const guChongList: GuChong[] = [
     liuPai: "力道",
     leiXing: GuChongLeiXing.YI_DONG,
     shiWu: "天地灵气",
-    miaoShu: "移动类蛊虫，与直撞蛊类似，但为横向冲锋。",
+    miaoShu:
+      "力道三转移动蛊，与直撞蛊同出一路，一直冲一横撞，合炼便是四转的横冲直撞蛊。催动后横向发力，破阵、撞开合围最是拿手。横冲靠的是借力，脚下不稳时催它，自己先摔个跟头。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1065,7 +1103,8 @@ export const guChongList: GuChong[] = [
     liuPai: "变化道",
     leiXing: GuChongLeiXing.YI_DONG,
     shiWu: "鹰羽",
-    miaoShu: "移动类蛊虫，用于飞行。",
+    miaoShu:
+      "变化道三转移动蛊，以鹰羽为食，蛊翼展开能托人升空。催动后背生双翼，可短程滑翔、居高视物，山野追踪最好用。翼生翼收极耗真元，空中又无从借力，遇上雷道、风道蛊击，落下来比摔的还惨。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1078,7 +1117,8 @@ export const guChongList: GuChong[] = [
     liuPai: "律道",
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "腐臭沼泥",
-    miaoShu: "由臭屁蛊、饭袋草、腐臭沼泥、大力蛊、狮吼蛊与三只彩色纸鹤蛊层层合炼而成，只存在十个呼吸，可用于消去毒誓蛊的约束。",
+    miaoShu:
+      "律道三转消耗蛊，以腐臭沼泥为食，蛊身晦暗，看着就让人不愿近。催动后可撕毁一桩已成的约定、作废一道立下的规矩，誓言蛊虫所结之契，也能被它啃掉一角。规矩破得越多，反噬越重，背信的次数会一并算在未来某一日。",
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
