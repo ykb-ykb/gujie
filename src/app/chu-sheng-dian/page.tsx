@@ -134,6 +134,7 @@ function suiJiShengChengZiZhi(): {
 export default function ChuShengDianPage() {
   const router = useRouter();
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const setChuShengQuYu = useXiuShiStore((s) => s.setChuShengQuYu);
   const confirmChuSheng = useXiuShiStore((s) => s.confirmChuSheng);
   const currentDaoHao = useAuthStore((s) => s.currentDaoHao);
@@ -205,18 +206,34 @@ export default function ChuShengDianPage() {
       if (jinDu >= 100) {
         jinDu = 100;
         clearInterval(jianGe);
-        // 生成资质结果
-        const jieGuo = suiJiShengChengZiZhi();
+        // 资质已在注册时测定，这里沿用，避免重复随机
+        const yiCeZiZhi = Boolean(currentDaoHao) && Boolean(xiuShi.ziZhi);
+        const jieGuo = yiCeZiZhi
+          ? {
+              ziZhi: xiuShi.shiJueTi !== "无" ? xiuShi.shiJueTi : xiuShi.ziZhi,
+              dengJi: xiuShi.shiJueTi !== "无" ? null : xiuShi.ziZhi,
+              shiJueTi: xiuShi.shiJueTi !== "无" ? xiuShi.shiJueTi : null,
+              liuPai: xiuShi.zhuXiuLiuPai ?? null,
+              miaoShu:
+                xiuShi.shiJueTi !== "无"
+                  ? SHI_JUE_TI_MIAO_SHU[xiuShi.shiJueTi] ?? "十绝之体，天妒英才"
+                  : ZI_ZHI_DATA.find((z) => z.dengJi === xiuShi.ziZhi)?.miaoShu ?? "",
+            }
+          : suiJiShengChengZiZhi();
         setKaiQiaoJieGuo(jieGuo);
         setKaiQiaoZhong(false);
         // 写入修士数据
         const quYuMing = dangQianQuYu.mingCheng;
-        const shiJueTi = jieGuo.shiJueTi ?? "无";
-        const ziZhi = jieGuo.dengJi ?? ZiZhiDengJi.BING_DENG;
-        const shouYuan = jieGuo.dengJi
-          ? ZI_ZHI_DATA.find((z) => z.dengJi === jieGuo.dengJi)?.shouYuan ?? 60
-          : 50; // 十绝体寿元较短
-        const zhuXiuLiuPai = jieGuo.liuPai ?? "力道"; // 默认力道
+        const shiJueTi = yiCeZiZhi ? xiuShi.shiJueTi : jieGuo.shiJueTi ?? "无";
+        const ziZhi = yiCeZiZhi ? xiuShi.ziZhi : jieGuo.dengJi ?? ZiZhiDengJi.BING_DENG;
+        const shouYuan = yiCeZiZhi
+          ? xiuShi.shouYuanShengYu
+          : jieGuo.dengJi
+            ? ZI_ZHI_DATA.find((z) => z.dengJi === jieGuo.dengJi)?.shouYuan ?? 60
+            : 50; // 十绝体寿元较短
+        const zhuXiuLiuPai = yiCeZiZhi
+          ? xiuShi.zhuXiuLiuPai
+          : jieGuo.liuPai ?? "力道"; // 默认力道
         const yuJian: Record<string, string> = {
           中洲: "ZZ", 南疆: "NJ", 北原: "BY", 西漠: "XM", 东海: "DH",
         };

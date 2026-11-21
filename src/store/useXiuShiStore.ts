@@ -90,8 +90,8 @@ const GONG_XUN_JIANG_LI: Record<string, number> = {
   生死杀局: 200,
 };
 
-/** 辅修流派数量上限（主修之外最多再修三门） */
-export const FU_XIU_SHANG_XIAN = 3;
+/** 辅修流派数量上限（正常主修一门、辅修一门） */
+export const FU_XIU_SHANG_XIAN = 1;
 
 /**
  * 修士状态 Store
