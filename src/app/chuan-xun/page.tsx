@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import WarningBanner from "@/components/WarningBanner";
@@ -27,6 +27,42 @@ interface ChuanXunXiaoXi {
   weiDu: boolean;
   /** 发讯者代号（私人传讯用于按好友检索） */
   faXunZhe?: string;
+  /** 是否来自服务端（用于标记已读） */
+  shiFuWuQi?: boolean;
+}
+
+/** 服务端私信行 */
+interface FuWuQiXiaoXiHang {
+  id: string;
+  faSongZhe: string;
+  jieShouZhe: string;
+  neiRong: string;
+  yiDu: boolean;
+  chuangJianShiJian: string;
+}
+
+/** 时间戳格式化（仅在 effect / 事件回调中调用，避免预渲染取当前时间） */
+function geShiShiJian(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const bu = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${bu(d.getMonth() + 1)}-${bu(d.getDate())} ${bu(
+    d.getHours(),
+  )}:${bu(d.getMinutes())}`;
+}
+
+/** 服务端私信 → 前端消息形态（归入「私人传讯」） */
+function yingSheXiaoXi(hang: FuWuQiXiaoXiHang): ChuanXunXiaoXi {
+  return {
+    id: hang.id,
+    leiXing: "私人传讯",
+    biaoTi: `${hang.faSongZhe} 发来传讯`,
+    zhaiYao: hang.neiRong,
+    shiJian: geShiShiJian(hang.chuangJianShiJian),
+    weiDu: !hang.yiDu,
+    faXunZhe: hang.faSongZhe,
+    shiFuWuQi: true,
+  };
 }
 
 // ========== Tab 配置 ==========
@@ -136,10 +172,12 @@ function XiaoXiKaPian({
   xiaoXi,
   index,
   guanJianCi,
+  onClick,
 }: {
   xiaoXi: ChuanXunXiaoXi;
   index: number;
   guanJianCi: string;
+  onClick?: () => void;
 }) {
   const style = LEI_XING_STYLE[xiaoXi.leiXing];
 
@@ -169,7 +207,7 @@ function XiaoXiKaPian({
       <GuCard
         className="p-4 cursor-pointer"
         variant={xiaoXi.weiDu ? "green" : "default"}
-        onClick={() => {}}
+        onClick={onClick ?? (() => {})}
       >
         <div className="flex gap-3">
           {/* 左侧：类型图标 */}
@@ -248,7 +286,10 @@ function KongZhuangTai({ youSouSuo }: { youSouSuo: boolean }) {
 function ChuanXunGuFaSong({
   onSend,
 }: {
-  onSend: (shouXunRen: string, neiRong: string) => void;
+  onSend: (
+    shouXunRen: string,
+    neiRong: string
+  ) => Promise<{ ok: boolean; msg: string }>;
 }) {
   const [shouXunRen, setShouXunRen] = useState("");
   const [neiRong, setNeiRong] = useState("");
@@ -256,7 +297,7 @@ function ChuanXunGuFaSong({
     null
   );
 
-  const faSong = () => {
+  const faSong = async () => {
     if (!shouXunRen.trim() || !neiRong.trim()) {
       setTiShi({ leiXing: "cuo", wen: "收讯人与传讯内容不得为空。" });
       return;
@@ -268,10 +309,14 @@ function ChuanXunGuFaSong({
       setTiShi({ leiXing: "cuo", wen: shouXunJieGuo.tiShi || neiRongJieGuo.tiShi });
       return;
     }
-    onSend(shouXunRen.trim(), neiRong.trim());
+    const jieGuo = await onSend(shouXunRen.trim(), neiRong.trim());
+    if (!jieGuo.ok) {
+      setTiShi({ leiXing: "cuo", wen: jieGuo.msg });
+      return;
+    }
     setShouXunRen("");
     setNeiRong("");
-    setTiShi({ leiXing: "cheng", wen: "传讯蛊已放出，讯息没入仙网。" });
+    setTiShi({ leiXing: "cheng", wen: jieGuo.msg });
   };
 
   return (
@@ -326,6 +371,25 @@ export default function ChuanXunPage() {
   const [souSuoCi, setSouSuoCi] = useState("");
   const [souSuoYanChi, setSouSuoYanChi] = useState("");
   const [ziDingYiXiaoXi, setZiDingYiXiaoXi] = useState<ChuanXunXiaoXi[]>([]);
+  const [fuWuQiXiaoXi, setFuWuQiXiaoXi] = useState<ChuanXunXiaoXi[] | null>(null);
+
+  // 拉取服务端收件箱；503（NO_DB）或网络异常时保持 null，回落到本地列表
+  const laQuXiaoXi = useCallback(async () => {
+    try {
+      const xiangYing = await fetch("/api/chuan-xun", { cache: "no-store" });
+      if (xiangYing.status === 503 || !xiangYing.ok) return;
+      const shuJu = await xiangYing.json();
+      if (Array.isArray(shuJu)) {
+        setFuWuQiXiaoXi((shuJu as FuWuQiXiaoXiHang[]).map(yingSheXiaoXi));
+      }
+    } catch {
+      // 仙网不通：静默回落本地列表
+    }
+  }, []);
+
+  useEffect(() => {
+    void laQuXiaoXi();
+  }, [laQuXiaoXi]);
 
   // 搜索防抖 300ms（第五十七章搜索实现约束）
   useEffect(() => {
@@ -334,8 +398,11 @@ export default function ChuanXunPage() {
   }, [souSuoCi]);
 
   const quanBuXiaoXi = useMemo(
-    () => [...ziDingYiXiaoXi, ...MOCK_XIAO_XI],
-    [ziDingYiXiaoXi]
+    () =>
+      fuWuQiXiaoXi
+        ? [...ziDingYiXiaoXi, ...fuWuQiXiaoXi]
+        : [...ziDingYiXiaoXi, ...MOCK_XIAO_XI],
+    [fuWuQiXiaoXi, ziDingYiXiaoXi]
   );
 
   const zhengZaiSouSuo = souSuoYanChi.trim().length > 0;
@@ -365,19 +432,70 @@ export default function ChuanXunPage() {
     return count;
   }, [quanBuXiaoXi]);
 
-  // 发送私信：落地为一条「私人传讯」
-  const faSongSiXin = (shouXunRen: string, neiRong: string) => {
-    const xin: ChuanXunXiaoXi = {
-      id: `cx-${Date.now()}`,
-      leiXing: "私人传讯",
-      biaoTi: `你向 ${shouXunRen} 放出传讯`,
-      zhaiYao: neiRong,
-      shiJian: "方才",
-      weiDu: false,
-      faXunZhe: shouXunRen,
+  // 发送私信：优先落库，数据库不可用时沿用本地「私人传讯」
+  const faSongSiXin = async (
+    shouXunRen: string,
+    neiRong: string
+  ): Promise<{ ok: boolean; msg: string }> => {
+    const luoDiBenDi = () => {
+      const xin: ChuanXunXiaoXi = {
+        id: `cx-${Date.now()}`,
+        leiXing: "私人传讯",
+        biaoTi: `你向 ${shouXunRen} 放出传讯`,
+        zhaiYao: neiRong,
+        shiJian: "方才",
+        weiDu: false,
+        faXunZhe: shouXunRen,
+      };
+      setZiDingYiXiaoXi((prev) => [xin, ...prev]);
+      setActiveTab("私人传讯");
     };
-    setZiDingYiXiaoXi((prev) => [xin, ...prev]);
-    setActiveTab("私人传讯");
+
+    try {
+      const xiangYing = await fetch("/api/chuan-xun", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jieShouZhe: shouXunRen, neiRong }),
+      });
+      if (xiangYing.status === 503) {
+        // 无数据库：静默回落本地
+        luoDiBenDi();
+        return { ok: true, msg: "传讯蛊已放出，讯息没入仙网。" };
+      }
+      const shuJu = (await xiangYing.json().catch(() => ({}))) as {
+        error?: unknown;
+      };
+      if (!xiangYing.ok) {
+        return {
+          ok: false,
+          msg:
+            typeof shuJu.error === "string" ? shuJu.error : "仙网紊乱，传讯失败。",
+        };
+      }
+      await laQuXiaoXi();
+      // 服务端收件箱只含收到的私信，本地补一条发送记录
+      luoDiBenDi();
+      return { ok: true, msg: "传讯蛊已放出，讯息没入仙网。" };
+    } catch {
+      // 网络异常：静默回落本地
+      luoDiBenDi();
+      return { ok: true, msg: "传讯蛊已放出，讯息没入仙网。" };
+    }
+  };
+
+  // 点击服务端私信：静默标记已读
+  const biaoJiYiDu = async (xiaoXi: ChuanXunXiaoXi) => {
+    if (!xiaoXi.shiFuWuQi || !xiaoXi.weiDu) return;
+    setFuWuQiXiaoXi((prev) =>
+      prev
+        ? prev.map((x) => (x.id === xiaoXi.id ? { ...x, weiDu: false } : x))
+        : prev
+    );
+    try {
+      await fetch(`/api/chuan-xun/${xiaoXi.id}/yi-du`, { method: "PATCH" });
+    } catch {
+      // 标记失败不影响阅读
+    }
   };
 
   return (
@@ -532,6 +650,7 @@ export default function ChuanXunPage() {
                   xiaoXi={xiaoXi}
                   index={index}
                   guanJianCi={zhengZaiSouSuo ? souSuoYanChi : ""}
+                  onClick={() => void biaoJiYiDu(xiaoXi)}
                 />
               ))}
             </motion.div>

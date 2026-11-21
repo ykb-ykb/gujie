@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
@@ -48,6 +48,50 @@ function getBanKuaiYanSe(banKuai: LunDaoBanKuai): string {
     case LunDaoBanKuai.ZA_TAN:
       return "var(--xian-muted)";
   }
+}
+
+// ========== 服务端帖文 ==========
+interface FuWuQiTieHang {
+  id: string;
+  daoHao: string;
+  biaoTi: string;
+  neiRong: string;
+  fenQu: string;
+  dianZanShu: number;
+  huiFuShu: number;
+  chuangJianShiJian: string;
+  zuiHouHuiFuShiJian: string | null;
+  shiBenRen?: boolean;
+}
+
+const BAN_KUAI_HE_FA = new Set<string>(Object.values(LunDaoBanKuai));
+
+/** 时间戳格式化（仅在 effect / 事件回调中调用，避免预渲染取当前时间） */
+function geShiShiJian(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const bu = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${bu(d.getMonth() + 1)}-${bu(d.getDate())} ${bu(
+    d.getHours(),
+  )}:${bu(d.getMinutes())}`;
+}
+
+/** 服务端帖文 → 前端帖子形态 */
+function yingSheTieZi(hang: FuWuQiTieHang): LunDaoTieZi {
+  return {
+    id: hang.id,
+    banKuai: (BAN_KUAI_HE_FA.has(hang.fenQu)
+      ? hang.fenQu
+      : LunDaoBanKuai.ZA_TAN) as LunDaoBanKuai,
+    biaoTi: hang.biaoTi,
+    neiRong: hang.neiRong,
+    zuoZheDaiHao: hang.daoHao,
+    zuoZheJingJie: "仙网修士",
+    faTieShiJian: geShiShiJian(hang.chuangJianShiJian),
+    dianZanShu: hang.dianZanShu,
+    pingLunShu: hang.huiFuShu,
+    shiFouQingBao: false,
+  };
 }
 
 // ========== 帖子卡片 ==========
@@ -253,7 +297,7 @@ function FaTieTanChuang({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onPublish: (tieZi: LunDaoTieZi) => void;
+  onPublish: (tieZi: LunDaoTieZi) => Promise<void>;
 }) {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chengHu = getChengHu(xiuShi.zhuanShu);
@@ -274,7 +318,7 @@ function FaTieTanChuang({
     setCuoWu(null);
   };
 
-  const tiJiao = () => {
+  const tiJiao = async () => {
     if (!biaoTi.trim() || !neiRong.trim()) {
       setCuoWu("标题与正文不得为空。");
       return;
@@ -299,7 +343,7 @@ function FaTieTanChuang({
       shiFouQingBao,
       qingBaoKeXinDu: shiFouQingBao ? qingBaoKeXinDu : undefined,
     };
-    onPublish(tieZi);
+    await onPublish(tieZi);
     chongZhi();
     onClose();
   };
@@ -486,13 +530,35 @@ export default function LunDaoPage() {
   const [guanJianCi, setGuanJianCi] = useState("");
   const [jiaoJie, setJiaoJie] = useState("");
   const [ziJianTieZi, setZiJianTieZi] = useState<LunDaoTieZi[]>([]);
+  const [fuWuQiTieZi, setFuWuQiTieZi] = useState<LunDaoTieZi[] | null>(null);
   const [selectedTieZi, setSelectedTieZi] = useState<LunDaoTieZi | null>(null);
   const [showFaTie, setShowFaTie] = useState(false);
 
-  // 合并数据：自发帖在前
+  // 拉取服务端帖文；503（NO_DB）或网络异常时保持 null，回落到本地列表
+  const laQuTieZi = useCallback(async () => {
+    try {
+      const xiangYing = await fetch("/api/lun-dao", { cache: "no-store" });
+      if (xiangYing.status === 503 || !xiangYing.ok) return;
+      const shuJu = await xiangYing.json();
+      if (Array.isArray(shuJu)) {
+        setFuWuQiTieZi((shuJu as FuWuQiTieHang[]).map(yingSheTieZi));
+      }
+    } catch {
+      // 仙网不通：静默回落本地列表
+    }
+  }, []);
+
+  useEffect(() => {
+    void laQuTieZi();
+  }, [laQuTieZi]);
+
+  // 合并数据：服务端可用时以服务端为准并保留本地待同步帖，否则本地自发帖在前
   const quanBuTieZi = useMemo(
-    () => [...ziJianTieZi, ...lunDaoTieZiList],
-    [ziJianTieZi],
+    () =>
+      fuWuQiTieZi
+        ? [...ziJianTieZi, ...fuWuQiTieZi]
+        : [...ziJianTieZi, ...lunDaoTieZiList],
+    [fuWuQiTieZi, ziJianTieZi],
   );
 
   // 论坛搜索 + 板块筛选（搜索时跨板块检索）
@@ -525,9 +591,27 @@ export default function LunDaoPage() {
     setTimeout(() => setJiaoJie(ci), 300);
   };
 
-  const faBuTieZi = (tieZi: LunDaoTieZi) => {
+  const faBuTieZi = async (tieZi: LunDaoTieZi) => {
+    // 先本地可见，保证弱网/无库时交互不中断
     setZiJianTieZi((prev) => [tieZi, ...prev]);
     setActiveBanKuai(tieZi.banKuai);
+    try {
+      const xiangYing = await fetch("/api/lun-dao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          biaoTi: tieZi.biaoTi,
+          neiRong: tieZi.neiRong,
+          fenQu: tieZi.banKuai,
+        }),
+      });
+      if (!xiangYing.ok) return; // 503/401 等：保留本地帖
+      await laQuTieZi();
+      // 服务端列表已含此帖，移除本地副本避免重复
+      setZiJianTieZi((prev) => prev.filter((t) => t.id !== tieZi.id));
+    } catch {
+      // 网络异常：保留本地帖
+    }
   };
 
   return (

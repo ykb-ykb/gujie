@@ -606,3 +606,54 @@ model XianGuChiYou {
   @@index([daoHao])
   @@map("xian_gu_chi_you")
 }
+
+// ============================================================
+// 28. LunDaoTie（论道帖）
+// 仙网论道帖文；fenQu 为板块名（论道台/悬赏榜/情报阁/万宝楼/杂谈茶馆）
+// ============================================================
+model LunDaoTie {
+  id               String    @id @default(cuid())
+  daoHao           String    // 发帖人道号
+  biaoTi           String    // 标题
+  neiRong          String    @db.Text // 正文
+  fenQu            String    @default("杂谈") // 所属板块
+  dianZanShu       Int       @default(0) // 点赞数
+  huiFuShu         Int       @default(0) // 回复数
+  chuangJianShiJian DateTime @default(now()) // 发帖时间
+  zuiHouHuiFuShiJian DateTime? // 最后回复时间
+
+  @@index([fenQu, chuangJianShiJian])
+  @@index([daoHao])
+  @@map("lun_dao_tie")
+}
+
+// ============================================================
+// 29. LunDaoHuiFu（帖子回复）
+// ============================================================
+model LunDaoHuiFu {
+  id               String   @id @default(cuid())
+  tieId            String   // 所属帖子ID
+  daoHao           String   // 回复人道号
+  neiRong          String   @db.Text // 回复内容
+  chuangJianShiJian DateTime @default(now()) // 回复时间
+
+  @@index([tieId, chuangJianShiJian])
+  @@map("lun_dao_hui_fu")
+}
+
+// ============================================================
+// 30. ChuanXunXiaoXi（私信）
+// faSongZhe/jieShouZhe 均为道号；yiDu 仅收件人可置位
+// ============================================================
+model ChuanXunXiaoXi {
+  id               String   @id @default(cuid())
+  faSongZhe        String   // 发件人道号
+  jieShouZhe       String   // 收件人道号
+  neiRong          String   @db.Text // 传讯内容
+  yiDu             Boolean  @default(false) // 是否已读
+  chuangJianShiJian DateTime @default(now()) // 发送时间
+
+  @@index([jieShouZhe, chuangJianShiJian])
+  @@index([faSongZhe])
+  @@map("chuan_xun_xiao_xi")
+}
