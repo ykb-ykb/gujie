@@ -42,6 +42,7 @@ import {
 import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { readCurrentDaoHao, updateXiuShiData, updateGongXunData } from "@/lib/userStorage";
 import { jiSuanShiJieJieSuan } from "@/lib/shiJieShiJian";
+import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
 function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
@@ -187,6 +188,12 @@ interface XiuShiState {
    * @returns 本次扣掉的年数（0 表示未满一年）
    */
   jieSuanShiJieNian: () => number;
+
+  // ===== 真元 / 仙元 =====
+  /** 消耗真元（蛊斗催蛊等），真元不足返回 false 且不扣 */
+  xiaoHaoZhenYuan: (shuLiang: number) => boolean;
+  /** 恢复真元（不超过当前境界上限） */
+  huiFuZhenYuan: (shuLiang: number) => void;
 
   // ===== 道主 =====
   /** 作为道主的流派 */
@@ -648,6 +655,37 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       };
     });
     return kouNian;
+  },
+
+  // ===== 真元 / 仙元 =====
+  xiaoHaoZhenYuan: (shuLiang) => {
+    const { xiuShi } = get();
+    const haoFei = Number.isFinite(shuLiang) ? Math.trunc(shuLiang) : 0;
+    if (haoFei <= 0) return false;
+    const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+    const dongQian = getNengLiangYuLiang(xiuShi);
+    if (dongQian < haoFei) return false;
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        zhenYuanYuLiang: Math.min(shangXian, dongQian - haoFei),
+      },
+    }));
+    return true;
+  },
+
+  huiFuZhenYuan: (shuLiang) => {
+    const { xiuShi } = get();
+    const huiFu = Number.isFinite(shuLiang) ? Math.trunc(shuLiang) : 0;
+    if (huiFu <= 0) return;
+    const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+    const dongQian = getNengLiangYuLiang(xiuShi);
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        zhenYuanYuLiang: Math.min(shangXian, dongQian + huiFu),
+      },
+    }));
   },
 
   // ===== 道主 =====

@@ -1,4 +1,4 @@
-# 蛊界
+# 蛊界online
 
 基于《蛊真人》世界观的全栈移动端 Web 应用 — Next.js 16 + React 19 + TypeScript + Tailwind CSS v4
 
@@ -364,4 +364,4 @@ npm run build
 
 ---
 
-*蛊界 · 基于《蛊真人》世界观构建*
+*蛊界online · 基于《蛊真人》世界观构建*

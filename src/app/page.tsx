@@ -11,7 +11,7 @@ import { useAuthStore } from "@/store/authStore";
 
 /**
  * 仙网接入页（登录页）
- * 蛊界 - 修士身份认证入口
+ * 蛊界online - 修士身份认证入口
  */
 
 export default function LoginPage() {
@@ -274,7 +274,7 @@ export default function LoginPage() {
             transition={{ duration: 0.4, delay: 0.2 }}
             className="title-serif text-3xl md:text-4xl text-[var(--xian-gold)] mb-2 text-center tracking-widest"
           >
-            蛊界
+            蛊界online
           </motion.h1>
 
           {/* ===== 副标题 ===== */}
@@ -284,7 +284,7 @@ export default function LoginPage() {
             transition={{ duration: 0.4, delay: 0.3 }}
             className="font-mono text-xs text-[var(--xian-primary)] mb-10 tracking-[0.3em] opacity-80"
           >
-            GU JIE PROTOCOL
+            GU JIE ONLINE
           </motion.p>
 
           {/* ===== 登录表单 ===== */}

@@ -266,6 +266,15 @@ function RuKouKaPian() {
 
   const entries = [
     {
+      key: "gu-dou",
+      title: "蛊斗",
+      desc: `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下`,
+      icon: "⚔",
+      path: "/gu-dou",
+      color: "var(--xian-danger)",
+      delay: 0.25,
+    },
+    {
       key: "xian-zhi",
       title: "我的仙职",
       desc: zaiBanShuLiang > 0 ? `${zaiBanShuLiang} 道敕令在办` : "当前无在办敕令",

@@ -1,0 +1,154 @@
+import { guChongList, shaZhaoList } from "@/data/mock";
+import type { GuChong } from "@/types";
+import {
+  GU_DOU_LEI_XING_XI_SHU,
+  LIU_PAI_YA_ZHI,
+  type CuiGuJieGuo,
+  type GuDouDiShou,
+  type GuDouZhanBao,
+  type ShaZhaoJieGuo,
+} from "@/types/guDou";
+
+/**
+ * 蛊斗引擎（纯函数）
+ *
+ * 不碰 React、不碰 store，只做数值结算，方便单测与调参。
+ * 所有「爽点」都在这三条公式里：
+ *   催蛊 —— 转数越高越痛，但真元吃紧
+ *   杀招 —— 集齐蛊才开火，成功一次顶三回合，失败直接反噬
+ *   压制 —— 流派克制 ×1.25，逼玩家去读对方的流派
+ */
+
+/** 玩家基础气血：凡境按转数放大 */
+export function jiSuanWanJiaXueLiang(zhuanShu: number): number {
+  return 80 + Math.max(1, zhuanShu) * 40;
+}
+
+/** 催蛊伤害与消耗 */
+export function jiSuanCuiGu(
+  gu: GuChong,
+  zhenYuan: number,
+  duiShou: GuDouDiShou,
+  daoHenJiaCheng = 0
+): CuiGuJieGuo {
+  const haoFei = gu.zhuanShu * 2;
+  if (zhenYuan < haoFei) {
+    return {
+      shangHai: 0,
+      haoFei: 0,
+      keYong: false,
+      wenAn: `真元不足，催不动${gu.mingCheng}。`,
+      yuanYin: "ZhenYuanBuZu",
+    };
+  }
+
+  const leiXingXiShu = GU_DOU_LEI_XING_XI_SHU[gu.leiXing] ?? 1;
+  const yaZhi = (LIU_PAI_YA_ZHI[gu.liuPai] ?? []).includes(duiShou.liuPai) ? 1.25 : 1;
+  const jiChu = gu.zhuanShu * 6 + 8;
+  const yuanShiShangHai = jiChu * leiXingXiShu * yaZhi * (1 + daoHenJiaCheng);
+  const shangHai = Math.max(1, Math.round(yuanShiShangHai - duiShou.fangYu));
+
+  const yaZhiTiShi = yaZhi > 1 ? "，正中其流派破绽" : "";
+  return {
+    shangHai,
+    haoFei,
+    keYong: true,
+    wenAn: `催动${gu.mingCheng}，${gu.leiXing}之力贯出${yaZhiTiShi}。`,
+  };
+}
+
+/** 结杀招结算：需要空窍里有全部所需蛊 */
+export function jiSuanShaZhao(
+  shaZhaoId: string,
+  kongQiaoGuIds: string[],
+  zhenYuan: number,
+  ziZhiXiShu = 0
+): ShaZhaoJieGuo {
+  const shaZhao = shaZhaoList.find((s) => s.id === shaZhaoId);
+  if (!shaZhao) {
+    return { chengGong: false, shangHai: 0, haoFei: 0, fanShi: 0, wenAn: "无此杀招。" };
+  }
+
+  const suoXuMing = shaZhao.suoXuGuChong ?? [];
+  const que = suoXuMing.filter((ming) => {
+    const gu = guChongList.find((g) => g.mingCheng === ming);
+    return gu ? !kongQiaoGuIds.includes(gu.id) : true;
+  });
+  if (que.length > 0) {
+    return {
+      chengGong: false,
+      shangHai: 0,
+      haoFei: 0,
+      fanShi: 0,
+      wenAn: `杀招未成：空窍中缺 ${que.join("、")}。`,
+    };
+  }
+
+  const haoFei = suoXuMing.length * 3;
+  if (zhenYuan < haoFei) {
+    return {
+      chengGong: false,
+      shangHai: 0,
+      haoFei: 0,
+      fanShi: 0,
+      wenAn: `真元不足，撑不起「${shaZhao.mingCheng}」（需 ${haoFei}）。`,
+    };
+  }
+
+  // 成功率：核心杀招稳一些，十成功力之外留一点失手余地
+  const chengGongLv = Math.min(0.95, 0.6 + ziZhiXiShu);
+  const chengGong = Math.random() < chengGongLv;
+
+  const zongZhuanShu = suoXuMing.reduce((he, ming) => {
+    const gu = guChongList.find((g) => g.mingCheng === ming);
+    return he + (gu?.zhuanShu ?? 1);
+  }, 0);
+
+  if (!chengGong) {
+    return {
+      chengGong: false,
+      shangHai: 0,
+      haoFei,
+      fanShi: Math.round(zongZhuanShu * 2.5),
+      wenAn: `杀招「${shaZhao.mingCheng}」崩了！蛊力反噬本体。`,
+    };
+  }
+
+  return {
+    chengGong: true,
+    shangHai: Math.round(zongZhuanShu * 12),
+    haoFei,
+    fanShi: 0,
+    wenAn: `杀招「${shaZhao.mingCheng}」应势而成！`,
+  };
+}
+
+/** 调息回真元 */
+export function jiSuanTiaoXi(zhenYuan: number, shangXian: number): number {
+  return Math.min(shangXian, zhenYuan + Math.max(3, Math.ceil(shangXian * 0.25)));
+}
+
+/** 遁走成功率：资质越高越容易跑掉，转数差越大越难 */
+export function jiSuanDunZou(ziZhiXiShu: number, duiShouZhuanShu: number): number {
+  return Math.max(0.15, Math.min(0.8, 0.45 + ziZhiXiShu - duiShouZhuanShu * 0.05));
+}
+
+/** 敌人一次出手的伤害 */
+export function jiSuanDiRenShangHai(
+  duiShou: GuDouDiShou,
+  fangYuZhuangTai: boolean
+): { shangHai: number; baoJi: boolean } {
+  const jiChu = duiShou.gongJi * (0.85 + Math.random() * 0.3);
+  const jianShang = fangYuZhuangTai ? jiChu * 0.45 : 0;
+  const baoJi = Math.random() < 0.15;
+  const zuiZhong = Math.max(1, Math.round(jiChu - jianShang) * (baoJi ? 1.6 : 1));
+  return { shangHai: zuiZhong, baoJi };
+}
+
+/** 追加一条战报 */
+export function tianJiaZhanBao(
+  zhanBao: GuDouZhanBao[],
+  tiao: Omit<GuDouZhanBao, "huiHe"> & { huiHe: number }
+): GuDouZhanBao[] {
+  return [tiao, ...zhanBao].slice(0, 40);
+}

@@ -8,7 +8,7 @@ import DengLuShouWei from "@/components/DengLuShouWei";
 import CunDangTongBu from "@/components/CunDangTongBu";
 
 export const metadata: Metadata = {
-  title: "蛊界 | GU PROTOCOL",
+  title: "蛊界online | GU PROTOCOL",
   description: "基于《蛊真人》世界观构筑的蛊修世界",
 };
 
