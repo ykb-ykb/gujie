@@ -13,6 +13,7 @@ import {
   DEFAULT_REGION,
   type QuYuZhuTiPeiZhi,
 } from "@/constants/regionTheme";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
 
 /**
  * 区域主题上下文（色彩作用域隔离补充·区域强调色层）
@@ -63,6 +64,15 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     root.style.setProperty("--theme-primary", theme.primaryColor);
     root.style.setProperty("--theme-secondary", theme.secondaryColor);
     root.style.setProperty("--theme-bg", theme.backgroundColor);
+    // 亮色五域：区域主色联动全局强调色，出生地一经确定，仙网处处见其色
+    if (!theme.isDark) {
+      root.style.setProperty("--xian-primary", theme.primaryColor);
+      root.style.setProperty("--xian-gold", theme.primaryColor);
+    } else {
+      // 深色区域交回 globals.css 的深色色板，避免深底深字
+      root.style.removeProperty("--xian-primary");
+      root.style.removeProperty("--xian-gold");
+    }
   }, []);
 
   /** 根据区域名切换主题 */
@@ -85,13 +95,16 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     [applyCssVariables],
   );
 
-  // 初始化：从 localStorage 读取主题
+  // 初始化：优先从 localStorage 读取区域，其次取存档出生地
   useEffect(() => {
     let savedRegion = DEFAULT_REGION;
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         savedRegion = stored;
+      } else {
+        const cunDangQuYu = useXiuShiStore.getState().chuShengQuYu;
+        if (cunDangQuYu) savedRegion = cunDangQuYu;
       }
     } catch (e) {
       // localStorage 不可用时使用默认值

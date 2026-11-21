@@ -619,6 +619,7 @@ model LunDaoTie {
   fenQu            String    @default("杂谈") // 所属板块
   dianZanShu       Int       @default(0) // 点赞数
   huiFuShu         Int       @default(0) // 回复数
+  daShangZongE     Int       @default(0) // 累计打赏元石
   chuangJianShiJian DateTime @default(now()) // 发帖时间
   zuiHouHuiFuShiJian DateTime? // 最后回复时间
 
@@ -656,4 +657,20 @@ model ChuanXunXiaoXi {
   @@index([jieShouZhe, chuangJianShiJian])
   @@index([faSongZhe])
   @@map("chuan_xun_xiao_xi")
+}
+
+// ============================================================
+// 31. LunDaoDaShang（论道打赏流水）
+// 元石结算在客户端存档完成，此处只记账留存
+// ============================================================
+model LunDaoDaShang {
+  id               String   @id @default(cuid())
+  tieId            String   // 被打赏帖子ID
+  daoHao           String   // 赏赐人道号
+  jinE             Int      // 赏赐元石数
+  chuangJianShiJian DateTime @default(now()) // 打赏时间
+
+  @@index([tieId, chuangJianShiJian])
+  @@index([daoHao])
+  @@map("lun_dao_da_shang")
 }

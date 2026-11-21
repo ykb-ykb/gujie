@@ -10,6 +10,7 @@ import { chuShengQuYuList } from "@/data/mock";
 import type { ChuShengQuYu } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { useAuthStore } from "@/store/authStore";
+import { useTheme } from "@/context/ThemeContext";
 import { ZiZhiDengJi } from "@/types/guXiu";
 import {
   SHI_JUE_TI_LIU_PAI_MAP,
@@ -245,6 +246,7 @@ function suiJiShengChengZiZhi(): {
 
 export default function ChuShengDianPage() {
   const router = useRouter();
+  const { setThemeByRegion } = useTheme();
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const setChuShengQuYu = useXiuShiStore((s) => s.setChuShengQuYu);
@@ -309,6 +311,8 @@ export default function ChuShengDianPage() {
     setShowQueRenTanChuang(false);
     // 保存出生地
     setChuShengQuYu(dangQianQuYu.mingCheng);
+    // 出生地一经确定，全站主题色随其地域联动
+    setThemeByRegion(dangQianQuYu.mingCheng);
     // 进入开窍阶段：大典自第一步起
     setYiShiBu(0);
     setJieDuan("kaiQiao");

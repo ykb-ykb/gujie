@@ -8,6 +8,7 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import TianYiGongGaoBanner from "@/components/TianYiGongGaoBanner";
 import QuYuZhuTiGuanLi from "@/components/QuYuZhuTiGuanLi";
+import QuYuBeiJing from "@/components/QuYuBeiJing";
 import QuanJuSouSuo from "@/components/QuanJuSouSuo";
 import { useXiuShiStore, getXianYuanDengJi, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
 import { getChengHu } from "@/constants/chengHu";
@@ -301,6 +302,15 @@ function RuKouKaPian() {
       color: "#A855F7",
       delay: 0.5,
     },
+    {
+      key: "sheng-lian",
+      title: "升炼台",
+      desc: "以同名蛊为材，升炼高一转",
+      icon: "◉",
+      path: "/sheng-lian",
+      color: "#E07A5F",
+      delay: 0.55,
+    },
   ];
 
   return (
@@ -563,7 +573,10 @@ export default function ShenShiZhongShuPage() {
   const quYuZhuTi = jieXiQuYuZhuTi(xiuShi.dangQianWeiZhi);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
+    <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20 relative overflow-hidden">
+      {/* 地域底纹：南疆绿意 / 西漠黄沙 / 东海潮光 / 北原苍草 / 中洲青石 */}
+      <QuYuBeiJing mingCheng={quYuZhuTi.mingCheng} />
+
       {/* 区域主题绑定：深色区域强制覆盖，离开自动恢复用户偏好 */}
       <QuYuZhuTiGuanLi key={quYuZhuTi.mingCheng} quYuMing={quYuZhuTi.mingCheng} />
 

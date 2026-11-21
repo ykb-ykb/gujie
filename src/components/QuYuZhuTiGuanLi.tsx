@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useThemeStore } from "@/store/themeStore";
+import { useTheme } from "@/context/ThemeContext";
 import { getQuYuZhuTi, SHEN_SE_QU_YU_TI_SHI } from "@/constants/regionTheme";
 import type { RegionPalette } from "@/store/themeStore";
 
@@ -21,12 +22,16 @@ import type { RegionPalette } from "@/store/themeStore";
 export default function QuYuZhuTiGuanLi({ quYuMing }: { quYuMing: string }) {
   const setRegionOverride = useThemeStore((s) => s.setRegionOverride);
   const clearRegionOverride = useThemeStore((s) => s.clearRegionOverride);
+  const { setThemeByRegion } = useTheme();
   const peiZhi = getQuYuZhuTi(quYuMing);
   const [tishiOpen, setTishiOpen] = useState(peiZhi.isDark);
 
   useEffect(() => {
     const variant: RegionPalette =
       peiZhi.seXi === "SOUL" || peiZhi.seXi === "VOID" ? peiZhi.seXi : null;
+
+    // 所处地域决定强调色：五域各有其色，秘境自有其调
+    setThemeByRegion(quYuMing);
 
     if (peiZhi.isDark) {
       setRegionOverride(true, variant);
@@ -41,7 +46,7 @@ export default function QuYuZhuTiGuanLi({ quYuMing }: { quYuMing: string }) {
     return () => {
       clearRegionOverride();
     };
-  }, [quYuMing, peiZhi.isDark, peiZhi.seXi, setRegionOverride, clearRegionOverride]);
+  }, [quYuMing, peiZhi.isDark, peiZhi.seXi, setRegionOverride, clearRegionOverride, setThemeByRegion]);
 
   if (!tishiOpen) return null;
 
