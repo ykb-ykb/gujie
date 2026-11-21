@@ -84,7 +84,7 @@ export async function jieSuanDanGePaiPin(
     const cunDang = hang.cun_dang as Record<string, unknown>;
     const beiBao = Array.isArray(cunDang.beiBao) ? (cunDang.beiBao as object[]) : [];
     beiBao.push({
-      id: `bh-${shangPinId}`,
+      id: shangPinId,
       name: paiPin.mingCheng,
       type: zuiGao.huoBiLeiXing === "仙元石" ? "仙材" : "凡材",
       rank: zuiGao.huoBiLeiXing === "仙元石" ? 6 : 1,
