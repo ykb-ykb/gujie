@@ -121,3 +121,60 @@ pm2 restart gu-jie
 - Next.js 常驻 ~250MB + PostgreSQL ~350MB，内存余量充足，无需调参
 - 3Mbps 带宽瓶颈在静态资源首屏；构建已做代码分割与骨架屏，首载约 1-2s
 - 如后续加压力：`pm2 start npm --name gu-jie -- -i 2` 起 2 实例（cluster 模式，4核可承受）
+
+---
+
+## 十、本次实际部署记录（2026-11-21 · 124.220.68.222）
+
+线上实况与本手册前文的差异，后续维护以本节为准。
+
+| 项目 | 实际值 |
+| --- | --- |
+| 系统 | Ubuntu 24.04.4 LTS，4核 / 3.7GB / 40G（已加 2G swap 防构建 OOM） |
+| Node | v22.23.3（镜像自带，满足 Next 16 要求） |
+| PostgreSQL | 16.15，库 `gujie`，用户 `gujie_user`，仅监听 127.0.0.1 |
+| 代码目录 | `/opt/gujie`（注意：不是 `/opt/gu-jie`） |
+| 进程名 | `pm2` 中为 `gujie` |
+| 反代 | 镜像预装 **Caddy** 占用 80 端口，已改用 Caddy 而非 nginx |
+| 环境变量 | `/opt/gujie/.env`（权限 600，含随机 SESSION_SECRET） |
+| 开机自启 | `pm2-ubuntu.service` 已 enabled；PM2 在运行时手动 start 会报 protocol 失败属正常，重启后自动恢复 |
+
+### Caddyfile（/etc/caddy/Caddyfile）
+
+```caddy
+:80 {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+```
+
+原始配置已备份为 `/etc/caddy/Caddyfile.bak.*`。改完执行 `sudo systemctl reload caddy`。
+
+### 后续更新命令（当前线上）
+
+```bash
+cd /opt/gujie
+git fetch origin && git reset --hard origin/main
+npm ci --no-audit --no-fund
+npx prisma migrate deploy
+npm run build
+pm2 restart gujie --update-env
+```
+
+### 数据库连接串存放位置
+
+`/home/ubuntu/.gujie-db-url`（权限 600），冒烟测试可直接：
+
+```bash
+psql "$(cat /home/ubuntu/.gujie-db-url)" -c '\dt'
+```
+
+### 排障备忘
+
+- `P2022 ColumnNotFound`：schema 有新字段但迁移里漏了列。用
+  `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`
+  生成漂移 SQL，补一个迁移再 `migrate deploy`。
+- 时间相关测试：`jieShuShiJian` 是 `timestamp(3)` 无时区，Prisma 按 UTC 写入。
+  手工改过期时间必须写 `(now() AT TIME ZONE 'UTC')`，否则会差 8 小时。
