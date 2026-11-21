@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
@@ -18,10 +18,14 @@ export default function QianDaoPage() {
   const qianDao = useXiuShiStore((s) => s.qianDao);
   const [tiShi, setTiShi] = useState("");
   const [chengGong, setChengGong] = useState(false);
+  // 本地日期在客户端挂载后取值，避免预渲染时固化（Next.js Cache Components）
+  const [jinRi, setJinRi] = useState("");
+  useEffect(() => {
+    setJinRi(geShiRiQi(new Date()));
+  }, []);
 
-  const jinRi = geShiRiQi(new Date());
   const ji = xiuShi.qianDao;
-  const yiQian = ji?.zuiHouRiQi === jinRi;
+  const yiQian = jinRi !== "" && ji?.zuiHouRiQi === jinRi;
   const lianXu = ji?.lianXuTianShu ?? 0;
   const zongTian = ji?.zongTianShu ?? 0;
   const shiXianJie = xiuShi.zhuanShu >= 6;

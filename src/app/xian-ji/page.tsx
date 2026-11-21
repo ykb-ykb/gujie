@@ -868,11 +868,16 @@ function GuChongGaiLan() {
   const guChongShuLiang = xiuShi.kongQiaoFanGu.length;
   const xianGuShuLiang = xiuShi.xianQiaoXianGu.length;
 
-  // 签到状态
+  // 签到状态（日期在客户端挂载后取值，避免预渲染时固化）
   const qianDaoJi = xiuShi.qianDao;
-  const jinRi = new Date();
-  const jinRiZiFu = `${jinRi.getFullYear()}-${String(jinRi.getMonth() + 1).padStart(2, "0")}-${String(jinRi.getDate()).padStart(2, "0")}`;
-  const jinRiYiQian = qianDaoJi?.zuiHouRiQi === jinRiZiFu;
+  const [jinRiZiFu, setJinRiZiFu] = useState("");
+  useEffect(() => {
+    const d = new Date();
+    setJinRiZiFu(
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+    );
+  }, []);
+  const jinRiYiQian = jinRiZiFu !== "" && qianDaoJi?.zuiHouRiQi === jinRiZiFu;
   const lianXuTianShu = qianDaoJi?.lianXuTianShu ?? 0;
 
   return (
