@@ -8,6 +8,7 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
 import { guChongList, liuPaiList } from "@/data/mock";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
 import type { GuChong } from "@/types";
 import { GuChongLeiXing } from "@/types";
 
@@ -57,7 +58,15 @@ function zhuanShuToChinese(zhuanShu: number): string {
 }
 
 // ========== 蛊虫卡片组件 ==========
-function GuChongCard({ guChong, index }: { guChong: GuChong; index: number }) {
+function GuChongCard({
+  guChong,
+  index,
+  yiYongYou,
+}: {
+  guChong: GuChong;
+  index: number;
+  yiYongYou: boolean;
+}) {
   const router = useRouter();
   const isXianGu = guChong.shiXianGu;
   const isJiuZhuanPlus = guChong.zhuanShu >= 9 && isXianGu;
@@ -95,7 +104,7 @@ function GuChongCard({ guChong, index }: { guChong: GuChong; index: number }) {
           </div>
         )}
 
-        {/* 顶部：转数标识 */}
+        {/* 顶部：转数标识 + 持有状态 */}
         <div className="flex items-start justify-between mb-4">
           <div
             className="px-2 py-0.5 border font-mono text-[10px] tracking-wider"
@@ -108,6 +117,24 @@ function GuChongCard({ guChong, index }: { guChong: GuChong; index: number }) {
             {zhuanShuToChinese(guChong.zhuanShu)}转
             {isXianGu && <span className="ml-0.5">·仙</span>}
           </div>
+          <span
+            className="px-1.5 py-0.5 border font-mono text-[9px] tracking-wider flex-shrink-0"
+            style={
+              yiYongYou
+                ? {
+                    color: "var(--xian-primary)",
+                    borderColor: "var(--xian-primary)",
+                    backgroundColor: "rgba(0, 255, 136, 0.08)",
+                  }
+                : {
+                    color: "var(--xian-muted)",
+                    borderColor: "var(--xian-line)",
+                    backgroundColor: "transparent",
+                  }
+            }
+          >
+            {yiYongYou ? "已拥有" : "未拥有"}
+          </span>
         </div>
 
         {/* 中间：蛊虫名称 */}
@@ -148,6 +175,8 @@ function ShaiXuanLan({
   setZhuanShu,
   leiXing,
   setLeiXing,
+  chiYou,
+  setChiYou,
   liuPai,
   setLiuPai,
   onReset,
@@ -158,6 +187,8 @@ function ShaiXuanLan({
   setZhuanShu: (v: string) => void;
   leiXing: string;
   setLeiXing: (v: string) => void;
+  chiYou: string;
+  setChiYou: (v: string) => void;
   liuPai: string;
   setLiuPai: (v: string) => void;
   onReset: () => void;
@@ -234,6 +265,38 @@ function ShaiXuanLan({
                     ? isXian
                       ? "rgba(197, 160, 89, 0.1)"
                       : "rgba(197, 160, 89, 0.08)"
+                    : "transparent",
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 持有状态筛选 */}
+      <div>
+        <h4 className="font-mono text-xs text-[var(--xian-primary)] mb-2 tracking-wider">
+          ◇ 持 有
+        </h4>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { key: "all", label: "全部" },
+            { key: "you", label: "已拥有" },
+            { key: "wu", label: "未拥有" },
+          ].map((opt) => {
+            const active = chiYou === opt.key;
+            return (
+              <button
+                key={opt.key}
+                onClick={() => setChiYou(opt.key)}
+                className="py-1.5 px-2 font-mono text-[11px] tracking-wider border transition-all duration-200"
+                style={{
+                  borderColor: active ? "var(--xian-primary)" : "var(--xian-line)",
+                  color: active ? "var(--xian-primary)" : "var(--xian-muted)",
+                  backgroundColor: active
+                    ? "rgba(197, 160, 89, 0.08)"
                     : "transparent",
                 }}
               >
@@ -360,8 +423,20 @@ export default function WanGuTuLuPage() {
   const [zhuanShu, setZhuanShu] = useState<string>("all");
   const [leiXing, setLeiXing] = useState<string>("all");
   const [liuPai, setLiuPai] = useState<string>("all");
+  const [chiYou, setChiYou] = useState<string>("all");
   const [filterOpen, setFilterOpen] = useState<boolean>(false);
   const [souSuoCi, setSouSuoCi] = useState("");
+
+  // 空窍凡蛊 + 仙窍仙蛊即玩家持有的全部蛊虫
+  const kongQiaoFanGu = useXiuShiStore((s) => s.xiuShi.kongQiaoFanGu);
+  const xianQiaoXianGu = useXiuShiStore((s) => s.xiuShi.xianQiaoXianGu);
+  const chiYouGuIds = useMemo(
+    () =>
+      new Set(
+        [...kongQiaoFanGu, ...xianQiaoXianGu].map((gu) => gu.guChongId)
+      ),
+    [kongQiaoFanGu, xianQiaoXianGu]
+  );
 
   // 筛选逻辑
   const filteredList = useMemo(() => {
@@ -378,6 +453,9 @@ export default function WanGuTuLuPage() {
         const guLiuPaiList = gu.liuPai.split("、");
         if (!guLiuPaiList.includes(liuPai)) return false;
       }
+      // 持有状态筛选
+      if (chiYou === "you" && !chiYouGuIds.has(gu.id)) return false;
+      if (chiYou === "wu" && chiYouGuIds.has(gu.id)) return false;
       // 搜索：蛊虫名称、转数、流派、类型（第五十七章）
       if (ci) {
         const leiXingWen = gu.shiXianGu ? "仙蛊" : "凡蛊";
@@ -392,18 +470,20 @@ export default function WanGuTuLuPage() {
       }
       return true;
     });
-  }, [zhuanShu, leiXing, liuPai, souSuoCi]);
+  }, [zhuanShu, leiXing, liuPai, souSuoCi, chiYou, chiYouGuIds]);
 
   // 重置筛选
   const handleReset = () => {
     setZhuanShu("all");
     setLeiXing("all");
     setLiuPai("all");
+    setChiYou("all");
   };
 
   // 统计仙蛊和凡蛊数量
   const xianGuCount = filteredList.filter((g) => g.shiXianGu).length;
   const fanGuCount = filteredList.length - xianGuCount;
+  const yiYongYouCount = filteredList.filter((g) => chiYouGuIds.has(g.id)).length;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
@@ -436,6 +516,8 @@ export default function WanGuTuLuPage() {
             setZhuanShu={setZhuanShu}
             leiXing={leiXing}
             setLeiXing={setLeiXing}
+            chiYou={chiYou}
+            setChiYou={setChiYou}
             liuPai={liuPai}
             setLiuPai={setLiuPai}
             onReset={handleReset}
@@ -481,6 +563,7 @@ export default function WanGuTuLuPage() {
 
               <span className="font-mono text-[11px] text-[var(--xian-muted)]">
                 共 <span className="text-[var(--xian-primary)]">{filteredList.length}</span> 只
+                <span className="text-[var(--xian-muted)]/60"> · 已拥有 {yiYongYouCount}</span>
               </span>
             </motion.div>
 
@@ -496,7 +579,7 @@ export default function WanGuTuLuPage() {
                   共 <span className="text-[var(--xian-primary)]">{filteredList.length}</span> 只蛊虫
                 </span>
                 <span className="font-mono text-[10px] text-[var(--xian-muted)]/60">
-                  凡蛊 {fanGuCount} · 仙蛊 {xianGuCount}
+                  凡蛊 {fanGuCount} · 仙蛊 {xianGuCount} · 已拥有 {yiYongYouCount}
                 </span>
               </div>
               <span className="font-mono text-[10px] text-[var(--xian-muted)]/60">
@@ -512,6 +595,7 @@ export default function WanGuTuLuPage() {
                     key={guChong.id}
                     guChong={guChong}
                     index={index}
+                    yiYongYou={chiYouGuIds.has(guChong.id)}
                   />
                 ))}
               </div>

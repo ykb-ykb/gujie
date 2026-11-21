@@ -311,6 +311,15 @@ function RuKouKaPian() {
       color: "#E07A5F",
       delay: 0.55,
     },
+    {
+      key: "du-shi-fang",
+      title: "赌石坊",
+      desc: "青纹石十元石起切，石中或藏蛊",
+      icon: "◈",
+      path: "/du-shi-fang",
+      color: "#8D6E63",
+      delay: 0.6,
+    },
   ];
 
   return (

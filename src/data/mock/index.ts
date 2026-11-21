@@ -23,6 +23,8 @@ export {
 export { chiLingList } from "./tianDaoChiLingData";
 export { shangPinList, qiuGouList } from "./baoHuangTianData";
 export { shaZhaoList } from "./shaZhaoData";
+export { DU_SHI_SHI_LIAO, DU_SHI_CHANG_XU_ZHI } from "./duShiData";
+export type { DuShiJieGuo, DuShiShiLiao } from "./duShiData";
 export { xianGuWuList } from "./xianGuWuData";
 export { chuShengQuYuList } from "./chuShengQuYuData";
 export { tianDiMiJingList } from "./tianDiMiJingData";

@@ -8,6 +8,7 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import HeLianTree from "@/components/HeLianTree";
 import { guChongList } from "@/data/mock";
+import { quGuChongHuoQuTuJing, GU_HUO_QU_TUI_YAN_SHUO_MING } from "@/constants/guHuoQuTuJing";
 import type { GuChong } from "@/types";
 import { WEI_YANG_JING_GAO } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
@@ -34,6 +35,26 @@ export default function GuChongDetailClient({
   );
 
   const huoDeGuChong = useXiuShiStore((s) => s.huoDeGuChong);
+  const kongQiaoFanGu = useXiuShiStore((s) => s.xiuShi.kongQiaoFanGu);
+  const xianQiaoXianGu = useXiuShiStore((s) => s.xiuShi.xianQiaoXianGu);
+
+  // 持有状态：空窍凡蛊 / 仙窍仙蛊
+  const yiYongYou = useMemo(
+    () =>
+      Boolean(
+        guChong &&
+          [...kongQiaoFanGu, ...xianQiaoXianGu].some(
+            (gu) => gu.guChongId === guChong.id
+          )
+      ),
+    [guChong, kongQiaoFanGu, xianQiaoXianGu]
+  );
+
+  // 获取途径：原著向推演
+  const huoQuTuJing = useMemo(
+    () => (guChong ? quGuChongHuoQuTuJing(guChong) : []),
+    [guChong]
+  );
 
   // 仙蛊唯一 · 天机登记
   const [chiYouZhe, setChiYouZhe] = useState<string | null>(null);
@@ -223,6 +244,24 @@ export default function GuChongDetailClient({
               <span className="px-2 py-0.5 border border-[var(--xian-line)] font-mono text-[10px] tracking-wider text-[var(--xian-muted)]">
                 {guChong.leiXing}
               </span>
+              <span
+                className="px-2 py-0.5 border font-mono text-[10px] tracking-wider"
+                style={
+                  yiYongYou
+                    ? {
+                        borderColor: "var(--xian-primary)",
+                        color: "var(--xian-primary)",
+                        backgroundColor: "rgba(0, 255, 136, 0.08)",
+                      }
+                    : {
+                        borderColor: "var(--xian-line)",
+                        color: "var(--xian-muted)",
+                        backgroundColor: "transparent",
+                      }
+                }
+              >
+                {yiYongYou ? `已拥有 · ${isXianGu ? "仙窍" : "空窍"}` : "未拥有"}
+              </span>
             </div>
 
             {/* 食物 */}
@@ -259,6 +298,48 @@ export default function GuChongDetailClient({
           </GuCard>
         </motion.div>
 
+        {/* ========== 区块一·附二：获取途径 ========== */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.18 }}
+        >
+          <GuCard
+            variant={cardVariant as "default" | "gold" | "blood" | "green"}
+            className="p-4"
+          >
+            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[var(--xian-line)]/50">
+              <span className="text-base" style={{ color: primaryColor }}>
+                ◇
+              </span>
+              <h3
+                className="title-serif text-sm tracking-wider"
+                style={{ color: primaryColor }}
+              >
+                获取途径
+              </h3>
+            </div>
+            <ul className="space-y-2">
+              {huoQuTuJing.map((tuJing, index) => (
+                <li key={index} className="flex gap-2">
+                  <span
+                    className="font-mono text-[10px] flex-shrink-0 mt-0.5"
+                    style={{ color: primaryColor }}
+                  >
+                    ◆
+                  </span>
+                  <span className="font-mono text-[11px] leading-relaxed text-[var(--xian-primary)]/80">
+                    {tuJing}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 pt-2 border-t border-[var(--xian-line)]/50 font-mono text-[9px] text-[var(--xian-muted)]/60 leading-relaxed">
+              {GU_HUO_QU_TUI_YAN_SHUO_MING}
+            </p>
+          </GuCard>
+        </motion.div>
+
         {/* ========== 区块一·附：仙蛊唯一 · 天机登记 ========== */}
         {isXianGu && guChong.weiYiXing && (
           <motion.div
@@ -291,9 +372,11 @@ export default function GuChongDetailClient({
                     ? shiBenRen
                       ? "此仙蛊已为你所有。仙蛊唯一，天下不可有二。"
                       : `此仙蛊已为「${chiYouZhe}」所有，天下不可有二。`
-                    : "此仙蛊暂无主人。先到先得，认领之后，他人永不可再得。"}
+                    : yiYongYou
+                      ? "此仙蛊已在你的仙窍之中。仙蛊唯一，天下不可有二。"
+                      : "此仙蛊暂无主人。先到先得，认领之后，他人永不可再得。"}
               </p>
-              {tianJiZhuangTai === "keYong" && !chiYouZhe && (
+              {tianJiZhuangTai === "keYong" && !chiYouZhe && !yiYongYou && (
                 <button
                   onClick={renLingXianGu}
                   disabled={tiJiaoZhong}

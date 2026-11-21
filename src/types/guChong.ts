@@ -101,6 +101,8 @@ export interface GuChong {
   heLianLuXian: HeLianLuXian[];
   /** 炼蛊方法 */
   lianGuFangFa?: LianGuFangFa;
+  /** 获取途径（原著向；缺省时由生境与修行体系推演） */
+  huoQuTuJing?: string[];
   /** 持有历史（仅仙蛊） */
   chiYouLiShi?: ChiYouLiShi[];
 }
