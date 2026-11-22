@@ -20,6 +20,14 @@ export interface XianWangYongHu {
   xiuShiData: XiuShi;
   /** 天庭功勋（不在 xiuShi 里，需单独持久化） */
   gongXun?: { zhi: number; dengJi: string };
+  /** 上云幂等键（一次性生成后复用） */
+  qianYiId?: string;
+  /** 是否已自动上云 */
+  yiShangYun?: boolean;
+  /** 上云时间（ISO 字符串） */
+  shangYunShiJian?: string;
+  /** 上云时的云端存档版本号 */
+  yunDuanBanBen?: number;
 }
 
 const STORAGE_KEY = "xian-wang-yong-hu";
@@ -70,6 +78,26 @@ export function updateXiuShiData(daoHao: string, xiuShi: XiuShi): void {
   const idx = users.findIndex((u) => u.daoHao === daoHao);
   if (idx < 0) return;
   users[idx] = { ...users[idx], xiuShiData: xiuShi };
+  writeAllUsers(users);
+}
+
+/** 上云相关可选字段 */
+export type ShangYunZiDuan = Pick<
+  XianWangYongHu,
+  "qianYiId" | "yiShangYun" | "shangYunShiJian" | "yunDuanBanBen"
+>;
+
+/**
+ * 只更新指定道号记录的上云可选字段。
+ * 不改动 xiuShiData / miYaoHash / gongXun，也不删除记录；
+ * 用户不存在时静默返回。
+ */
+export function updateShangYunZiDuan(daoHao: string, ziDuan: ShangYunZiDuan): void {
+  if (!daoHao) return;
+  const users = readAllUsers();
+  const idx = users.findIndex((u) => u.daoHao === daoHao);
+  if (idx < 0) return;
+  users[idx] = { ...users[idx], ...ziDuan };
   writeAllUsers(users);
 }
 

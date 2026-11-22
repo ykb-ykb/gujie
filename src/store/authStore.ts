@@ -6,11 +6,10 @@ import type { XiuShi } from "@/types/xiuShi";
 import { useXiuShiStore } from "./useXiuShiStore";
 import {
   readAllUsers,
-  writeAllUsers,
   readCurrentDaoHao,
   writeCurrentDaoHao,
   updateXiuShiData,
-  type XianWangYongHu,
+  updateShangYunZiDuan,
 } from "@/lib/userStorage";
 import { guiFanHuaCunDang, tiQuGongXunZhi } from "@/lib/cunDang";
 
@@ -103,19 +102,26 @@ export interface AuthState {
 async function qingQiuJieKou(
   url: string,
   init?: RequestInit
-): Promise<{ keYong: boolean; jieGuo?: Record<string, unknown>; cuoWu?: string }> {
+): Promise<{
+  keYong: boolean;
+  jieGuo?: Record<string, unknown>;
+  cuoWu?: string;
+  daiMa?: string;
+  zhuangTai?: number;
+}> {
   try {
     const r = await fetch(url, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
     const shuJu = (await r.json().catch(() => ({}))) as Record<string, unknown>;
-    if (r.status === 503) return { keYong: false };
+    if (r.status === 503) return { keYong: false, zhuangTai: r.status };
     if (!r.ok) {
       const cuoWu = typeof shuJu.error === "string" ? shuJu.error : "仙网紊乱。";
-      return { keYong: true, cuoWu };
+      const daiMa = typeof shuJu.code === "string" ? shuJu.code : undefined;
+      return { keYong: true, cuoWu, daiMa, zhuangTai: r.status };
     }
-    return { keYong: true, jieGuo: shuJu };
+    return { keYong: true, jieGuo: shuJu, zhuangTai: r.status };
   } catch {
     return { keYong: false };
   }
@@ -157,56 +163,31 @@ export const useAuthStore = create<AuthState>()(
         }
         const ming = daoHao.trim();
 
-        // ---- 1. 先试服务端 ----
+        // ---- 注册只走云端，服务端不可用直接失败，绝不写本地 ----
         const fu = await qingQiuJieKou("/api/auth/register", {
           method: "POST",
           body: JSON.stringify({ daoHao: ming, miYao, cunDang: xiuShiData }),
         });
 
-        if (fu.keYong) {
-          if (fu.cuoWu) return { ok: false, msg: fu.cuoWu };
-          const jieGuo = fu.jieGuo ?? {};
-          set({
-            isLoggedIn: true,
-            currentDaoHao: ming,
-            moShi: "server",
-            huiFuZhuangTai: "yiJiuXu",
-            cunDangBanBen: Number(jieGuo.banBen) || 0,
-            shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
-            quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
-          });
-          writeCurrentDaoHao(ming);
-          useXiuShiStore.getState().setXiuShi(xiuShiData);
-          useXiuShiStore.getState().setGongXun(0);
-          return { ok: true, msg: "仙籍录入成功，已接入仙网" };
+        if (!fu.keYong) {
+          return { ok: false, msg: "天机未通，暂不能注册" };
         }
+        if (fu.cuoWu) return { ok: false, msg: fu.cuoWu };
 
-        // ---- 2. 服务端不可用：本地存档兜底 ----
-        const users = readAllUsers();
-        if (users.some((u) => u.daoHao === ming)) {
-          return { ok: false, msg: "此仙网道号已被占用" };
-        }
-
-        const newUser: XianWangYongHu = {
-          daoHao: ming,
-          miYaoHash: simpleHash(miYao),
-          xiuShiData,
-        };
-        users.push(newUser);
-        writeAllUsers(users);
-
+        const jieGuo = fu.jieGuo ?? {};
         set({
           isLoggedIn: true,
           currentDaoHao: ming,
-          moShi: "local",
-          shiGuanLiYuan: false,
-          quanXian: [],
+          moShi: "server",
+          huiFuZhuangTai: "yiJiuXu",
+          cunDangBanBen: Number(jieGuo.banBen) || 0,
+          shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
+          quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
         });
         writeCurrentDaoHao(ming);
         useXiuShiStore.getState().setXiuShi(xiuShiData);
         useXiuShiStore.getState().setGongXun(0);
-
-        return { ok: true, msg: "仙籍录入成功，已接入仙网（本地存档）" };
+        return { ok: true, msg: "仙籍录入成功，已接入仙网" };
       },
 
       dengLu: async (daoHao, miYao) => {
@@ -249,13 +230,58 @@ export const useAuthStore = create<AuthState>()(
           }
         }
 
-        // ---- 2. 本地存档兜底 ----
+        // ---- 2. 本地存档兜底（云端无此道号 / 天机未通） ----
         const users = readAllUsers();
         const user = users.find((u) => u.daoHao === ming);
         if (!user) return { ok: false, msg: "仙网无此道号" };
         if (user.miYaoHash !== simpleHash(miYao)) {
           return { ok: false, msg: "仙元密钥错误" };
         }
+
+        // 本机密钥通过后，先在回落点自动上云：只新建，绝不覆盖云端
+        const qianYiId = user.qianYiId || crypto.randomUUID();
+        if (!user.qianYiId) {
+          // 只补可选字段，其余本机记录原样保留
+          updateShangYunZiDuan(ming, { qianYiId });
+        }
+
+        const shangYun = await qingQiuJieKou("/api/auth/qian-yi/auto", {
+          method: "POST",
+          body: JSON.stringify({
+            daoHao: ming,
+            miYao,
+            cunDang: user.xiuShiData,
+            gongXun: user.gongXun,
+            qianYiId,
+          }),
+        });
+
+        if (shangYun.keYong && !shangYun.cuoWu) {
+          const jieGuo = shangYun.jieGuo ?? {};
+          const yunDuanBanBen = Number(jieGuo.banBen) || 0;
+          set({
+            isLoggedIn: true,
+            currentDaoHao: ming,
+            moShi: "server",
+            huiFuZhuangTai: "yiJiuXu",
+            cunDangBanBen: yunDuanBanBen,
+            shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
+            quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
+          });
+          writeCurrentDaoHao(ming);
+          huiFuCunDang(jieGuo.cunDang, ming, tiQuGongXunZhi(jieGuo.gongXun));
+          updateShangYunZiDuan(ming, {
+            yiShangYun: true,
+            shangYunShiJian: new Date().toISOString(),
+            yunDuanBanBen,
+          });
+          return { ok: true, msg: "本机旧档已自动上云" };
+        }
+
+        // 上云失败：保留原行为，仍以本机旧档进入
+        const shiChongTu =
+          shangYun.keYong &&
+          (shangYun.daiMa === "DAO_HAO_CONFLICT" || shangYun.zhuangTai === 409);
 
         set({
           isLoggedIn: true,
@@ -268,7 +294,12 @@ export const useAuthStore = create<AuthState>()(
         const xiuShiStore = useXiuShiStore.getState();
         xiuShiStore.setXiuShi(user.xiuShiData);
         xiuShiStore.setGongXun(user.gongXun?.zhi ?? 0);
-        return { ok: true, msg: "接入仙网成功（本地存档）" };
+        return {
+          ok: true,
+          msg: shiChongTu
+            ? "云端道号已被占用，暂以本机旧档继续，请联系天意"
+            : "天机未通，暂用本机旧档",
+        };
       },
 
       dengChu: async () => {

@@ -591,6 +591,9 @@ model YongHu {
   fengJin        Boolean   @default(false) // 是否封禁（违规账号禁止登录与存档）
   fengJinYuanYin String? // 封禁原因
   fengJinShiJian DateTime? // 封禁时间
+  laiYuan        String?   // 账号来源：ZI_ZHU_ZHU_CE（云端注册）/ BEN_DI_QIAN_YI（本机迁入）；null = 早期云端账号
+  qianYiShiJian  DateTime? // 本机存档迁入时间
+  qianYiId       String?   @unique // 本机迁入幂等键；可空唯一（旧行为 null）
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
