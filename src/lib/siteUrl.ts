@@ -2,10 +2,9 @@
  * 站点根地址
  *
  * sitemap / robots / canonical / OpenGraph 都必须给出绝对 URL。
- * 线上目前是 IP 直连，正式域名确定后只需在环境变量里设置
- * `NEXT_PUBLIC_SITE_URL`（如 https://gujie.example.com），无需改代码。
+ * 默认使用正式域名；本地或临时环境可用 `NEXT_PUBLIC_SITE_URL` 覆盖。
  */
-const MO_REN_ZHAN_DIAN = "http://124.220.68.222";
+const MO_REN_ZHAN_DIAN = "https://gujie.online";
 
 function guiFanHuaGenDiZhi(): string {
   const yuanShi =
