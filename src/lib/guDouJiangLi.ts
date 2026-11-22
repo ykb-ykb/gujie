@@ -1,0 +1,140 @@
+import { getCaiLiaoById, guChongList } from "@/data/mock";
+import type { ChiYouGuChong } from "@/types/guChong";
+import type { GuDouDiShou } from "@/types/guDou";
+import type { XiuShi } from "@/types/xiuShi";
+
+/** 旧档只读兼容：坏根值按空记录，坏单键按零；不在读取时写回。 */
+export function duQuGuDouShengLiCiShu(
+  xiuShi: XiuShi,
+  duiShouId: string,
+): number {
+  const map = xiuShi.guDouShengLiCiShu;
+  if (!map || typeof map !== "object" || Array.isArray(map)) return 0;
+  const value = map[duiShouId];
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.floor(value)
+    : 0;
+}
+
+/** 游戏化补全：第 1/2/3+ 胜分别为基础的 100%/50%/25%，向上取整且至少一枚。 */
+export function jiSuanGuDouYuanShi(
+  jiChu: number,
+  ciQianShengLiCiShu: number,
+): number {
+  const ciShu =
+    Number.isFinite(ciQianShengLiCiShu) && ciQianShengLiCiShu >= 0
+      ? Math.floor(ciQianShengLiCiShu)
+      : 0;
+  const xiShu = ciShu === 0 ? 1 : ciShu === 1 ? 2 : 4;
+  return Math.max(1, Math.ceil(jiChu / xiShu));
+}
+
+function xinGu(guChongId: string, now: string): ChiYouGuChong | null {
+  const gu = guChongList.find((item) => item.id === guChongId);
+  if (!gu) return null;
+  return {
+    guChongId,
+    zhuangTai: "存活",
+    baoShiDu: 80,
+    shiBenMingGu: false,
+    jiTuoWeiZhi: gu.shiXianGu ? "仙窍" : "空窍",
+    huoDeShiJian: now,
+    shangCiWeiYangShiJian: now,
+  };
+}
+
+/** 完整奖励由纯函数一次编排；store 只负责把返回状态单次写入。 */
+export function jieSuanGuDouShengLiGuiZe(
+  xiuShi: XiuShi,
+  duiShou: GuDouDiShou,
+  suiJiZhi: number,
+  now: string,
+): {
+  xiuShi: XiuShi;
+  jiangLi: string[];
+  shiShouTong: boolean;
+  shiJiYuanShi: number;
+} {
+  const ciQian = duQuGuDouShengLiCiShu(xiuShi, duiShou.id);
+  const shiShouTong = ciQian === 0;
+  const shiJiYuanShi = jiSuanGuDouYuanShi(duiShou.jiangLi.yuanShi, ciQian);
+  const jiangLi = [`元石 +${shiJiYuanShi}`];
+  const jiuMap = xiuShi.guDouShengLiCiShu;
+  const shengLiMap =
+    jiuMap && typeof jiuMap === "object" && !Array.isArray(jiuMap) ? jiuMap : {};
+  let kongQiaoFanGu = xiuShi.kongQiaoFanGu;
+  let xianQiaoXianGu = xiuShi.xianQiaoXianGu;
+  let beiBao = xiuShi.beiBao;
+
+  if (duiShou.jiangLi.shengWang) {
+    jiangLi.push(`声望 +${duiShou.jiangLi.shengWang}`);
+  }
+
+  const caiLiaoPeiZhi = duiShou.jiangLi.caiLiao;
+  if (caiLiaoPeiZhi) {
+    const caiLiao = getCaiLiaoById(caiLiaoPeiZhi.id);
+    if (caiLiao) {
+      beiBao = [...xiuShi.beiBao];
+      const index = beiBao.findIndex((item) => item.id === caiLiao.id);
+      if (index >= 0) {
+        beiBao[index] = {
+          ...beiBao[index],
+          shuLiang: beiBao[index].shuLiang + caiLiaoPeiZhi.shuLiang,
+        };
+      } else {
+        beiBao.push({ ...caiLiao, shuLiang: caiLiaoPeiZhi.shuLiang });
+      }
+      jiangLi.push(`获得${caiLiao.type}「${caiLiao.name}」×${caiLiaoPeiZhi.shuLiang}。`);
+    }
+  }
+
+  const huoDe = (ids: string[], qianZhui: string) => {
+    const shuLiang = new Map<string, number>();
+    for (const id of ids) {
+      const gu = guChongList.find((item) => item.id === id);
+      if (!gu) continue;
+      const yiChiYou = [...kongQiaoFanGu, ...xianQiaoXianGu].some(
+        (item) => item.guChongId === id && item.zhuangTai !== "陨落",
+      );
+      if (gu.shiXianGu && gu.weiYiXing && yiChiYou) {
+        jiangLi.push(`${qianZhui}「${gu.mingCheng}」已为汝所有，仙蛊唯一，未重复获取。`);
+        continue;
+      }
+      const guShiLi = xinGu(id, now);
+      if (!guShiLi) continue;
+      if (gu.shiXianGu) xianQiaoXianGu = [...xianQiaoXianGu, guShiLi];
+      else kongQiaoFanGu = [...kongQiaoFanGu, guShiLi];
+      shuLiang.set(id, (shuLiang.get(id) ?? 0) + 1);
+    }
+    for (const [id, count] of shuLiang) {
+      const gu = guChongList.find((item) => item.id === id);
+      if (gu) jiangLi.push(`${qianZhui}「${gu.mingCheng}」×${count}。`);
+    }
+  };
+
+  if (shiShouTong && duiShou.jiangLi.shouTongGuChongIds?.length) {
+    huoDe(duiShou.jiangLi.shouTongGuChongIds, "本规则首通必得");
+  }
+  if (duiShou.jiangLi.guChongId) {
+    if (suiJiZhi < (duiShou.jiangLi.guChongGaiLv ?? 0.2)) {
+      huoDe([duiShou.jiangLi.guChongId], "随机掉落");
+    } else {
+      jiangLi.push("对手的蛊已在他死前自爆，未得随机掉落。");
+    }
+  }
+
+  return {
+    xiuShi: {
+      ...xiuShi,
+      yuanShi: xiuShi.yuanShi + shiJiYuanShi,
+      shengWangZhi: xiuShi.shengWangZhi + duiShou.jiangLi.shengWang,
+      guDouShengLiCiShu: { ...shengLiMap, [duiShou.id]: ciQian + 1 },
+      beiBao,
+      kongQiaoFanGu,
+      xianQiaoXianGu,
+    },
+    jiangLi,
+    shiShouTong,
+    shiJiYuanShi,
+  };
+}

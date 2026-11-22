@@ -26,6 +26,8 @@ export interface GuDouJiangLi {
   shengWang: number;
   /** 蛊材（对应 materials 的 id） */
   caiLiao?: { id: string; shuLiang: number };
+  /** 本规则首通必得蛊（可重复 ID 表示数量；游戏化补全） */
+  shouTongGuChongIds?: string[];
   /** 有机会得到的蛊虫 id（按概率） */
   guChongId?: string;
   /** 该蛊的掉落概率 0-1 */

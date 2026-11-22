@@ -108,6 +108,8 @@ export interface XiuShi {
   dangQianWeiZhi: string;
   /** 状态：待命 / 执行中 / 被追杀 / 渡劫中 */
   zhuangTai: "待命" | "执行中" | "被追杀" | "渡劫中";
+  /** 各蛊斗对手累计胜场（游戏化补全；旧档缺省按 0，仅胜利后写当前对手） */
+  guDouShengLiCiShu?: Record<string, number>;
   /** 声望值（对天庭） */
   shengWangZhi: number;
   /** 空窍中存活的凡蛊列表（蛊虫居于空窍元海之中，非背包道具） */

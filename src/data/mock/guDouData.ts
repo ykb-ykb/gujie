@@ -31,6 +31,7 @@ export const guDouDuiShouList: GuDouDiShou[] = [
     jiangLi: {
       yuanShi: 15,
       shengWang: 2,
+      shouTongGuChongIds: ["xiao-guang-gu", "xiao-guang-gu"],
       guChongId: "tong-pi-gu",
       guChongGaiLv: 0.35,
     },

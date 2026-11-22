@@ -11,11 +11,12 @@ import { HeLianLeiXing } from "@/types/guChong";
 
 /**
  * 升炼台
- * 以同名低转凡蛊为材，升炼出更高一转的蛊虫。
- * 数据取自蛊虫图鉴的「合炼路线 · 升炼」，执行沿用 store 的 heLianGuChong。
+ * 以蛊方为据合炼，或以同名低转凡蛊升炼。
+ * 数据取自蛊虫图鉴的合炼/升炼路线，执行沿用 store 的 heLianGuChong。
  */
 
 interface ShengLianLuXian {
+  leiXing: HeLianLeiXing;
   yuanMing: string[];
   muBiaoId: string;
   muBiaoMing: string;
@@ -51,8 +52,11 @@ export default function ShengLianPage() {
     for (const ying of guChongList) {
       if (!yiYouMing.has(ying.mingCheng)) continue;
       for (const lu of ying.heLianLuXian) {
-        if (lu.heLianLeiXing !== HeLianLeiXing.SHENG_LIAN) continue;
-        const luJian = `${lu.yuanGuChong.join("+")}>${lu.muBiaoGuChong}`;
+        if (
+          lu.heLianLeiXing !== HeLianLeiXing.SHENG_LIAN &&
+          lu.heLianLeiXing !== HeLianLeiXing.HE_LIAN
+        ) continue;
+        const luJian = `${lu.heLianLeiXing}:${lu.yuanGuChong.join("+")}>${lu.muBiaoGuChong}`;
         if (yiJian.has(luJian)) continue;
         const muBiao = guChongList.find((c) => c.mingCheng === lu.muBiaoGuChong);
         if (!muBiao) continue;
@@ -72,6 +76,7 @@ export default function ShengLianPage() {
         }
 
         jieGuo.push({
+          leiXing: lu.heLianLeiXing,
           yuanMing: lu.yuanGuChong,
           muBiaoId: muBiao.id,
           muBiaoMing: muBiao.mingCheng,
@@ -85,19 +90,12 @@ export default function ShengLianPage() {
   }, [chiYou]);
 
   const handleShengLian = (lu: ShengLianLuXian) => {
-    // 把源蛊名称逐个解析为实际持有实例的 id（同 id 多只时按序号区分）
-    const yongDao = new Set<number>();
-    const yuanIds: string[] = [];
-    for (const ming of lu.yuanMing) {
-      const c = guChongList.find((x) => x.mingCheng === ming);
-      if (!c) continue;
-      const idx = chiYou.findIndex(
-        (g, i) => g.guChongId === c.id && !yongDao.has(i),
-      );
-      if (idx >= 0) {
-        yongDao.add(idx);
-        yuanIds.push(chiYou[idx].guChongId);
-      }
+    const yuanIds = lu.yuanMing
+      .map((ming) => guChongList.find((gu) => gu.mingCheng === ming)?.id)
+      .filter((id): id is string => Boolean(id));
+    if (yuanIds.length !== lu.yuanMing.length) {
+      setTiShi("蛊方中的源蛊无法解析，未开炉、未消耗。");
+      return;
     }
     const jieGuo = heLianGuChong(lu.muBiaoId, yuanIds);
     setTiShi(jieGuo.msg);
@@ -112,15 +110,15 @@ export default function ShengLianPage() {
         >
           ◀ 返回
         </Link>
-        <h1 className="title-serif text-xl text-[var(--xian-gold)]">升 炼 台</h1>
+        <h1 className="title-serif text-xl text-[var(--xian-gold)]">合 炼 · 升 炼 台</h1>
         <div className="w-12" />
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
         <GuCard className="p-4">
           <p className="font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed">
-            蛊有九转，凡蛊一至五转，仙蛊六至九转。以同名同转之蛊为材，可升炼出更高一转的蛊虫；
-            升炼凶险，蛊材尽毁亦是常事。此处只列汝已备齐蛊材的路线。
+            蛊有九转，凡蛊一至五转，仙蛊六至九转。依蛊方可合炼新蛊，亦可以同名同转之蛊升炼；
+            蛊材按方精确消耗，此处只列与汝持有源蛊相关的合炼、升炼路线。
           </p>
           <Link
             href="/lian-gu-pu"
@@ -142,9 +140,14 @@ export default function ShengLianPage() {
         ) : (
           luXianList.map((lu, i) => {
             const keLian = lu.queShu.length === 0;
+            const shuLiang = new Map<string, number>();
+            for (const ming of lu.yuanMing) shuLiang.set(ming, (shuLiang.get(ming) ?? 0) + 1);
+            const yuanZhanShi = [...shuLiang]
+              .map(([ming, count]) => `${ming}${count > 1 ? ` ×${count}` : ""}`)
+              .join(" + ");
             return (
               <motion.div
-                key={`${lu.muBiaoId}-${i}`}
+                key={`${lu.leiXing}-${lu.muBiaoId}-${i}`}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: i * 0.05 }}
@@ -152,7 +155,7 @@ export default function ShengLianPage() {
                 <GuCard className="p-4" variant={keLian ? "gold" : "default"}>
                   <div className="flex items-center justify-between">
                     <div className="font-mono text-xs text-[var(--xian-primary)]">
-                      {lu.yuanMing.join(" + ")}
+                      {yuanZhanShi}
                       <span className="text-[var(--xian-gold)] mx-2">→</span>
                       <span className="title-serif text-base text-[var(--xian-gold)]">
                         {lu.muBiaoMing}
@@ -164,7 +167,7 @@ export default function ShengLianPage() {
                   </div>
 
                   <div className="mt-2 font-mono text-[10px] text-[var(--xian-muted)]">
-                    风险：{lu.fengXian}
+                    路线：{lu.leiXing} · 风险：{lu.fengXian}
                     {!keLian && (
                       <span className="text-[var(--xian-danger)] ml-3">
                         缺：{lu.queShu.join("、")}
@@ -179,7 +182,7 @@ export default function ShengLianPage() {
                       disabled={!keLian}
                       onClick={() => handleShengLian(lu)}
                     >
-                      {keLian ? "开 炉 升 炼" : "蛊材未齐"}
+                      {keLian ? "开 炉 炼 制" : "蛊材未齐"}
                     </GuButton>
                   </div>
                 </GuCard>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import GuCard from "@/components/GuCard";
@@ -23,6 +23,10 @@ import {
   jiSuanTiaoXi,
   jiSuanShaZhao,
 } from "@/lib/guDou";
+import {
+  duQuGuDouShengLiCiShu,
+  jiSuanGuDouYuanShi,
+} from "@/lib/guDouJiangLi";
 import type {
   GuDouDiShou,
   GuDouJieDuan,
@@ -65,9 +69,9 @@ export default function GuDouPage() {
   const xiaoHaoZhenYuan = useXiuShiStore((s) => s.xiaoHaoZhenYuan);
   const huiFuZhenYuan = useXiuShiStore((s) => s.huiFuZhenYuan);
   const huoDeGuChong = useXiuShiStore((s) => s.huoDeGuChong);
-  const addCaiLiao = useXiuShiStore((s) => s.addCaiLiao);
-  const zengJiaShengWang = useXiuShiStore((s) => s.zengJiaShengWang);
+  const jieSuanGuDouShengLi = useXiuShiStore((s) => s.jieSuanGuDouShengLi);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
+  const yiJieSuanRef = useRef(false);
 
   const [zhanDou, setZhanDou] = useState<ZhanDouZhuangTai | null>(null);
   const [jieSuan, setJieSuan] = useState<{
@@ -121,6 +125,7 @@ export default function GuDouPage() {
   function kaiZhan(duiShou: GuDouDiShou) {
     const xueLiangShangXian = jiSuanWanJiaXueLiang(xiuShi.zhuanShu);
     setJieSuan(null);
+    yiJieSuanRef.current = false;
     setZhanDou({
       duiShou,
       diXueLiang: duiShou.xueLiang,
@@ -141,36 +146,16 @@ export default function GuDouPage() {
     });
   }
 
-  /** 结算胜利 */
+  /** 同一战斗只允许一次胜利结算，奖励由 store 单次写入。 */
   function shengLi(zhuanTai: ZhanDouZhuangTai) {
-    const jiangLi: string[] = [];
-    const { duiShou } = zhuanTai;
-    updateXiuShi({ yuanShi: xiuShi.yuanShi + duiShou.jiangLi.yuanShi });
-    jiangLi.push(`元石 +${duiShou.jiangLi.yuanShi}`);
-    if (duiShou.jiangLi.shengWang) {
-      zengJiaShengWang(duiShou.jiangLi.shengWang);
-      jiangLi.push(`声望 +${duiShou.jiangLi.shengWang}`);
-    }
-    if (duiShou.jiangLi.caiLiao) {
-      const jieGuo = addCaiLiao(
-        duiShou.jiangLi.caiLiao.id,
-        duiShou.jiangLi.caiLiao.shuLiang
-      );
-      if (jieGuo.ok) jiangLi.push(jieGuo.msg);
-    }
-    if (duiShou.jiangLi.guChongId) {
-      const gaiLv = duiShou.jiangLi.guChongGaiLv ?? 0.2;
-      if (Math.random() < gaiLv) {
-        const jieGuo = huoDeGuChong(duiShou.jiangLi.guChongId);
-        jiangLi.push(jieGuo.msg);
-      } else {
-        jiangLi.push("对手的蛊已在他死前自爆，未得。");
-      }
-    }
+    if (yiJieSuanRef.current) return;
+    const jieGuo = jieSuanGuDouShengLi(zhuanTai.duiShou.id);
+    if (!jieGuo.ok) return;
+    yiJieSuanRef.current = true;
     setJieSuan({
       sheng: true,
-      wenAn: `${duiShou.mingCheng}倒下了。`,
-      jiangLi,
+      wenAn: jieGuo.msg,
+      jiangLi: jieGuo.jiangLi,
     });
     setZhanDou({ ...zhuanTai, jieDuan: "shengLi" });
   }
@@ -606,6 +591,22 @@ export default function GuDouPage() {
               </h3>
               {guDouDuiShouList.map((d) => {
                 const taiGao = d.zhuanShu - xiuShi.zhuanShu > 1;
+                const ciQian = duQuGuDouShengLiCiShu(xiuShi, d.id);
+                const shiJiYuanShi = jiSuanGuDouYuanShi(d.jiangLi.yuanShi, ciQian);
+                const shouTongShuLiang = new Map<string, number>();
+                for (const id of d.jiangLi.shouTongGuChongIds ?? []) {
+                  shouTongShuLiang.set(id, (shouTongShuLiang.get(id) ?? 0) + 1);
+                }
+                const shouTongMing = [...shouTongShuLiang]
+                  .map(([id, count]) => {
+                    const ming = guChongList.find((gu) => gu.id === id)?.mingCheng;
+                    return ming ? `${ming} ×${count}` : "";
+                  })
+                  .filter(Boolean)
+                  .join("、");
+                const gaiLvGuMing = guChongList.find(
+                  (gu) => gu.id === d.jiangLi.guChongId,
+                )?.mingCheng;
                 return (
                   <GuCard key={d.id} className="p-3">
                     <div className="flex items-start justify-between gap-3">
@@ -627,9 +628,15 @@ export default function GuDouPage() {
                         <p className="font-mono text-[10px] text-[var(--xian-muted)] mt-1 leading-relaxed">
                           {d.qingBao}
                         </p>
-                        <p className="font-mono text-[9px] text-[var(--xian-gold)]/70 mt-1">
-                          奖励：元石 {d.jiangLi.yuanShi}
-                          {d.jiangLi.guChongId ? " · 有几率得蛊" : ""}
+                        <p className="font-mono text-[9px] text-[var(--xian-gold)]/70 mt-1 leading-relaxed">
+                          {ciQian === 0 && d.jiangLi.shouTongGuChongIds?.length
+                            ? "本规则首通待取"
+                            : `第 ${ciQian + 1} 胜`}
+                          {" · 元石 "}{shiJiYuanShi}（游戏化补全）
+                          {ciQian === 0 && shouTongMing ? ` · 首通必得 ${shouTongMing}` : ""}
+                          {gaiLvGuMing
+                            ? ` · 随机 ${gaiLvGuMing} ${Math.round((d.jiangLi.guChongGaiLv ?? 0.2) * 100)}%`
+                            : ""}
                         </p>
                       </div>
                       <GuButton
@@ -657,7 +664,10 @@ export default function GuDouPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/70 z-50"
-              onClick={() => setJieSuan(null)}
+              onClick={() => {
+                setJieSuan(null);
+                setZhanDou(null);
+              }}
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 20 }}

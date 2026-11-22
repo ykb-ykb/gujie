@@ -23,6 +23,9 @@ import {
   generateChuJiaZheDaiHao,
 } from "@/types";
 import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList, shaZhaoList, chuanChengList } from "@/data/mock";
+import { getGuDouDuiShou } from "@/data/mock/guDouData";
+import { jieSuanGuDouShengLiGuiZe } from "@/lib/guDouJiangLi";
+import { jiSuanHeLianXiaoHao } from "@/lib/heLian";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -360,6 +363,8 @@ interface XiuShiState {
   jianChaKeCuiDong: (guChongId: string) => { keCuiDong: boolean; yuanYin?: string };
 
   // ===== 蛊虫系统（仙蛊唯一性约束） =====
+  /** 蛊斗胜利：完整奖励单次原子写入 */
+  jieSuanGuDouShengLi: (duiShouId: string) => { ok: boolean; msg: string; jiangLi: string[] };
   /** 获得蛊虫：仙蛊唯一性校验，若唯一仙蛊已被持有则禁止获取 */
   huoDeGuChong: (guChongId: string) => { ok: boolean; msg: string };
   /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验 */
@@ -2295,6 +2300,20 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     };
   },
 
+  /** 蛊斗胜利的所有奖励一次 set，避免多 action 造成部分成功或重复发奖。 */
+  jieSuanGuDouShengLi: (duiShouId: string) => {
+    const duiShou = getGuDouDuiShou(duiShouId);
+    if (!duiShou) return { ok: false, msg: "对手不存在，无法结算。", jiangLi: [] };
+    const result = jieSuanGuDouShengLiGuiZe(
+      get().xiuShi,
+      duiShou,
+      Math.random(),
+      new Date().toLocaleString("zh-CN", { hour12: false }),
+    );
+    set({ xiuShi: result.xiuShi });
+    return { ok: true, msg: `${duiShou.mingCheng}倒下了。`, jiangLi: result.jiangLi };
+  },
+
   /**
    * 获得蛊虫
    * 仙蛊唯一性校验：若目标仙蛊为唯一仙蛊且玩家已持有，则禁止获取
@@ -2347,92 +2366,19 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     };
   },
 
-  /**
-   * 合炼蛊虫
-   * 校验：
-   * 1. 目标蛊虫存在
-   * 2. 所有源蛊虫（蛊材）玩家均持有
-   * 3. 若目标为唯一仙蛊且玩家已持有，则禁止合炼
-   * 4. 合炼成功后消耗源蛊虫
-   */
+  /** 合炼由纯函数精确校验和消耗，失败不写，成功仅写一次。 */
   heLianGuChong: (
     muBiaoGuChongId: string,
     yuanGuChongIds: string[],
   ): { ok: boolean; msg: string } => {
-    const { xiuShi } = get();
-
-    // 校验目标蛊虫存在
-    const muBiao = guChongList.find((g) => g.id === muBiaoGuChongId);
-    if (!muBiao) {
-      return { ok: false, msg: "目标蛊虫不存在，合炼失败。" };
-    }
-
-    // 校验源蛊虫数量
-    if (!yuanGuChongIds || yuanGuChongIds.length === 0) {
-      return { ok: false, msg: "合炼需有源蛊虫（蛊材）。" };
-    }
-
-    // ===== 仙蛊唯一性校验（目标仙蛊） =====
-    if (muBiao.shiXianGu && muBiao.weiYiXing) {
-      const yiChiYou = xiuShi.xianQiaoXianGu.some(
-        (g) => g.guChongId === muBiaoGuChongId && g.zhuangTai !== "陨落",
-      );
-      if (yiChiYou) {
-        return {
-          ok: false,
-          msg: `仙蛊「${muBiao.mingCheng}」已为汝所有。仙蛊唯一，合炼不出第二只。`,
-        };
-      }
-    }
-
-    // ===== 校验所有源蛊虫玩家均持有 =====
-    const allGu = [...xiuShi.kongQiaoFanGu, ...xiuShi.xianQiaoXianGu];
-    for (const yuanId of yuanGuChongIds) {
-      const yuanGu = allGu.find((g) => g.guChongId === yuanId && g.zhuangTai !== "陨落");
-      if (!yuanGu) {
-        const yuanGuData = guChongList.find((g) => g.id === yuanId);
-        const mingCheng = yuanGuData ? yuanGuData.mingCheng : yuanId;
-        return {
-          ok: false,
-          msg: `蛊材不足：汝并未持有「${mingCheng}」，无法合炼。`,
-        };
-      }
-    }
-
-    // ===== 合炼成功：消耗源蛊虫，获得目标蛊虫 =====
-    const now = new Date().toLocaleString("zh-CN", { hour12: false });
-    const xinGu: ChiYouGuChong = {
-      guChongId: muBiaoGuChongId,
-      zhuangTai: "存活",
-      baoShiDu: 80,
-      shiBenMingGu: false,
-      jiTuoWeiZhi: muBiao.shiXianGu ? "仙窍" : "空窍",
-      huoDeShiJian: now,
-      shangCiWeiYangShiJian: now,
-    };
-
-    set((state) => {
-      const nextXiuShi = { ...state.xiuShi };
-      // 消耗源蛊虫（标记为陨落，即被炼化）
-      nextXiuShi.kongQiaoFanGu = nextXiuShi.kongQiaoFanGu.map((g) =>
-        yuanGuChongIds.includes(g.guChongId) ? { ...g, zhuangTai: "陨落" as const } : g,
-      );
-      nextXiuShi.xianQiaoXianGu = nextXiuShi.xianQiaoXianGu.map((g) =>
-        yuanGuChongIds.includes(g.guChongId) ? { ...g, zhuangTai: "陨落" as const } : g,
-      );
-      // 获得目标蛊虫
-      if (muBiao.shiXianGu) {
-        nextXiuShi.xianQiaoXianGu = [...nextXiuShi.xianQiaoXianGu, xinGu];
-      } else {
-        nextXiuShi.kongQiaoFanGu = [...nextXiuShi.kongQiaoFanGu, xinGu];
-      }
-      return { xiuShi: nextXiuShi };
-    });
-
-    return {
-      ok: true,
-      msg: `合炼成功！获得${muBiao.shiXianGu ? "仙蛊" : "凡蛊"}「${muBiao.mingCheng}」。`,
-    };
+    const result = jiSuanHeLianXiaoHao(
+      get().xiuShi,
+      muBiaoGuChongId,
+      yuanGuChongIds,
+      new Date().toLocaleString("zh-CN", { hour12: false }),
+    );
+    if (result.ok) set({ xiuShi: result.xiuShi });
+    return { ok: result.ok, msg: result.msg };
   },
 
   /* ========== 背包材料系统 ========== */

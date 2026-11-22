@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { guChongList } from "@/data/mock";
+import { getGuDouDuiShou, guDouDuiShouList } from "@/data/mock/guDouData";
+import {
+  duQuGuDouShengLiCiShu,
+  jieSuanGuDouShengLiGuiZe,
+  jiSuanGuDouYuanShi,
+} from "@/lib/guDouJiangLi";
+import type { ChiYouGuChong } from "@/types/guChong";
+import type { GuDouDiShou } from "@/types/guDou";
+import type { XiuShi } from "@/types/xiuShi";
+
+const NOW = "2026/1/1 00:00:00";
+
+/** 仅内存测试数据，不读取或写入任何真实用户存档。 */
+function fixture(partial: Partial<XiuShi> = {}): XiuShi {
+  return {
+    xianJiBianHao: "TEST-FIXTURE", mingCheng: "内存测试", chuShen: "散修",
+    suoShuShiLi: "散修联盟", zhuanShu: 1, xiaoJingJie: "初阶", ziZhi: "乙等" as XiuShi["ziZhi"],
+    shiJueTi: "无", zhuXiuLiuPai: "力道", fuXiuLiuPai: [], xianYuanShi: 7,
+    yuanShi: 20, zhenYuanYuLiang: 10, shouYuanShengYu: 200,
+    dangQianWeiZhi: "测试空间", zhuangTai: "待命", shengWangZhi: 0,
+    kongQiaoFanGu: [], xianQiaoXianGu: [], daoHenLieBiao: [], chouHenLieBiao: [],
+    zaiBanChiLing: [], xiangHuoYuanLi: 0, xiangHuoChengHao: "无",
+    leiJiGongFengJinE: 0, qiYun: 0, qiYunShangXian: 0, beiBao: [],
+    qianDao: { zuiHouRiQi: "2025-01-01", lianXuTianShu: 2, zongTianShu: 3 },
+    ...partial,
+  };
+}
+
+function duiShou(id: string): GuDouDiShou {
+  const result = getGuDouDuiShou(id);
+  assert.ok(result);
+  return result;
+}
+
+function aliveGu(guChongId: string, xian = false): ChiYouGuChong {
+  return { guChongId, zhuangTai: "存活", baoShiDu: 80, shiBenMingGu: false,
+    jiTuoWeiZhi: xian ? "仙窍" : "空窍", huoDeShiJian: NOW, shangCiWeiYangShiJian: NOW };
+}
+
+test("旧档缺字段、非法根值与单键均按 0 只读，不 materialize", () => {
+  for (const map of [undefined, [], "坏值", null]) {
+    const old = fixture({ guDouShengLiCiShu: map as unknown as Record<string, number> });
+    assert.equal(duQuGuDouShengLiCiShu(old, "gd-02"), 0);
+    assert.equal(old.guDouShengLiCiShu, map);
+  }
+  for (const value of [-1, NaN, Infinity, "2"]) {
+    assert.equal(duQuGuDouShengLiCiShu(fixture({
+      guDouShengLiCiShu: { "gd-02": value as number },
+    }), "gd-02"), 0);
+  }
+  assert.equal(duQuGuDouShengLiCiShu(fixture({ guDouShengLiCiShu: { "gd-02": 2.9 } }), "gd-02"), 2);
+});
+
+test("元石按第 1/2/3+ 胜衰减且最低一枚", () => {
+  assert.deepEqual([0, 1, 2, 9].map((n) => jiSuanGuDouYuanShi(8, n)), [8, 4, 2, 2]);
+  assert.deepEqual([0, 1, 2, 9].map((n) => jiSuanGuDouYuanShi(15, n)), [15, 8, 4, 4]);
+  assert.equal(jiSuanGuDouYuanShi(1, 9), 1);
+  assert.equal(jiSuanGuDouYuanShi(15, NaN), 15);
+  assert.equal(jiSuanGuDouYuanShi(15, Infinity), 15);
+  assert.equal(jiSuanGuDouYuanShi(15, 1.8), 8);
+});
+
+test("偷蛊贼首通小光蛊仅发一次，连续使用返回状态也不会重发", () => {
+  const first = jieSuanGuDouShengLiGuiZe(fixture(), duiShou("gd-02"), 0.9, NOW);
+  assert.equal(first.shiShouTong, true);
+  assert.equal(first.xiuShi.kongQiaoFanGu.filter((g) => g.guChongId === "xiao-guang-gu").length, 2);
+  const second = jieSuanGuDouShengLiGuiZe(first.xiuShi, duiShou("gd-02"), 0.9, NOW);
+  assert.equal(second.shiShouTong, false);
+  assert.equal(second.xiuShi.kongQiaoFanGu.filter((g) => g.guChongId === "xiao-guang-gu").length, 2);
+});
+
+test("铜皮蛊 35% 边界保留，首通与随机可同场获得", () => {
+  const hit = jieSuanGuDouShengLiGuiZe(fixture(), duiShou("gd-02"), 0.34, NOW);
+  assert.equal(hit.xiuShi.kongQiaoFanGu.filter((g) => g.guChongId === "tong-pi-gu").length, 1);
+  assert.equal(hit.xiuShi.kongQiaoFanGu.filter((g) => g.guChongId === "xiao-guang-gu").length, 2);
+  assert.ok(hit.jiangLi.some((text) => text.includes("随机掉落")));
+  const miss = jieSuanGuDouShengLiGuiZe(fixture(), duiShou("gd-02"), 0.35, NOW);
+  assert.equal(miss.xiuShi.kongQiaoFanGu.some((g) => g.guChongId === "tong-pi-gu"), false);
+});
+
+test("只有偷蛊贼配置恰两只已存在的小光蛊", () => {
+  for (const item of guDouDuiShouList) {
+    const ids = item.jiangLi.shouTongGuChongIds;
+    if (item.id === "gd-02") assert.deepEqual(ids, ["xiao-guang-gu", "xiao-guang-gu"]);
+    else assert.equal(ids, undefined);
+    for (const id of ids ?? []) assert.ok(guChongList.some((gu) => gu.id === id));
+  }
+});
+
+test("跨对手胜场保留，当前对手只加一", () => {
+  const old = fixture({ guDouShengLiCiShu: { "gd-01": 3, "gd-02": 1.8 } });
+  const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-02"), 0.9, NOW);
+  assert.deepEqual(result.xiuShi.guDouShengLiCiShu, { "gd-01": 3, "gd-02": 2 });
+  assert.deepEqual(old.guDouShengLiCiShu, { "gd-01": 3, "gd-02": 1.8 });
+});
+
+test("同一返回状态同步元石声望蛊材蛊虫胜场，无关字段不变", () => {
+  const old = fixture({ kongQiaoFanGu: [aliveGu("yue-guang-gu")] });
+  const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(result.xiuShi.yuanShi, 28);
+  assert.equal(result.xiuShi.shengWangZhi, 1);
+  assert.equal(result.xiuShi.beiBao.find((item) => item.id === "cai-du-chan-su")?.shuLiang, 1);
+  assert.deepEqual(result.xiuShi.guDouShengLiCiShu, { "gd-01": 1 });
+  for (const key of ["xianYuanShi", "zhenYuanYuLiang", "qianDao", "daoHenLieBiao"] as const) {
+    assert.equal(result.xiuShi[key], old[key]);
+  }
+  assert.equal(result.xiuShi.kongQiaoFanGu[0], old.kongQiaoFanGu[0]);
+  const stacked = jieSuanGuDouShengLiGuiZe(result.xiuShi, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(stacked.xiuShi.beiBao.find((item) => item.id === "cai-du-chan-su")?.shuLiang, 2);
+});
+
+test("唯一仙蛊不重复获取，凡蛊可重复获取", () => {
+  const immortal = { ...duiShou("gd-02"), jiangLi: {
+    ...duiShou("gd-02").jiangLi, guChongId: "chun-qiu-chan", guChongGaiLv: 1,
+  } };
+  const owned = fixture({ xianQiaoXianGu: [aliveGu("chun-qiu-chan", true)] });
+  const blocked = jieSuanGuDouShengLiGuiZe(owned, immortal, 0, NOW);
+  assert.equal(blocked.xiuShi.xianQiaoXianGu.length, 1);
+  const mortal = fixture({ kongQiaoFanGu: [aliveGu("tong-pi-gu")] });
+  const repeated = jieSuanGuDouShengLiGuiZe(mortal, duiShou("gd-02"), 0, NOW);
+  assert.equal(repeated.xiuShi.kongQiaoFanGu.filter((g) => g.guChongId === "tong-pi-gu").length, 2);
+});

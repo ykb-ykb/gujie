@@ -1,0 +1,100 @@
+import { guChongList } from "@/data/mock";
+import { HeLianLeiXing, type ChiYouGuChong } from "@/types/guChong";
+import type { XiuShi } from "@/types/xiuShi";
+
+function peiFangJian(ids: string[]): string {
+  return [...ids].sort().join("+");
+}
+
+/** 从全量图鉴反查同名目标路线；只接受合炼/升炼，顺序无关、数量必须完全一致。 */
+function piPeiPeiFang(muBiaoMing: string, yuanGuChongIds: string[]): boolean {
+  const qiWang = peiFangJian(yuanGuChongIds);
+  return guChongList.some((gu) =>
+    gu.heLianLuXian.some((lu) => {
+      if (
+        lu.muBiaoGuChong !== muBiaoMing ||
+        (lu.heLianLeiXing !== HeLianLeiXing.HE_LIAN &&
+          lu.heLianLeiXing !== HeLianLeiXing.SHENG_LIAN)
+      ) {
+        return false;
+      }
+      const ids = lu.yuanGuChong.map(
+        (ming) => guChongList.find((item) => item.mingCheng === ming || item.id === ming)?.id,
+      );
+      return ids.every((id): id is string => Boolean(id)) && peiFangJian(ids) === qiWang;
+    }),
+  );
+}
+
+/** 每个 ID 只炼化前 N 只存活实例，历史陨落与多余同名蛊原样保留。 */
+function xiaoHaoGuChong(
+  list: ChiYouGuChong[],
+  shengYu: Map<string, number>,
+): ChiYouGuChong[] {
+  return list.map((gu) => {
+    const count = shengYu.get(gu.guChongId) ?? 0;
+    if (count <= 0 || gu.zhuangTai === "陨落") return gu;
+    shengYu.set(gu.guChongId, count - 1);
+    return { ...gu, zhuangTai: "陨落" };
+  });
+}
+
+export function jiSuanHeLianXiaoHao(
+  xiuShi: XiuShi,
+  muBiaoGuChongId: string,
+  yuanGuChongIds: string[],
+  now: string,
+): { ok: boolean; msg: string; xiuShi: XiuShi } {
+  const shiBai = (msg: string) => ({ ok: false, msg, xiuShi });
+  const muBiao = guChongList.find((gu) => gu.id === muBiaoGuChongId);
+  if (!muBiao) return shiBai("目标蛊虫不存在，合炼失败。");
+  if (
+    muBiao.shiXianGu &&
+    muBiao.weiYiXing &&
+    [...xiuShi.kongQiaoFanGu, ...xiuShi.xianQiaoXianGu].some(
+      (gu) => gu.guChongId === muBiaoGuChongId && gu.zhuangTai !== "陨落",
+    )
+  ) {
+    return shiBai(`仙蛊「${muBiao.mingCheng}」已为汝所有。仙蛊唯一，合炼不出第二只。`);
+  }
+  if (
+    yuanGuChongIds.length === 0 ||
+    !piPeiPeiFang(muBiao.mingCheng, yuanGuChongIds)
+  ) {
+    return shiBai("蛊材与已知合炼、升炼配方不符，未作消耗。");
+  }
+
+  const suoXu = new Map<string, number>();
+  for (const id of yuanGuChongIds) suoXu.set(id, (suoXu.get(id) ?? 0) + 1);
+  const chiYou = [...xiuShi.kongQiaoFanGu, ...xiuShi.xianQiaoXianGu];
+  for (const [id, count] of suoXu) {
+    const alive = chiYou.filter(
+      (gu) => gu.guChongId === id && gu.zhuangTai !== "陨落",
+    ).length;
+    if (alive < count) {
+      const ming = guChongList.find((gu) => gu.id === id)?.mingCheng ?? id;
+      return shiBai(`蛊材不足：「${ming}」需 ${count} 只存活蛊，现有 ${alive} 只。`);
+    }
+  }
+
+  const shengYu = new Map(suoXu);
+  const kongQiaoFanGu = xiaoHaoGuChong(xiuShi.kongQiaoFanGu, shengYu);
+  const xianQiaoXianGu = xiaoHaoGuChong(xiuShi.xianQiaoXianGu, shengYu);
+  const xinGu: ChiYouGuChong = {
+    guChongId: muBiaoGuChongId,
+    zhuangTai: "存活",
+    baoShiDu: 80,
+    shiBenMingGu: false,
+    jiTuoWeiZhi: muBiao.shiXianGu ? "仙窍" : "空窍",
+    huoDeShiJian: now,
+    shangCiWeiYangShiJian: now,
+  };
+  if (muBiao.shiXianGu) xianQiaoXianGu.push(xinGu);
+  else kongQiaoFanGu.push(xinGu);
+
+  return {
+    ok: true,
+    msg: `合炼成功！获得${muBiao.shiXianGu ? "仙蛊" : "凡蛊"}「${muBiao.mingCheng}」。`,
+    xiuShi: { ...xiuShi, kongQiaoFanGu, xianQiaoXianGu },
+  };
+}
