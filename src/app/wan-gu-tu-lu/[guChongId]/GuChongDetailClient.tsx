@@ -480,6 +480,14 @@ export default function GuChongDetailClient({
                 </span>
               </div>
             )}
+            <div className="mt-3 pt-2 border-t border-[var(--xian-line)]/50 text-center">
+              <Link
+                href="/lian-gu-pu"
+                className="font-mono text-[10px] text-[var(--xian-gold)] hover:underline"
+              >
+                在炼蛊谱中反查炼法与喂养 →
+              </Link>
+            </div>
           </GuCard>
         </motion.div>
 

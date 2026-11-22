@@ -26,6 +26,7 @@ const GONG_KAI_MU_LU = [
   "/zun-zhe-lu",
   "/wu-yu",
   "/shi-li",
+  "/lian-gu-pu",
 ];
 
 function shiGongKaiLuJing(luJing: string): boolean {

@@ -77,6 +77,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const qiTaZiLiao: MetadataRoute.Sitemap = [
+    "/lian-gu-pu",
     "/tian-di-mi-jing",
     "/sha-zhao",
     "/zun-zhe-lu",

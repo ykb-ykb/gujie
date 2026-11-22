@@ -122,6 +122,12 @@ export default function ShengLianPage() {
             蛊有十转，凡蛊五转。以同名同转之蛊为材，可升炼出更高一转的蛊虫；
             升炼凶险，蛊材尽毁亦是常事。此处只列汝已备齐蛊材的路线。
           </p>
+          <Link
+            href="/lian-gu-pu"
+            className="mt-2 inline-block font-mono text-[10px] text-[var(--xian-gold)] hover:underline"
+          >
+            不确定缺哪几只？去炼蛊谱反查 →
+          </Link>
         </GuCard>
 
         {luXianList.length === 0 ? (

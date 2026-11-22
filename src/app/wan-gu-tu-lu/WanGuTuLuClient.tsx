@@ -509,6 +509,12 @@ export default function WanGuTuLuPage() {
           <p className="font-mono text-xs text-[var(--xian-muted)] tracking-[0.2em]">
             天下蛊虫，尽在掌中
           </p>
+          <Link
+            href="/lian-gu-pu"
+            className="mt-2 inline-block font-mono text-[11px] text-[var(--xian-gold)] hover:underline"
+          >
+            炼蛊谱 · 反查合炼与喂养 →
+          </Link>
         </div>
       </motion.div>
 
