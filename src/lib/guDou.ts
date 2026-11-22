@@ -68,6 +68,15 @@ export function jiSuanShaZhao(
   if (!shaZhao) {
     return { chengGong: false, shangHai: 0, haoFei: 0, fanShi: 0, wenAn: "无此杀招。" };
   }
+  if (shaZhao.shiXianDaoShaZhao || shaZhao.xiaoGuoFenLei !== "攻伐") {
+    return {
+      chengGong: false,
+      shangHai: 0,
+      haoFei: 0,
+      fanShi: 0,
+      wenAn: "此处仅结算凡道攻伐杀招；仙道杀招须耗仙元，其余杀招不可按攻伐结算。",
+    };
+  }
 
   const suoXuMing = shaZhao.suoXuGuChong ?? [];
   const que = suoXuMing.filter((ming) => {

@@ -57,6 +57,7 @@ export async function POST(request: Request) {
       daoHao: yongHu.daoHao,
       cunDang: yongHu.cunDang,
       gongXun: yongHu.gongXun,
+      banBen: yongHu.banBen,
       msg: "接入仙网成功",
     });
   } catch (e) {

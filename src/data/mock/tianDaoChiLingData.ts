@@ -1,8 +1,9 @@
 import type { TianDaoChiLing } from "@/types";
 import { ChiLingDengJi, ChiLingZhuangTai } from "@/types";
+import { shiLiList } from "./shiLiData";
 
-/** 天道敕令数据列表 - 10条（3凡道+4仙道+3生死杀局） */
-export const chiLingList: TianDaoChiLing[] = [
+/** 公开天道敕令 - 10条（3凡道+4仙道+3生死杀局） */
+const gongKaiChiLingList: TianDaoChiLing[] = [
   // ===== 凡道杂役 =====
   {
     id: "cl-001",
@@ -178,4 +179,93 @@ export const chiLingList: TianDaoChiLing[] = [
     faBuShiJian: "二十日前",
     tuoGuanYaJin: 300,
   },
+];
+
+/**
+ * 势力专属外务标题。
+ * 以下任务、难度与奖励均为游戏化补全，不冒充原著情节；中立及散修势力不设专属池。
+ */
+const ZHUAN_SHU_REN_WU_BIAO_TI: Record<string, string> = {
+  "tian-ting": "校验监天塔外围阵旗",
+  "ying-zong": "追缴失散的魂道线索",
+  "chang-sheng-tian": "巡查长生天外围驿路",
+  "jiang-meng": "护送仙僵穿过失控辖地",
+  "shi-li-ling-yuan-zhai": "守护灵缘斋外事灵境",
+  "shi-li-zhan-xian-zong": "参与战仙宗演武巡防",
+  "shi-li-ling-die-gu": "追查灵蝶谷失联灵蝶",
+  "shi-li-hei-tian-si": "镇守黑天寺外围禅阵",
+  "shi-li-feng-yun-fu": "平定风云府辖地风灾",
+  "shi-li-xian-he-men": "护送仙鹤门灵鹤迁徙",
+  "shi-li-wan-long-wu": "清剿万龙坞周边荒兽",
+  "shi-li-tian-du-lou": "查探天妒楼辖地异常灾气",
+  "shi-li-tian-lian-pai": "守护天莲派灵莲产地",
+  "shi-li-gu-hun-men": "净化古魂门外务魂域",
+  "shi-li-dian-yu-zong": "修复电语宗传讯阵台",
+  "shi-li-zhong-sheng-shu-yuan": "护送众生书院典籍",
+  "shi-li-wu-de-men": "巡查五德门五德阵眼",
+  "shi-li-gu-yue-yi-zu": "清剿青茅山外围兽群",
+  "shi-li-bai-jia-zhai": "驻守白家寨后山哨卡",
+  "shi-li-xiong-jia-zhai": "驱逐熊家寨附近荒熊",
+  "shi-li-jia-jia": "追缴贾家寨失窃物资",
+  "shi-li-chai-jia": "护送柴家薪火资源",
+  "shi-li-tie-jia": "缉拿铁家通缉魔修",
+  "shi-li-wu-jia": "清缴武家辖地魔修据点",
+  "shi-li-luo-jia": "巡视罗家山石防线",
+  "shi-li-huang-jin-jia-zu": "护送黄金家族王庭商队",
+};
+
+const ZHUAN_SHU_WEN_ZI: Record<number, string> = {
+  1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六",
+  7: "七", 8: "八", 9: "九",
+};
+
+/** 每个正、魔道势力一道常驻专属外务，共 26 道（游戏化补全）。 */
+const zhuanShuChiLingList: TianDaoChiLing[] = shiLiList
+  .filter((shiLi) =>
+    shiLi.jieYuan &&
+    !shiLi.jieYuan.sanXiuShiLi &&
+    shiLi.jieYuan.zhenYing !== "中立"
+  )
+  .map((shiLi, index) => {
+    const zuiDiJingJie = shiLi.jieYuan!.zuiDiJingJie;
+    const fengXianDengJi = zuiDiJingJie >= 6
+      ? ChiLingDengJi.SHENG_SI_JU
+      : zuiDiJingJie >= 4
+        ? ChiLingDengJi.XIAN_DAO
+        : ChiLingDengJi.FAN_DAO;
+    const huoBi = zuiDiJingJie >= 4 ? "仙元石" : "元石";
+    const baoChouShuLiang = zuiDiJingJie >= 6
+      ? zuiDiJingJie * 10
+      : zuiDiJingJie >= 4
+        ? zuiDiJingJie * 8
+        : 160 + zuiDiJingJie * 80;
+    const zhuanShuWenZi = ZHUAN_SHU_WEN_ZI[zuiDiJingJie] ?? String(zuiDiJingJie);
+
+    return {
+      id: `cl-zs-${shiLi.id}`,
+      daiHao: `势力-Z-${String(index + 1).padStart(3, "0")}`,
+      fengXianDengJi,
+      biaoTi: ZHUAN_SHU_REN_WU_BIAO_TI[shiLi.id] ?? `处理${shiLi.mingCheng}外务急报`,
+      weiTuoRen: `${shiLi.mingCheng}外务执事`,
+      weiTuoShiLi: shiLi.mingCheng,
+      xianDingShiLi: shiLi.id,
+      muBiaoQuYu: shiLi.suoZaiQuYu,
+      baoChou: `${baoChouShuLiang}块${huoBi}`,
+      shengWangJiangLi: zuiDiJingJie >= 6 ? 30 : zuiDiJingJie >= 4 ? 20 : 8 + zuiDiJingJie * 2,
+      qingBaoTiShi:
+        "【游戏化补全】外务区域可能出现埋伏，建议备齐侦察、治疗与遁逃手段；任务内容、难度和奖励数值均为玩法扩展。",
+      tuiJianJingJie: zuiDiJingJie >= 6
+        ? `${zhuanShuWenZi}转蛊仙`
+        : `${zhuanShuWenZi}转初阶以上`,
+      zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
+      jieZhiShiJian: "无截止",
+      faBuRen: `${shiLi.id.toUpperCase()}-WAI-WU`,
+      faBuShiJian: "结缘后常驻",
+      tuoGuanYaJin: baoChouShuLiang,
+    };
+  });
+
+export const chiLingList: TianDaoChiLing[] = [
+  ...gongKaiChiLingList,
+  ...zhuanShuChiLingList,
 ];

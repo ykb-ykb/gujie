@@ -39,10 +39,14 @@ export interface TianDaoChiLing {
   weiTuoRen: string;
   /** 委托人所属势力 */
   weiTuoShiLi: string;
+  /** 限定接取势力 ID；缺省为公开敕令（游戏化补全） */
+  xianDingShiLi?: string;
   /** 目标区域（五域） */
   muBiaoQuYu: string;
   /** 报酬（仙元石数量或蛊虫/情报） */
   baoChou: string;
+  /** 完成专属敕令增加的本势力声望（游戏化补全） */
+  shengWangJiangLi?: number;
   /** 情报提示（必须生成，内容格式为风险评估） */
   qingBaoTiShi: string;
   /** 推荐境界 */

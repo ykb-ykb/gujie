@@ -94,10 +94,11 @@ export default function GuDouPage() {
 
   const kongQiaoIds = kongQiaoGu.map((g) => g.id);
 
-  /** 空窍里凑得齐的杀招（核心 + 辅助全在） */
+  /** 空窍里凑得齐的凡道攻伐杀招（核心 + 辅助全在） */
   const keYongShaZhao = useMemo(
     () =>
       shaZhaoList.filter((s) => {
+        if (s.shiXianDaoShaZhao || s.xiaoGuoFenLei !== "攻伐") return false;
         const suoXu = s.suoXuGuChong ?? [];
         if (suoXu.length === 0) return false;
         return suoXu.every((ming) => {
@@ -514,7 +515,7 @@ export default function GuDouPage() {
                   {keYongShaZhao.length > 0 && (
                     <div>
                       <h4 className="font-mono text-[10px] text-[var(--xian-gold)] tracking-wider mb-2">
-                        可结杀招（伤害爆炸，失败反噬）
+                        可结凡道攻伐杀招（伤害爆炸，失败反噬）
                       </h4>
                       <div className="space-y-2">
                         {keYongShaZhao.map((s) => {

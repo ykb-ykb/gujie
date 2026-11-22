@@ -586,6 +586,7 @@ model YongHu {
   miYaoHash String   // 仙元密钥 scrypt 哈希（"scrypt$N$salt$hash"）
   cunDang   Json     // 修士完整存档（XiuShi）
   gongXun   Json?    // 天庭功勋 { zhi: number, dengJi: string }
+  banBen    Int      @default(0) // 存档版本号：乐观并发控制，每次写入自增
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

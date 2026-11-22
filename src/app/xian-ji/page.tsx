@@ -26,6 +26,7 @@ import {
   getNengLiangDengJiMing,
 } from "@/constants/zhenYuan";
 import { formatGuJieLi, SHI_JIE_SU_LV_SHUO_MING } from "@/lib/shiJieShiJian";
+import { getDuJiePeiZhi } from "@/lib/duJieGuiZe";
 import { shiLiList, getShiLiByMingCheng } from "@/data/mock";
 import type { ShiLi } from "@/types/shiLi";
 
@@ -209,14 +210,21 @@ function ShuXingMianBan() {
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
 
-  // 蛊界历：现实 1 天 = 蛊界 1 年（客户端计算，避免服务端/客户端时间不一致）
+  // 蛊界历：现实流转加主动快进（客户端计算，避免服务端/客户端时间不一致）
   const [guJieLi, setGuJieLi] = useState("");
   useEffect(() => {
-    const gengXin = () => setGuJieLi(formatGuJieLi(xiuShi.chuangJianShiJian));
+    const gengXin = () =>
+      setGuJieLi(
+        formatGuJieLi(
+          xiuShi.chuangJianShiJian,
+          Date.now(),
+          xiuShi.shiJieKuaiJinNian
+        )
+      );
     gengXin();
     const dingShiQi = setInterval(gengXin, 60_000);
     return () => clearInterval(dingShiQi);
-  }, [xiuShi.chuangJianShiJian]);
+  }, [xiuShi.chuangJianShiJian, xiuShi.shiJieKuaiJinNian]);
 
   // 寿元最大值（六转蛊仙约500年寿元）
   const shouYuanPercent = Math.min((xiuShi.shouYuanShengYu / maxShouYuan) * 100, 100);
@@ -409,14 +417,9 @@ function DaoHenMianBan() {
     }
   };
 
-  // 距离下一次灾劫的道痕增量提示（基于当前境界估算）
-  const xiaoJingJieMap: Record<string, { jie: string; jia: number }> = {
-    初阶: { jie: "地灾", jia: 250 },
-    中阶: { jie: "天劫", jia: 750 },
-    高阶: { jie: "浩劫", jia: 7250 },
-    巅峰: { jie: "万劫", jia: 86750 },
-  };
-  const xiaYiJie = xiaoJingJieMap[xiuShi.xiaoJingJie] || xiaoJingJieMap["初阶"];
+  // 六至九转依次面对地灾、天劫、浩劫、万劫
+  const peiZhi = getDuJiePeiZhi(xiuShi.zhuanShu);
+  const xiaYiJie = { jie: peiZhi.leiXing, jia: peiZhi.daoHenJiangLi };
 
   return (
     <motion.div
@@ -690,7 +693,10 @@ function LiuPaiJingJieMianBan() {
 
 // ========== 仙窍信息面板（仅蛊仙） ==========
 function XianQiaoXinXi() {
+  const router = useRouter();
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const peiZhi = getDuJiePeiZhi(xiuShi.zhuanShu);
+  const daoJiShi = xiuShi.zaiJieDaoJiShi ?? 0;
 
   // 凡蛊师不显示仙窍信息
   if (xiuShi.zhuanShu < 6 || !xiuShi.xianQiaoLeiXing) {
@@ -737,10 +743,23 @@ function XianQiaoXinXi() {
               灾劫倒计时
             </div>
             <div className="title-serif text-base text-[var(--xian-danger)] tracking-wider">
-              {xiuShi.zaiJieDaoJiShi}
-              <span className="text-xs ml-0.5">年</span>
+              {daoJiShi <= 0 ? "已至" : daoJiShi}
+              {daoJiShi > 0 && <span className="text-xs ml-0.5">年</span>}
             </div>
           </div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-[var(--xian-line)]/60 flex items-center justify-between gap-3">
+          <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+            下一场：{peiZhi.leiXing} · 已成功 {xiuShi.duJieCiShu ?? 0} 次
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/du-jie")}
+            className="shrink-0 px-3 py-2 border border-[var(--xian-gold)] text-[var(--xian-gold)] font-mono text-[10px] tracking-wider"
+          >
+            {daoJiShi <= 0 ? "立即应劫" : "查看应劫"}
+          </button>
         </div>
       </GuCard>
     </motion.div>

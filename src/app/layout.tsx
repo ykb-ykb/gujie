@@ -6,10 +6,38 @@ import ThemeApplier from "@/components/ThemeApplier";
 import ShiJieShiJianZhuShou from "@/components/ShiJieShiJianZhuShou";
 import DengLuShouWei from "@/components/DengLuShouWei";
 import CunDangTongBu from "@/components/CunDangTongBu";
+import CunDangChongTuTanChuang from "@/components/CunDangChongTuTanChuang";
+import { ZHAN_DIAN_GEN } from "@/lib/siteUrl";
 
 export const metadata: Metadata = {
-  title: "蛊界online | GU PROTOCOL",
-  description: "基于《蛊真人》世界观构筑的蛊修世界",
+  metadataBase: new URL(ZHAN_DIAN_GEN),
+  title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
+  description:
+    "《蛊真人》世界观的全栈蛊修世界：192 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+  applicationName: "蛊界online",
+  keywords: [
+    "蛊真人",
+    "蛊界",
+    "蛊虫图鉴",
+    "万蛊图录",
+    "蛊修",
+    "仙蛊",
+    "合炼路线",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "zh_CN",
+    siteName: "蛊界online",
+    title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
+    description:
+      "192 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+  },
+  twitter: {
+    card: "summary",
+    title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
+    description:
+      "192 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+  },
 };
 
 export default function RootLayout({
@@ -24,6 +52,7 @@ export default function RootLayout({
           <ThemeApplier />
           <ShiJieShiJianZhuShou />
           <CunDangTongBu />
+          <CunDangChongTuTanChuang />
           {/*
             登录守读取 usePathname()，属于只在运行时才有的 URL 数据。
             根布局里直接调用会阻塞预渲染，因此按 Next 16 的要求包一层 Suspense，

@@ -12,6 +12,7 @@ import {
   updateXiuShiData,
   type XianWangYongHu,
 } from "@/lib/userStorage";
+import { guiFanHuaCunDang, tiQuGongXunZhi } from "@/lib/cunDang";
 
 /**
  * 仙网认证状态管理
@@ -39,11 +40,27 @@ function simpleHash(str: string): string {
 /** 登录模式 */
 export type DengLuMoShi = "server" | "local" | null;
 
+/** 会话 / 存档恢复阶段，守卫据此决定是否放行 */
+export type HuiFuZhuangTai = "idle" | "huiFuZhong" | "yiJiuXu";
+
+/** 云端存档冲突快照：另一台设备写入了更新版本，等待玩家抉择 */
+export interface CunDangChongTu {
+  cunDang: unknown;
+  gongXun: unknown;
+  banBen: number;
+}
+
 export interface AuthState {
   isLoggedIn: boolean;
   currentDaoHao: string | null;
   /** 当前走的是服务端还是本地存档 */
   moShi: DengLuMoShi;
+  /** 会话恢复阶段：水合后先恢复，再允许守卫放行 */
+  huiFuZhuangTai: HuiFuZhuangTai;
+  /** 当前存档版本号（server 模式乐观并发控制） */
+  cunDangBanBen: number;
+  /** 非空时说明存在未决冲突，自动同步暂停并弹框 */
+  cunDangChongTu: CunDangChongTu | null;
 
   zhuCe: (
     daoHao: string,
@@ -62,8 +79,20 @@ export interface AuthState {
 
   initFromStorage: () => void;
 
-  /** 把当前修士存档推到服务端（仅 server 模式生效） */
-  shangChuanCunDang: (cunDang: XiuShi, gongXun?: { zhi: number; dengJi: string }) => Promise<void>;
+  /** 把当前修士存档推到服务端（仅 server 模式生效）；keepalive 用于页面卸载时保活 */
+  shangChuanCunDang: (
+    cunDang: XiuShi,
+    gongXun?: { zhi: number; dengJi: string },
+    keepalive?: boolean
+  ) => Promise<void>;
+  /** 水合后恢复会话与云端存档（503/网络回落本地，401 才登出） */
+  huiFuHuiHua: () => Promise<void>;
+  /** 采用云端冲突存档，丢弃本机未同步改动 */
+  caiYongYunDuanCunDang: () => void;
+  /** 以本机进度覆盖云端（显式 last-write-wins） */
+  fuGaiYunDuanCunDang: () => Promise<void>;
+  /** 关闭冲突弹框，稍后再处理 */
+  qingKongChongTu: () => void;
 }
 
 /** 服务端接口是否可用（503 / 网络异常都视为不可用） */
@@ -91,8 +120,8 @@ async function qingQiuJieKou(
 /** 恢复修士存档到 store */
 function huiFuCunDang(cunDang: unknown, daoHao: string, gongXunZhi: number) {
   const xiuShiStore = useXiuShiStore.getState();
-  if (cunDang && typeof cunDang === "object" && "zhuanShu" in (cunDang as object)) {
-    const x = cunDang as XiuShi;
+  const x = guiFanHuaCunDang(cunDang);
+  if (x) {
     xiuShiStore.setXiuShi({ ...x, mingCheng: x.mingCheng || daoHao });
   }
   xiuShiStore.setGongXun(gongXunZhi);
@@ -104,6 +133,9 @@ export const useAuthStore = create<AuthState>()(
       isLoggedIn: false,
       currentDaoHao: null,
       moShi: null,
+      huiFuZhuangTai: "idle",
+      cunDangBanBen: 0,
+      cunDangChongTu: null,
 
       daoHaoYiZhanYong: (daoHao: string): boolean => {
         const users = readAllUsers();
@@ -127,7 +159,13 @@ export const useAuthStore = create<AuthState>()(
 
         if (fu.keYong) {
           if (fu.cuoWu) return { ok: false, msg: fu.cuoWu };
-          set({ isLoggedIn: true, currentDaoHao: ming, moShi: "server" });
+          set({
+            isLoggedIn: true,
+            currentDaoHao: ming,
+            moShi: "server",
+            huiFuZhuangTai: "yiJiuXu",
+            cunDangBanBen: 0,
+          });
           writeCurrentDaoHao(ming);
           useXiuShiStore.getState().setXiuShi(xiuShiData);
           useXiuShiStore.getState().setGongXun(0);
@@ -175,7 +213,13 @@ export const useAuthStore = create<AuthState>()(
           if (fu.cuoWu) return { ok: false, msg: fu.cuoWu };
           const jieGuo = fu.jieGuo ?? {};
           const gongXun = jieGuo.gongXun as { zhi?: number } | undefined;
-          set({ isLoggedIn: true, currentDaoHao: ming, moShi: "server" });
+          set({
+            isLoggedIn: true,
+            currentDaoHao: ming,
+            moShi: "server",
+            huiFuZhuangTai: "yiJiuXu",
+            cunDangBanBen: Number(jieGuo.banBen) || 0,
+          });
           writeCurrentDaoHao(ming);
           huiFuCunDang(jieGuo.cunDang, ming, Number(gongXun?.zhi ?? 0));
           return { ok: true, msg: "接入仙网成功" };
@@ -205,17 +249,123 @@ export const useAuthStore = create<AuthState>()(
         writeCurrentDaoHao(null);
       },
 
-      shangChuanCunDang: async (cunDang, gongXun) => {
+      shangChuanCunDang: async (cunDang, gongXun, keepalive = false) => {
         if (get().moShi !== "server") {
           // 本地模式：写回 users 表（沿用原有存档机制）
           const daoHao = get().currentDaoHao;
           if (daoHao) updateXiuShiData(daoHao, cunDang);
           return;
         }
-        await qingQiuJieKou("/api/cun-dang", {
-          method: "PUT",
-          body: JSON.stringify({ cunDang, gongXun }),
-        });
+        if (get().huiFuZhuangTai !== "yiJiuXu") return;
+        if (get().cunDangChongTu) return; // 存在未决冲突时停止自动同步，避免静默覆盖
+        const banBen = get().cunDangBanBen;
+        try {
+          const r = await fetch("/api/cun-dang", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            keepalive,
+            body: JSON.stringify({ cunDang, gongXun, banBen }),
+          });
+          if (r.status === 503) return;
+          const tiWen = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+          if (r.status === 409) {
+            if (tiWen.code === "CUN_DANG_CONFLICT") {
+              set({
+                cunDangChongTu: {
+                  cunDang: tiWen.cunDang,
+                  gongXun: tiWen.gongXun,
+                  banBen: Number(tiWen.banBen) || 0,
+                },
+              });
+            }
+            return;
+          }
+          if (!r.ok) return;
+          const xinBanBen = Number(tiWen.banBen);
+          if (Number.isFinite(xinBanBen)) set({ cunDangBanBen: xinBanBen });
+        } catch {
+          // 网络异常静默，下次变更再试
+        }
+      },
+
+      /**
+       * 水合后恢复会话与云端存档：
+       * - 503 / 网络异常 → 回落本地存档（initFromStorage），不清会话
+       * - 401 → 会话失效，登出
+       * - 200 → 载入云端存档与功勋
+       * 守卫必须等 huiFuZhuangTai === "yiJiuXu" 才放行，避免刷新先闪默认假数据。
+       */
+      huiFuHuiHua: async () => {
+        if (get().huiFuZhuangTai === "huiFuZhong") return;
+        set({ huiFuZhuangTai: "huiFuZhong" });
+        try {
+          const r = await fetch("/api/auth/me", { cache: "no-store" });
+          if (r.status === 503) {
+            get().initFromStorage();
+            return;
+          }
+          if (r.status === 401) {
+            set({
+              isLoggedIn: false,
+              currentDaoHao: null,
+              moShi: null,
+              cunDangBanBen: 0,
+            });
+            writeCurrentDaoHao(null);
+            return;
+          }
+          if (!r.ok) throw new Error(`me HTTP ${r.status}`);
+          const tiWen = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+          const daoHao = typeof tiWen.daoHao === "string" ? tiWen.daoHao : null;
+          if (!daoHao) {
+            get().initFromStorage();
+            return;
+          }
+          set({
+            isLoggedIn: true,
+            currentDaoHao: daoHao,
+            moShi: "server",
+            cunDangBanBen: Number(tiWen.banBen) || 0,
+          });
+          writeCurrentDaoHao(daoHao);
+          const x = guiFanHuaCunDang(tiWen.cunDang);
+          if (x) {
+            useXiuShiStore.getState().setXiuShi({ ...x, mingCheng: x.mingCheng || daoHao });
+          } else {
+            get().initFromStorage();
+          }
+          useXiuShiStore.getState().setGongXun(tiQuGongXunZhi(tiWen.gongXun));
+        } catch {
+          get().initFromStorage();
+        } finally {
+          set({ huiFuZhuangTai: "yiJiuXu" });
+        }
+      },
+
+      qingKongChongTu: () => set({ cunDangChongTu: null }),
+
+      caiYongYunDuanCunDang: () => {
+        const chongTu = get().cunDangChongTu;
+        if (!chongTu) return;
+        const x = guiFanHuaCunDang(chongTu.cunDang);
+        const daoHao = get().currentDaoHao;
+        if (x) {
+          useXiuShiStore.getState().setXiuShi({
+            ...x,
+            mingCheng: x.mingCheng || daoHao || "无名修士",
+          });
+        }
+        useXiuShiStore.getState().setGongXun(tiQuGongXunZhi(chongTu.gongXun));
+        set({ cunDangBanBen: chongTu.banBen, cunDangChongTu: null });
+      },
+
+      fuGaiYunDuanCunDang: async () => {
+        const chongTu = get().cunDangChongTu;
+        if (!chongTu) return;
+        // 以云端最新版本号为基底，把本机进度强制推上去（显式覆盖）
+        set({ cunDangBanBen: chongTu.banBen, cunDangChongTu: null });
+        const s = useXiuShiStore.getState();
+        await get().shangChuanCunDang(s.xiuShi, { zhi: s.gongXunZhi, dengJi: s.gongXunDengJi });
       },
 
       initFromStorage: () => {
@@ -244,12 +394,10 @@ export const useAuthStore = create<AuthState>()(
         currentDaoHao: state.currentDaoHao,
         moShi: state.moShi,
       }),
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          setTimeout(() => {
-            state.initFromStorage();
-          }, 0);
-        }
+      onRehydrateStorage: () => () => {
+        // 水合完成后统一走 huiFuHuiHua：server 模式调 /api/auth/me 恢复，
+        // 无库（503）或网络异常再回落本地 initFromStorage。
+        void useAuthStore.getState().huiFuHuiHua();
       },
     }
   )

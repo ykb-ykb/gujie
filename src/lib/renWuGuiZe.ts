@@ -7,7 +7,7 @@
  */
 
 import { FA_BU_GUI_ZE } from "@/types";
-import type { ChiLingDengJi } from "@/types";
+import type { ChiLingDengJi, HuoBiLeiXing } from "@/types";
 
 /** 中文数字 → 转数 */
 const ZHUAN_SHU_YING_SHE: Record<string, number> = {
@@ -73,11 +73,30 @@ export function jiSuanFaBuFeiYong(
   return { shouXuFei, zongJiKouChu: baoChouShuLiang + shouXuFei };
 }
 
+/** 从敕令报酬文本解析可实际发放的货币；非货币报酬返回 null */
+export function jieXiHuoBiBaoChou(
+  baoChou: string,
+): { huoBi: HuoBiLeiXing; shuLiang: number } | null {
+  const piPei = baoChou.trim().match(/^([1-9]\d*)块(仙元石|元石)$/);
+  if (!piPei) return null;
+  const shuLiang = Number(piPei[1]);
+  if (
+    !Number.isFinite(shuLiang) ||
+    !Number.isInteger(shuLiang) ||
+    !Number.isSafeInteger(shuLiang) ||
+    shuLiang <= 0
+  ) {
+    return null;
+  }
+  return { huoBi: piPei[2] as HuoBiLeiXing, shuLiang };
+}
+
 /**
  * 校验是否可接取敕令
- * 约束一：同时进行中任务不得超过 3 个
- * 约束二：接取者境界不得低于推荐境界超过 2 转（高境界接低役不受限）
+ * 约束一：专属敕令仅限当前所属势力成员
+ * 约束二：同时进行中任务不得超过 3 个
  * 约束三：散修不得接取生死杀局级敕令
+ * 约束四：接取者境界不得低于推荐境界超过 2 转（高境界接低役不受限）
  */
 export function jiaoYanJieQuChiLing(canShu: {
   tuiJianJingJie: string;
@@ -85,22 +104,34 @@ export function jiaoYanJieQuChiLing(canShu: {
   zaiBanShu: number;
   fengXianDengJi?: string;
   shiFouSanXiu?: boolean;
+  xianDingShiLiId?: string;
+  dangQianShiLiId?: string;
 }): RenWuJiaoYanJieGuo {
-  // 约束一：同时持有上限
+  // 约束一：专属势力身份
+  if (
+    canShu.xianDingShiLiId &&
+    canShu.xianDingShiLiId !== canShu.dangQianShiLiId
+  ) {
+    return {
+      tongGuo: false,
+      cuoWu: "此为势力专属敕令，仅限该势力当前成员接取。",
+    };
+  }
+  // 约束二：同时持有上限
   if (canShu.zaiBanShu >= FA_BU_GUI_ZE.tongShiZuiDuo) {
     return {
       tongGuo: false,
       cuoWu: `同时至多持有 ${FA_BU_GUI_ZE.tongShiZuiDuo} 个进行中任务，请先完成或放弃其一。`,
     };
   }
-  // 约束三：散修不得接取生死杀局
+  // 约束三：散修不得接取生死杀局（按当前所属势力判断，而非出身）
   if (canShu.shiFouSanXiu && canShu.fengXianDengJi === "生死杀局") {
     return {
       tongGuo: false,
       cuoWu: "散修无宗门庇护，不得接取生死杀局级天道敕令。",
     };
   }
-  // 约束二：接取境界差距（仅校验低于推荐境界的情况，高境界接低役不受限）
+  // 约束四：接取境界差距（仅校验低于推荐境界的情况，高境界接低役不受限）
   const tuiJian = jieXiJingJieZhuanShu(canShu.tuiJianJingJie);
   if (tuiJian !== null) {
     const chaJu = tuiJian - canShu.dangQianZhuanShu;

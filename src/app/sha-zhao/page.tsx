@@ -7,7 +7,7 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
 import { shaZhaoList, liuPaiList } from "@/data/mock";
-import type { ShaZhao, ShaZhaoXiaoGuoFenLei } from "@/types";
+import type { ShaZhao } from "@/types";
 import { ShaZhaoLeiXing, SHA_ZHAO_BEN_ZHI } from "@/types";
 
 /**
@@ -28,6 +28,13 @@ const LEI_XING_OPTIONS = [
   { key: ShaZhaoLeiXing.HUN_XIU_FU_NENG, label: "魂修赋能" },
 ];
 
+// ========== 仙凡筛选选项 ==========
+const JING_JIE_OPTIONS = [
+  { key: "all", label: "全部" },
+  { key: "fan", label: "凡道杀招" },
+  { key: "xian", label: "仙道杀招" },
+];
+
 // ========== 效果筛选选项 ==========
 const XIAO_GUO_OPTIONS = [
   { key: "all", label: "全部" },
@@ -36,6 +43,7 @@ const XIAO_GUO_OPTIONS = [
   { key: "挪移", label: "挪移" },
   { key: "治疗", label: "治疗" },
   { key: "侦查", label: "侦查" },
+  { key: "辅助", label: "辅助" },
 ];
 
 // ========== 杀招类型颜色映射 ==========
@@ -100,7 +108,7 @@ function ShaZhaoCard({ shaZhao, index }: { shaZhao: ShaZhao; index: number }) {
       <GuCard
         variant={cardVariant}
         glow={hasGlow}
-        className="p-3 cursor-pointer h-full flex flex-col"
+        className="p-3 h-full flex flex-col"
       >
         {/* 顶部：杀招类型标签 */}
         <div className="flex items-start justify-between mb-3">
@@ -114,18 +122,18 @@ function ShaZhaoCard({ shaZhao, index }: { shaZhao: ShaZhao; index: number }) {
           >
             {shaZhao.leiXingFenLei}
           </div>
-          {/* 仙道杀招/仙蛊残方 标识 */}
-          {(isXianDao || isCanFang) && (
-            <div
-              className="px-1.5 py-0.5 border border-[var(--xian-gold)] font-mono text-[9px] tracking-wider"
-              style={{
-                color: "var(--xian-gold)",
-                backgroundColor: "rgba(197, 160, 89, 0.15)",
-              }}
-            >
-              {isCanFang ? "仙蛊残方" : "仙道杀招"}
-            </div>
-          )}
+          {/* 凡道/仙道/仙蛊残方标识 */}
+          <div
+            className="px-1.5 py-0.5 border font-mono text-[9px] tracking-wider"
+            style={{
+              color: isXianDao || isCanFang ? "var(--xian-gold)" : "var(--xian-muted)",
+              borderColor: isXianDao || isCanFang ? "var(--xian-gold)" : "var(--xian-line)",
+              backgroundColor:
+                isXianDao || isCanFang ? "rgba(197, 160, 89, 0.15)" : "transparent",
+            }}
+          >
+            {isCanFang ? "仙蛊残方" : isXianDao ? "仙道杀招" : "凡道杀招"}
+          </div>
         </div>
 
         {/* 中间：杀招名称 */}
@@ -160,6 +168,23 @@ function ShaZhaoCard({ shaZhao, index }: { shaZhao: ShaZhao; index: number }) {
             </span>
           </div>
         </div>
+
+        <details className="mt-2 pt-2 border-t border-[var(--xian-line)]/60 group">
+          <summary className="cursor-pointer select-none font-mono text-[10px] text-[var(--xian-primary)] tracking-wider">
+            蛊方详情
+          </summary>
+          <div className="mt-2 space-y-2 font-mono text-[10px] leading-relaxed text-[var(--xian-muted)]">
+            <p>{shaZhao.miaoShu || "暂无杀招描述。"}</p>
+            <p>
+              <span className="text-[var(--xian-primary)]">核心：</span>
+              {shaZhao.heXinGuChong.join("、")}
+            </p>
+            <p>
+              <span className="text-[var(--xian-primary)]">辅助：</span>
+              {shaZhao.fuZhuGuChong.length > 0 ? shaZhao.fuZhuGuChong.join("、") : "无"}
+            </p>
+          </div>
+        </details>
       </GuCard>
     </motion.div>
   );
@@ -167,6 +192,8 @@ function ShaZhaoCard({ shaZhao, index }: { shaZhao: ShaZhao; index: number }) {
 
 // ========== 筛选栏组件 ==========
 function ShaiXuanLan({
+  jingJie,
+  setJingJie,
   leiXing,
   setLeiXing,
   xiaoGuo,
@@ -177,6 +204,8 @@ function ShaiXuanLan({
   isOpen,
   onClose,
 }: {
+  jingJie: string;
+  setJingJie: (v: string) => void;
   leiXing: string;
   setLeiXing: (v: string) => void;
   xiaoGuo: string;
@@ -189,6 +218,32 @@ function ShaiXuanLan({
 }) {
   const filterContent = (
     <div className="space-y-5">
+      {/* 仙凡筛选 */}
+      <div>
+        <h4 className="font-mono text-xs text-[var(--xian-primary)] mb-2 tracking-wider">
+          ◇ 仙 凡
+        </h4>
+        <div className="grid grid-cols-3 gap-1.5">
+          {JING_JIE_OPTIONS.map((opt) => {
+            const active = jingJie === opt.key;
+            return (
+              <button
+                key={opt.key}
+                onClick={() => setJingJie(opt.key)}
+                className="py-1.5 px-1 font-mono text-[10px] tracking-wider border transition-all duration-200"
+                style={{
+                  borderColor: active ? "var(--xian-primary)" : "var(--xian-line)",
+                  color: active ? "var(--xian-primary)" : "var(--xian-muted)",
+                  backgroundColor: active ? "rgba(197, 160, 89, 0.08)" : "transparent",
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* 类型筛选 */}
       <div>
         <h4 className="font-mono text-xs text-[var(--xian-primary)] mb-2 tracking-wider">
@@ -392,6 +447,7 @@ function BenZhiTiShi() {
 
 // ========== 主页面 ==========
 export default function ShaZhaoTuLuPage() {
+  const [jingJie, setJingJie] = useState<string>("all");
   const [leiXing, setLeiXing] = useState<string>("all");
   const [xiaoGuo, setXiaoGuo] = useState<string>("all");
   const [liuPai, setLiuPai] = useState<string>("all");
@@ -402,6 +458,9 @@ export default function ShaZhaoTuLuPage() {
   const filteredList = useMemo(() => {
     const ci = souSuoCi.trim().toLowerCase();
     return shaZhaoList.filter((sz) => {
+      // 仙凡筛选
+      if (jingJie === "fan" && sz.shiXianDaoShaZhao) return false;
+      if (jingJie === "xian" && !sz.shiXianDaoShaZhao) return false;
       // 类型筛选
       if (leiXing !== "all" && sz.leiXingFenLei !== leiXing) return false;
       // 效果筛选
@@ -411,27 +470,30 @@ export default function ShaZhaoTuLuPage() {
         const szLiuPaiList = sz.liuPai.split("+");
         if (!szLiuPaiList.includes(liuPai)) return false;
       }
-      // 搜索：杀招名称、所属流派、所需蛊虫（第五十七章）
+      // 搜索：杀招名称、所属流派、所需蛊虫与设定说明
       if (ci) {
         const mingZhong =
           sz.mingCheng.toLowerCase().includes(ci) ||
           sz.liuPai.toLowerCase().includes(ci) ||
-          sz.suoXuGuChong.some((g) => g.toLowerCase().includes(ci));
+          sz.suoXuGuChong.some((g) => g.toLowerCase().includes(ci)) ||
+          sz.miaoShu?.toLowerCase().includes(ci);
         if (!mingZhong) return false;
       }
       return true;
     });
-  }, [leiXing, xiaoGuo, liuPai, souSuoCi]);
+  }, [jingJie, leiXing, xiaoGuo, liuPai, souSuoCi]);
 
   // 重置筛选
   const handleReset = () => {
+    setJingJie("all");
     setLeiXing("all");
     setXiaoGuo("all");
     setLiuPai("all");
   };
 
-  // 统计仙道杀招和仙蛊残方数量
+  // 统计凡道、仙道杀招和仙蛊残方数量
   const xianDaoCount = filteredList.filter((s) => s.shiXianDaoShaZhao).length;
+  const fanDaoCount = filteredList.length - xianDaoCount;
   const canFangCount = filteredList.filter((s) => s.shiXianGuCanFang).length;
 
   return (
@@ -461,6 +523,8 @@ export default function ShaZhaoTuLuPage() {
         <div className="flex gap-6">
           {/* 左侧筛选栏 */}
           <ShaiXuanLan
+            jingJie={jingJie}
+            setJingJie={setJingJie}
             leiXing={leiXing}
             setLeiXing={setLeiXing}
             xiaoGuo={xiaoGuo}
@@ -527,7 +591,7 @@ export default function ShaZhaoTuLuPage() {
                   共 <span className="text-[var(--xian-primary)]">{filteredList.length}</span> 招杀招
                 </span>
                 <span className="font-mono text-[10px] text-[var(--xian-muted)]/60">
-                  仙道 {xianDaoCount} · 残方 {canFangCount}
+                  凡道 {fanDaoCount} · 仙道 {xianDaoCount} · 残方 {canFangCount}
                 </span>
               </div>
               <span className="font-mono text-[10px] text-[var(--xian-muted)]/60">

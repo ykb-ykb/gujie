@@ -321,6 +321,20 @@ function RuKouKaPian() {
       color: "#8D6E63",
       delay: 0.6,
     },
+    {
+      key: "du-jie",
+      title: "仙窍应劫",
+      desc:
+        xiuShi.zhuanShu < 6
+          ? "开辟仙窍后开启"
+          : (xiuShi.zaiJieDaoJiShi ?? 0) > 0
+            ? `灾劫尚余 ${xiuShi.zaiJieDaoJiShi} 年`
+            : "灾劫已至，可前往应劫",
+      icon: "劫",
+      path: "/du-jie",
+      color: "var(--xian-danger)",
+      delay: 0.65,
+    },
   ];
 
   return (

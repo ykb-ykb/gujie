@@ -183,6 +183,15 @@ src/
 - ✅ **香火称号**：从"香客"到"殿堂护法"共8级
 - ✅ **香火名录**：全服供奉排行榜
 
+### 11. 公开资料库与搜索收录
+- ✅ **免登录资料页**：万蛊图录（含全部详情/分类）、天地秘境、杀招谱、尊者录、五域地图、势力名录、关于
+- ✅ **图录首屏 SSR**：192 张蛊虫卡片以真实 `<a href>` 输出，不依赖 JS 也能抓取
+- ✅ **分类聚合页**：一转至九转 9 页 + 37 个流派页 + 分类总览，URL 使用拼音 slug
+- ✅ **sitemap.xml**：248 条公开 URL；**robots.txt**：内页与 API 禁止收录
+- ✅ **元数据**：metadataBase、canonical、OpenGraph、Twitter Card、Article/BreadcrumbList/CollectionPage JSON-LD
+- ✅ **内链**：列表 → 详情、详情 → 转数/流派/同类、分类 → 彼此
+- ✅ **站点根地址**：通过 `NEXT_PUBLIC_SITE_URL` 配置，未配置时回落到线上 IP
+
 ---
 
 ## 四、测试指南
@@ -249,6 +258,14 @@ src/
 1. 访问 `/tian-di-mi-jing`
 2. 查看18处秘境列表
 3. 点击进入秘境，查看进入警告
+
+#### 测试10：公开资料库与 SEO
+1. 退出登录（或使用无痕窗口）直接访问 `/wan-gu-tu-lu`，应能看到 192 只蛊虫，不再跳转登录页
+2. 查看网页源码，确认卡片是 `<a href="/wan-gu-tu-lu/...">`，而不是纯 JS 跳转
+3. 访问 `/wan-gu-tu-lu/zhuan-shu/6`、`/wan-gu-tu-lu/liu-pai/zhou-dao`、`/wan-gu-tu-lu/fen-lei`
+4. 访问 `/wan-gu-tu-lu/chun-qiu-chan`，查看面包屑、同流派/同转数链接与 canonical
+5. 访问 `/sitemap.xml` 与 `/robots.txt`，确认 248 条公开 URL、内页被禁止收录
+6. 访问 `/xian-ji`，未登录仍应被守卫拦截
 
 ---
 
@@ -352,6 +369,7 @@ npm run build
 |--------|------|:----:|
 | `DATABASE_URL` | PostgreSQL 连接串；留空则回落到本地存档模式 | 推荐 |
 | `SESSION_SECRET` | 登录 cookie 签名密钥，32 位以上随机串 | ✅ |
+| `NEXT_PUBLIC_SITE_URL` | 站点根地址，用于 sitemap/canonical/分享卡片；未配置回落到线上 IP | 绑定域名后必填 |
 
 > ⚠️ **重要**：真实密钥切勿写入代码或 .env.example。本地开发请复制 .env.example 为 .env.local 后填入。
 

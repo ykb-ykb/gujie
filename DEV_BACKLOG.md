@@ -5,7 +5,26 @@
 
 ---
 
-## 已完成（本轮）
+## 已完成（第二轮 · 公开资料库与 SEO）
+
+- [x] **登录守卫开放资料库**：`/wan-gu-tu-lu`（含详情/分类）、`/tian-di-mi-jing`、`/sha-zhao`、`/zun-zhe-lu`、`/wu-yu`、`/shi-li` 未登录可看；游戏内页仍需登录
+- [x] **图录首屏 SSR**：移除 `ssr: false`，192 张卡片以真实 `<a href>` 进入首屏 HTML
+- [x] **卡片可抓取**：`div + onClick` 改为 `next/link`，补 `aria-label`
+- [x] **转数聚合页**：`/wan-gu-tu-lu/zhuan-shu/[1-9]` 静态生成 9 页
+- [x] **流派聚合页**：`/wan-gu-tu-lu/liu-pai/[slug]` 拼音 slug，静态生成 37 页
+- [x] **分类总览页**：`/wan-gu-tu-lu/fen-lei`
+- [x] **sitemap.xml**：248 条公开 URL；**robots.txt**：公开放行、内页禁止、声明 sitemap
+- [x] **metadataBase / canonical / OpenGraph / JSON-LD**：站点级 + 图录 + 详情 + 分类
+- [x] **内链三角**：列表 → 详情、详情 → 转数/流派/同类、分类 → 彼此
+- [x] **公开资料页独立 metadata**：秘境/杀招/尊者/五域/势力/关于
+- [x] **顺手修复**：两处黑客绿徽章改暗金；详情页 React 19 `setState` effect lint 错误；未使用变量
+- [x] 验证：`tsc` 0 错误、改动文件 ESLint 0 告警、`next build` 成功（108 静态页）、sitemap 248 条 URL 逐条 200、路由 curl 冒烟通过
+- [x] 决策记录：`NEXT_ROUND_DECISION.md`
+- [ ] 已知限制：`cacheComponents` 禁止 `dynamicParams=false`，不存在的分类/蛊虫 URL 返回 200 错误壳（已加 `noindex`）；要真 404 需关 PPR 或反代层白名单
+
+---
+
+## 已完成（上一轮）
 
 - [x] `tsconfig.json` 把 `参考站数据/` 排除出类型检查（此前 `tsc --noEmit` 因导出的代码块报 8 个语法错误）
 - [x] `.gitignore` 排除 `参考站数据/`，避免 23 MB 对话数据进仓库
@@ -29,10 +48,10 @@
 
 ### P1
 
-- [ ] 论坛帖子 / 传讯私信不持久化（`lun-dao`、`chuan-xun` 用组件内 state，切页即丢）
-- [ ] 势力专属任务池：`zhuanShuRenWuBiao` 字段存在但无数据、无筛选、无 UI
-- [ ] 任务提交即完成，缺「待审核」态（枚举里已有 `DAI_SHEN_HE`，未使用）
-- [ ] 仙蛊持有追踪：`ChiYouLiShi` 未真正用于判定仙蛊唯一性
+- [x] 论坛帖子 / 传讯私信已落库（`/api/lun-dao`、`/api/chuan-xun`；无库时本地降级）
+- [x] 势力专属任务池：已为 26 个可结缘势力各生成 1 道专属外务，接取/完成双重复核
+- [ ] 任务提交即完成，缺「待审核」态（枚举里已有 `DAI_SHEN_HE`，目前只有文案映射，未进入提交流程）
+- [x] 仙蛊持有追踪：`/api/xian-gu/chi-you` 全服登记 + 唯一性校验
 
 ### P2
 
@@ -51,12 +70,28 @@
   - 前端：`authStore` 改双模式（server 优先，503/网络失败回落 localStorage），`CunDangTongBu` 1.5s 防抖上传
   - 端到端验证 8/8 通过（含中文道号、重复注册 409、错误密钥 401、存档读写、登出）
   - 未配 `DATABASE_URL` 时全站照常可用，只是回到单机存档
-- [ ] **B 类阶段二**：论坛帖、传讯私信、宝黄天交易、天道敕令搬上服务端（需要规范化表结构，不再用 JSON 存档）
+- [ ] **B 类阶段二（进行中）**：论坛帖、传讯私信、宝黄天交易、天道敕令搬上服务端（需要规范化表结构，不再用 JSON 存档）
+  - [x] 论坛 `/api/lun-dao`、传讯 `/api/chuan-xun`、拍卖 `/api/auction/*`、颁布任务 `/api/ren-wu` 已有服务端接口
+  - [ ] 仍需逐项复核无库降级路径、旧 JSON 存档字段与规范化表结构的一致性
 - [ ] 地灵对话接真实大模型（现在是 `src/lib/diLingAI.ts` 的确定性规则引擎）
 
 ---
 
-## 本轮改动涉及的文件
+## 第二轮改动涉及的文件
+
+新增：`src/lib/siteUrl.ts`、`src/constants/wanGuFenLei.ts`、`src/components/GuChongLianJieKa.tsx`、
+`src/components/GuChongSuoYin.tsx`、`src/app/sitemap.ts`、`src/app/robots.ts`、
+`src/app/wan-gu-tu-lu/zhuan-shu/[zhuanShu]/page.tsx`、`src/app/wan-gu-tu-lu/liu-pai/[liuPai]/page.tsx`、
+`src/app/wan-gu-tu-lu/fen-lei/page.tsx`、`src/app/{tian-di-mi-jing,sha-zhao,zun-zhe-lu,wu-yu,shi-li,guan-yu}/layout.tsx`、
+`NEXT_ROUND_DECISION.md`
+
+修改：`src/app/layout.tsx`、`src/app/wan-gu-tu-lu/page.tsx`、`src/app/wan-gu-tu-lu/WanGuTuLuClient.tsx`、
+`src/app/wan-gu-tu-lu/[guChongId]/page.tsx`、`src/app/wan-gu-tu-lu/[guChongId]/GuChongDetailClient.tsx`、
+`src/components/DengLuShouWei.tsx`、`next.config.ts`、`.env.example`
+
+---
+
+## 上一轮改动涉及的文件
 
 新增：`src/constants/zhenYuan.ts`、`src/lib/shiJieShiJian.ts`、`src/lib/zhiFuPeiZhi.ts`、
 `src/components/ShiJieShiJianZhuShou.tsx`、`src/components/DengLuShouWei.tsx`

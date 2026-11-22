@@ -16,6 +16,8 @@ export interface ChuanChengGuanKa {
   neiRong: string;
   /** 失败后果 */
   shiBaiHouGuo: string;
+  /** 通过本关后获得的传承内容 */
+  tongGuoJiangLi?: string;
 }
 
 /** 考验关卡 —— 传承关卡的别名，用于探索流程 */
@@ -35,6 +37,14 @@ export interface LiLiangChuanCheng {
   zhenYing: ChuanChengZhenYing;
   /** 所属道途 */
   daoTu: string;
+  /** 独立背景介绍，缺省时由详情页使用通用描述 */
+  jianJie?: string;
+  /** 进入传承前需要知晓的线索与准备 */
+  jinRuXuZhi?: string;
+  /** 最终奖励的逐项说明 */
+  jiangLiMingXi?: string[];
+  /** 原著依据与游戏化补全范围 */
+  kaoJuShuoMing?: string;
   /** 关卡总数 */
   guanKaShu: number;
   /** 关卡详情 */

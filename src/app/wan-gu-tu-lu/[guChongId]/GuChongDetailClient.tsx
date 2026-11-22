@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import WarningBanner from "@/components/WarningBanner";
@@ -9,7 +10,12 @@ import DiBuDaoHang from "@/components/DiBuDaoHang";
 import HeLianTree from "@/components/HeLianTree";
 import { guChongList } from "@/data/mock";
 import { quGuChongHuoQuTuJing, GU_HUO_QU_TUI_YAN_SHUO_MING } from "@/constants/guHuoQuTuJing";
-import type { GuChong } from "@/types";
+import {
+  guChongLuJing,
+  guDeLiuPaiLuJing,
+  shouGeLiuPai,
+  zhuanShuLuJing,
+} from "@/constants/wanGuFenLei";
 import { WEI_YANG_JING_GAO } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 
@@ -56,6 +62,29 @@ export default function GuChongDetailClient({
     [guChong]
   );
 
+  // 同类蛊虫：同流派 / 同转数，给读者与爬虫都留一条横向路径
+  const tongPaiGuChong = useMemo(() => {
+    if (!guChong) return [];
+    const pai = shouGeLiuPai(guChong);
+    return guChongList
+      .filter(
+        (gu) => gu.id !== guChong.id && gu.liuPai.split("、").includes(pai)
+      )
+      .slice(0, 6);
+  }, [guChong]);
+
+  const tongZhuanGuChong = useMemo(() => {
+    if (!guChong) return [];
+    return guChongList
+      .filter(
+        (gu) =>
+          gu.id !== guChong.id &&
+          gu.zhuanShu === guChong.zhuanShu &&
+          !tongPaiGuChong.some((tongPai) => tongPai.id === gu.id)
+      )
+      .slice(0, 6);
+  }, [guChong, tongPaiGuChong]);
+
   // 仙蛊唯一 · 天机登记
   const [chiYouZhe, setChiYouZhe] = useState<string | null>(null);
   const [shiBenRen, setShiBenRen] = useState(false);
@@ -68,7 +97,6 @@ export default function GuChongDetailClient({
   useEffect(() => {
     if (!guChong || !guChong.shiXianGu || !guChong.weiYiXing) return;
     let quXiao = false;
-    setTianJiZhuangTai("chaXun");
     fetch(`/api/xian-gu/chi-you?guChongId=${encodeURIComponent(guChong.id)}`)
       .then(async (r) => {
         if (quXiao) return;
@@ -162,32 +190,46 @@ export default function GuChongDetailClient({
   const hasHeLianLuXian =
     guChong.heLianLuXian && guChong.heLianLuXian.length > 0;
 
+  const liuPaiFenLeiLuJing = guDeLiuPaiLuJing(guChong);
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
       {/* 1. 顶部滚动警告横幅 */}
       <WarningBanner variant={isXianGu ? "gold" : "green"} />
 
-      {/* 2. 返回按钮 + 页面标题 */}
-      <motion.div
+      {/* 2. 面包屑：图录 / 转数 / 流派 / 本蛊 */}
+      <motion.nav
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1 }}
-        className="flex items-center gap-3 px-4 py-3 border-b border-[var(--xian-line)]"
+        className="flex flex-wrap items-center gap-1.5 px-4 py-3 border-b border-[var(--xian-line)] font-mono text-[10px] text-[var(--xian-muted)]"
       >
-        <button
-          onClick={() => router.back()}
-          className="hover:opacity-70 transition-opacity font-mono text-sm"
-          style={{ color: primaryColor }}
+        <Link href="/wan-gu-tu-lu" className="hover:text-[var(--xian-gold)]">
+          万蛊图录
+        </Link>
+        <span>/</span>
+        <Link
+          href={zhuanShuLuJing(guChong.zhuanShu)}
+          className="hover:text-[var(--xian-gold)]"
         >
-          ← 返回
-        </button>
-        <h1
-          className="title-serif text-base tracking-wider"
-          style={{ color: primaryColor }}
-        >
-          蛊虫详情
-        </h1>
-      </motion.div>
+          {zhuanShuStr}转
+        </Link>
+        <span>/</span>
+        {liuPaiFenLeiLuJing && (
+          <>
+            <Link
+              href={liuPaiFenLeiLuJing}
+              className="hover:text-[var(--xian-gold)]"
+            >
+              {shouGeLiuPai(guChong)}
+            </Link>
+            <span>/</span>
+          </>
+        )}
+        <span className="truncate" style={{ color: primaryColor }}>
+          {guChong.mingCheng}
+        </span>
+      </motion.nav>
 
       {/* 主内容区 */}
       <div className="flex-1 px-4 py-4 space-y-4 max-w-md mx-auto w-full">
@@ -219,12 +261,12 @@ export default function GuChongDetailClient({
             )}
 
             {/* 蛊虫名称 */}
-            <h2
+            <h1
               className="title-serif text-3xl tracking-wider mb-4 leading-tight"
               style={{ color: primaryColor }}
             >
               {guChong.mingCheng}
-            </h2>
+            </h1>
 
             {/* 转数 + 流派 + 类型 */}
             <div className="flex flex-wrap gap-2 mb-4">
@@ -251,7 +293,7 @@ export default function GuChongDetailClient({
                     ? {
                         borderColor: "var(--xian-primary)",
                         color: "var(--xian-primary)",
-                        backgroundColor: "rgba(0, 255, 136, 0.08)",
+                        backgroundColor: "rgba(197, 160, 89, 0.12)",
                       }
                     : {
                         borderColor: "var(--xian-line)",
@@ -441,6 +483,67 @@ export default function GuChongDetailClient({
           </GuCard>
         </motion.div>
 
+        {/* ========== 区块二·附：同类蛊虫内链 ========== */}
+        {(tongPaiGuChong.length > 0 || tongZhuanGuChong.length > 0) && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.3 }}
+          >
+            <GuCard className="p-4">
+              <div className="flex items-center gap-2 mb-3 pb-2 border-b border-[var(--xian-line)]/50">
+                <span className="text-base" style={{ color: primaryColor }}>
+                  ◇
+                </span>
+                <h3
+                  className="title-serif text-sm tracking-wider"
+                  style={{ color: primaryColor }}
+                >
+                  同类蛊虫
+                </h3>
+              </div>
+
+              {tongPaiGuChong.length > 0 && (
+                <div className="mb-3">
+                  <div className="mb-1.5 font-mono text-[10px] tracking-wider text-[var(--xian-muted)]">
+                    同流派 · {shouGeLiuPai(guChong)}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tongPaiGuChong.map((gu) => (
+                      <Link
+                        key={gu.id}
+                        href={guChongLuJing(gu.id)}
+                        className="border border-[var(--xian-line)] px-2 py-1 font-mono text-[10px] text-[var(--xian-primary)]/80 transition-colors hover:border-[var(--xian-gold)] hover:text-[var(--xian-gold)]"
+                      >
+                        {gu.mingCheng}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {tongZhuanGuChong.length > 0 && (
+                <div>
+                  <div className="mb-1.5 font-mono text-[10px] tracking-wider text-[var(--xian-muted)]">
+                    同转数 · {zhuanShuStr}转
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tongZhuanGuChong.map((gu) => (
+                      <Link
+                        key={gu.id}
+                        href={guChongLuJing(gu.id)}
+                        className="border border-[var(--xian-line)] px-2 py-1 font-mono text-[10px] text-[var(--xian-primary)]/80 transition-colors hover:border-[var(--xian-gold)] hover:text-[var(--xian-gold)]"
+                      >
+                        {gu.mingCheng}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </GuCard>
+          </motion.div>
+        )}
+
         {/* ========== 区块三：仙蛊唯一性（仅仙蛊显示） ========== */}
         {isXianGu && guChong.chiYouLiShi && guChong.chiYouLiShi.length > 0 && (
           <motion.div
@@ -476,7 +579,6 @@ export default function GuChongDetailClient({
 
                 {guChong.chiYouLiShi.map((liShi, index) => {
                   const isCurrent = liShi.jieShuZhangJie === null;
-                  const isLast = index === guChong.chiYouLiShi!.length - 1;
 
                   return (
                     <motion.div

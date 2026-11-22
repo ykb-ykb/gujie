@@ -256,7 +256,9 @@ const XIAN_JING_TU_PO_XIAN_YUAN_SHI: Record<number, number> = {
 function getXianJingTuPoData(
   currentZhuan: number,
   daoHenShuLiang: number,
-  zaiJieDaoJiShi: number,
+  duJieCiShu: number,
+  xianYuanYuLiang: number,
+  xianYuanShangXian: number,
   liuPaiJingJie: string,
   xianYuanShi: number
 ): {
@@ -275,9 +277,9 @@ function getXianJingTuPoData(
         conditions: [
           {
             leiXing: "修为",
-            miaoShu: "红枣仙元积蓄充足",
-            shiFouManZu: false,
-            jinDu: "青提仙元",
+            miaoShu: "青提仙元积蓄充足",
+            shiFouManZu: xianYuanYuLiang >= xianYuanShangXian,
+            jinDu: `${xianYuanYuLiang}/${xianYuanShangXian}`,
           },
           {
             leiXing: "资源",
@@ -294,11 +296,11 @@ function getXianJingTuPoData(
           {
             leiXing: "特殊",
             miaoShu: "渡过 1 次灾劫",
-            shiFouManZu: zaiJieDaoJiShi < 20,
-            jinDu: zaiJieDaoJiShi < 20 ? "已渡过" : "待渡",
+            shiFouManZu: duJieCiShu >= 1,
+            jinDu: duJieCiShu >= 1 ? "已渡过" : "待渡",
           },
         ],
-        fangShi: "积累红枣仙元，渡劫淬炼仙窍，福地扩张。",
+        fangShi: "积累青提仙元，渡劫淬炼仙窍，福地扩张。",
         chengGongLv: 40,
         shiBaiHouGuo: "仙窍受损，福地缩水，沉睡百年方能苏醒。",
       };
@@ -724,7 +726,9 @@ function XiaCiTuPoCard({
     return getXianJingTuPoData(
       xiuShi.zhuanShu,
       daoHenShuLiang,
-      xiuShi.zaiJieDaoJiShi || 999,
+      xiuShi.duJieCiShu ?? 0,
+      getNengLiangYuLiang(xiuShi),
+      getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
       "宗师",
       xiuShi.xianYuanShi
     );
@@ -2657,7 +2661,9 @@ export default function JingJieTuPoPage() {
       const data = getXianJingTuPoData(
         xiuShi.zhuanShu,
         daoHenShuLiang,
-        xiuShi.zaiJieDaoJiShi || 999,
+        xiuShi.duJieCiShu ?? 0,
+        getNengLiangYuLiang(xiuShi),
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
         "宗师",
         xiuShi.xianYuanShi
       );
@@ -2804,7 +2810,9 @@ export default function JingJieTuPoPage() {
         const data = getXianJingTuPoData(
           xiuShi.zhuanShu,
           daoHenShuLiang,
-          xiuShi.zaiJieDaoJiShi || 999,
+          xiuShi.duJieCiShu ?? 0,
+          getNengLiangYuLiang(xiuShi),
+          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
           "宗师",
           xiuShi.xianYuanShi
         );
@@ -2911,6 +2919,8 @@ export default function JingJieTuPoPage() {
         xiaoJingJie: "初阶",
         xianQiaoLeiXing: "福地",
         fuDiDengJi: "下等福地",
+        zaiJieDaoJiShi: 0,
+        duJieCiShu: 0,
         shouYuanShengYu: newMaxShouYuan, // 升仙即满寿
       });
     }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
-import { shiLiList } from "@/data/mock";
+import { chiLingList, shiLiList } from "@/data/mock";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 
 /**
@@ -46,6 +46,9 @@ function ShiLiDetailNeiRong() {
 
   const jy = shiLi.jieYuan;
   const dangQian = xiuShi.suoShuShiLi === shiLi.mingCheng;
+  const zhuanShuRenWuShu = chiLingList.filter(
+    (chiLing) => chiLing.xianDingShiLi === shiLi.id
+  ).length;
   const shiSanXiu =
     xiuShi.suoShuShiLi.includes("散修") || xiuShi.chuShen === "散修";
   const se =
@@ -250,6 +253,33 @@ function ShiLiDetailNeiRong() {
                 {tiShi}
               </p>
             )}
+          </GuCard>
+        )}
+
+        {dangQian && zhuanShuRenWuShu > 0 && (
+          <GuCard variant="gold" className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider">
+                  本势力专属敕令
+                </h3>
+                <p className="font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed mt-2">
+                  已解锁 {zhuanShuRenWuShu} 道常驻外务。完成可得货币与本势力声望，不记天庭功勋。
+                </p>
+              </div>
+              <span className="flex-shrink-0 px-2 py-0.5 border border-[var(--xian-gold)] text-[var(--xian-gold)] font-mono text-[10px]">
+                已解锁
+              </span>
+            </div>
+            <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mt-2">
+              专属任务、等级与奖励数值均为游戏化补全。退出本势力后不可提交，可放弃在办任务。
+            </p>
+            <Link
+              href="/tian-dao-chi-ling?fanWei=ben-shi-li"
+              className="mt-4 block w-full px-4 py-2.5 border border-[var(--xian-gold)] text-center font-mono text-xs text-[var(--xian-gold)] tracking-wider hover:bg-[var(--xian-gold)]/10 transition-colors"
+            >
+              查看本势力专属任务 →
+            </Link>
           </GuCard>
         )}
       </div>

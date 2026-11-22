@@ -5,9 +5,9 @@ import { duHuiHua } from "@/lib/huiHua";
 /**
  * 当前登录者
  * GET /api/auth/me
- * 返回 { ok, daoHao, cunDang, gongXun }；未登录 401，未配库 503。
+ * 返回 { ok, daoHao, cunDang, gongXun, banBen }；未登录 401，未配库 503。
+ * 客户端水合后据此恢复会话与云端存档，是修复「刷新即掉线」的核心接口。
  */
-
 export async function GET() {
   if (!shuJuKuJiuXu()) {
     return NextResponse.json(
@@ -34,6 +34,7 @@ export async function GET() {
       daoHao: yongHu.daoHao,
       cunDang: yongHu.cunDang,
       gongXun: yongHu.gongXun,
+      banBen: yongHu.banBen,
     });
   } catch (e) {
     console.error("[auth/me]", e);

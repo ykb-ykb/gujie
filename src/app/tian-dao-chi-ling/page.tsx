@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { Suspense, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
-import { chiLingList as initialChiLingList } from "@/data/mock";
+import { chiLingList as initialChiLingList, getShiLiByMingCheng } from "@/data/mock";
 import type { TianDaoChiLing, HuoBiLeiXing } from "@/types";
 import { ChiLingDengJi, ChiLingZhuangTai, CHI_LING_DENG_JI_YAN_SE } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
@@ -39,7 +39,7 @@ const ZHUANG_TAI_OPTIONS = [
 ];
 
 // ========== 五域筛选选项 ==========
-const WU_YU_OPTIONS = ["全部", "南疆", "北原", "东海", "西漠", "中洲"];
+const WU_YU_OPTIONS = ["全部", "南疆", "北原", "东海", "西漠", "中洲", "五域"];
 
 // ========== 状态标签颜色映射 ==========
 function getZhuangTaiYanSe(zhuangTai: ChiLingZhuangTai): string {
@@ -86,7 +86,7 @@ function ChiLingCard({ chiLing, index }: { chiLing: TianDaoChiLing; index: numbe
       >
         {/* 顶部：代号 + 等级标签 + 报酬 */}
         <div className="flex items-start justify-between mb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* 敕令代号 */}
             <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
               {chiLing.daiHao}
@@ -102,6 +102,11 @@ function ChiLingCard({ chiLing, index }: { chiLing: TianDaoChiLing; index: numbe
             >
               {chiLing.fengXianDengJi}
             </span>
+            {chiLing.xianDingShiLi && (
+              <span className="px-1.5 py-0.5 border border-[var(--xian-gold)]/60 font-mono text-[10px] tracking-wider text-[var(--xian-gold)]">
+                势力专属 · 游戏化补全
+              </span>
+            )}
           </div>
           {/* 报酬 */}
           <span
@@ -143,6 +148,16 @@ function ChiLingCard({ chiLing, index }: { chiLing: TianDaoChiLing; index: numbe
               {chiLing.tuiJianJingJie}
             </span>
           </div>
+          {chiLing.xianDingShiLi && (
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] text-[var(--xian-muted)] w-16 flex-shrink-0">
+                额外报酬
+              </span>
+              <span className="font-mono text-xs text-[var(--xian-gold)]">
+                本势力声望 +{chiLing.shengWangJiangLi ?? 0} · 不记天庭功勋
+              </span>
+            </div>
+          )}
         </div>
 
         {/* 情报提示 */}
@@ -182,6 +197,10 @@ function ShaiXuanLan({
   setZhuangTai,
   quYu,
   setQuYu,
+  fanWei,
+  setFanWei,
+  dangQianShiLiMingCheng,
+  youZhuanShuRenWu,
 }: {
   dengJi: string;
   setDengJi: (v: string) => void;
@@ -189,6 +208,10 @@ function ShaiXuanLan({
   setZhuangTai: (v: string) => void;
   quYu: string;
   setQuYu: (v: string) => void;
+  fanWei: string;
+  setFanWei: (v: string) => void;
+  dangQianShiLiMingCheng: string;
+  youZhuanShuRenWu: boolean;
 }) {
   return (
     <motion.div
@@ -278,6 +301,41 @@ function ShaiXuanLan({
           ))}
         </select>
       </div>
+
+      {/* 公开 / 本势力专属筛选 */}
+      <div className="space-y-1.5">
+        <div className="flex gap-1">
+          {[
+            { key: "all", label: "全部可见" },
+            { key: "ben-shi-li", label: "本势力专属" },
+          ].map((tab) => {
+            const active = fanWei === tab.key;
+            const disabled = tab.key === "ben-shi-li" && !youZhuanShuRenWu;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                disabled={disabled}
+                onClick={() => setFanWei(tab.key)}
+                className="flex-1 px-2 py-1.5 border font-mono text-[11px] tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  borderColor: active ? "var(--xian-gold)" : "var(--xian-line)",
+                  color: active ? "var(--xian-gold)" : "var(--xian-muted)",
+                  backgroundColor: active ? "rgba(197,160,89,0.1)" : "transparent",
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+          {youZhuanShuRenWu
+            ? `${dangQianShiLiMingCheng}：专属外务发放货币与本势力声望，不记天庭功勋。`
+            : "中立与散修势力无阵营专属敕令。"}
+          专属任务、等级与奖励数值均为游戏化补全。
+        </p>
+      </div>
     </motion.div>
   );
 }
@@ -294,14 +352,39 @@ const FENG_XIAN_XUAN_ZE = [
 
 // ========== 主页面 ==========
 export default function TianDaoChiLingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[var(--xian-base)] flex items-center justify-center font-mono text-sm text-[var(--xian-muted)]">
+          翻阅天道敕令……
+        </div>
+      }
+    >
+      <TianDaoChiLingPageContent />
+    </Suspense>
+  );
+}
+
+function TianDaoChiLingPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
   const consumeHuoBi = useXiuShiStore((s) => s.consumeHuoBi);
   const [dengJi, setDengJi] = useState<string>("all");
   const [zhuangTai, setZhuangTai] = useState<string>("all");
   const [quYu, setQuYu] = useState<string>("全部");
+  const [fanWei, setFanWei] = useState<string>(
+    searchParams.get("fanWei") === "ben-shi-li" ? "ben-shi-li" : "all",
+  );
   const [souSuoCi, setSouSuoCi] = useState("");
+  const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
+  const dangQianShiLiId = dangQianShiLi?.id;
+  const youZhuanShuRenWu = Boolean(
+    dangQianShiLi?.jieYuan &&
+    !dangQianShiLi.jieYuan.sanXiuShiLi &&
+    dangQianShiLi.jieYuan.zhenYing !== "中立"
+  );
   // 宝黄天入口禁入弹窗（扩展包八·权限修订）
   const [bhtJinRu, setBhtJinRu] = useState(false);
   const bhtKeRu = xiuShi.zhuanShu >= 6 || isLiangTianShengLing(chuShengQuYu);
@@ -388,7 +471,7 @@ export default function TianDaoChiLingPage() {
     // 生成新敕令
     const now = new Date();
     const shiJianStr = `${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
-    const xinId = `fb-${Date.now()}`;
+    const xinId = `fb-${now.getTime()}`;
     // 生成代号：按等级前缀 + 时间戳后3位
     const dengJiQianZhui =
       fengXianDengJi === ChiLingDengJi.FAN_DAO
@@ -396,7 +479,7 @@ export default function TianDaoChiLingPage() {
         : fengXianDengJi === ChiLingDengJi.XIAN_DAO
         ? "仙道-E"
         : "生死局-S";
-    const daiHao = `${dengJiQianZhui}-${String(Date.now()).slice(-3)}`;
+    const daiHao = `${dengJiQianZhui}-${String(now.getTime()).slice(-3)}`;
 
     // 推荐境界：根据风险等级自动生成
     let tuiJianJingJie = "二转初阶以上";
@@ -450,6 +533,17 @@ export default function TianDaoChiLingPage() {
   const filteredList = useMemo(() => {
     const ci = souSuoCi.trim().toLowerCase();
     return chiLingState.filter((item) => {
+      // 默认仅显示公开与当前势力专属；已接取的旧势力任务保留放弃入口
+      if (
+        item.xianDingShiLi &&
+        item.xianDingShiLi !== dangQianShiLiId &&
+        !xiuShi.zaiBanChiLing.includes(item.id)
+      ) {
+        return false;
+      }
+      if (fanWei === "ben-shi-li" && item.xianDingShiLi !== dangQianShiLiId) {
+        return false;
+      }
       // 等级筛选
       if (dengJi !== "all" && item.fengXianDengJi !== dengJi) return false;
       // 状态筛选
@@ -466,7 +560,16 @@ export default function TianDaoChiLingPage() {
       }
       return true;
     });
-  }, [dengJi, zhuangTai, quYu, souSuoCi, chiLingState]);
+  }, [
+    dengJi,
+    zhuangTai,
+    quYu,
+    fanWei,
+    souSuoCi,
+    chiLingState,
+    dangQianShiLiId,
+    xiuShi.zaiBanChiLing,
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
@@ -528,6 +631,10 @@ export default function TianDaoChiLingPage() {
           setZhuangTai={setZhuangTai}
           quYu={quYu}
           setQuYu={setQuYu}
+          fanWei={fanWei}
+          setFanWei={setFanWei}
+          dangQianShiLiMingCheng={xiuShi.suoShuShiLi}
+          youZhuanShuRenWu={youZhuanShuRenWu}
         />
 
         {/* 结果统计 */}
@@ -560,7 +667,11 @@ export default function TianDaoChiLingPage() {
             >
               <div className="text-3xl text-[var(--xian-line)] mb-3">◈</div>
               <p className="font-mono text-sm text-[var(--xian-muted)] tracking-wider">
-                {souSuoCi.trim() ? TIAN_DAO_MANG_MANG_WU_JIE_GUO : "暂无符合条件的敕令"}
+                {souSuoCi.trim()
+                  ? TIAN_DAO_MANG_MANG_WU_JIE_GUO
+                  : fanWei === "ben-shi-li" && !youZhuanShuRenWu
+                    ? "中立与散修势力无阵营专属敕令"
+                    : "暂无符合条件的敕令"}
               </p>
             </motion.div>
           )}

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { guChongList } from "@/data/mock";
 import GuChongDetailClient from "./GuChongDetailClient";
+import { guChongLuJing, zhuanShuLuJing } from "@/constants/wanGuFenLei";
+import { jueDuiUrl } from "@/lib/siteUrl";
 
 /**
  * 蛊虫详情页（服务端外壳）
@@ -39,6 +41,7 @@ export async function generateMetadata({
     return {
       title: "蛊虫不存在 · 万蛊图录 | 蛊界",
       description: "此蛊不见于万蛊图录。",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -54,7 +57,13 @@ export async function generateMetadata({
     title,
     description,
     keywords: [gu.mingCheng, "蛊真人", `${zhuan}转${leiBie}`, gu.liuPai, "万蛊图录"],
-    openGraph: { title, description, type: "article" },
+    alternates: { canonical: guChongLuJing(gu.id) },
+    openGraph: {
+      title,
+      description,
+      url: jueDuiUrl(guChongLuJing(gu.id)),
+      type: "article",
+    },
   };
 }
 
@@ -62,21 +71,49 @@ export async function generateMetadata({
 async function GuChongNeiRong({ params }: GuChongPageProps) {
   const { guChongId } = await params;
   const gu = ChaZhao(guChongId);
+  const zhuanWen = gu ? ZHUAN_SHU_CN[gu.zhuanShu] ?? gu.zhuanShu : "";
 
   const jsonLd = gu
     ? {
         "@context": "https://schema.org",
-        "@type": "Article",
-        headline: `${gu.mingCheng}（${ZHUAN_SHU_CN[gu.zhuanShu] ?? gu.zhuanShu}转${
-          gu.shiXianGu ? "仙蛊" : "凡蛊"
-        }）`,
-        description: gu.miaoShu,
-        keywords: [gu.mingCheng, "蛊真人", gu.liuPai, "万蛊图录"].join(","),
-        about: {
-          "@type": "Thing",
-          name: gu.mingCheng,
-          description: `${gu.liuPai}·${gu.zhuanShu}转`,
-        },
+        "@graph": [
+          {
+            "@type": "Article",
+            headline: `${gu.mingCheng}（${zhuanWen}转${gu.shiXianGu ? "仙蛊" : "凡蛊"}）`,
+            description: gu.miaoShu,
+            keywords: [gu.mingCheng, "蛊真人", gu.liuPai, "万蛊图录"].join(","),
+            url: jueDuiUrl(guChongLuJing(gu.id)),
+            mainEntityOfPage: jueDuiUrl(guChongLuJing(gu.id)),
+            about: {
+              "@type": "Thing",
+              name: gu.mingCheng,
+              description: `${gu.liuPai}·${gu.zhuanShu}转`,
+            },
+          },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "万蛊图录",
+                item: jueDuiUrl("/wan-gu-tu-lu"),
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: `${zhuanWen}转`,
+                item: jueDuiUrl(zhuanShuLuJing(gu.zhuanShu)),
+              },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: gu.mingCheng,
+                item: jueDuiUrl(guChongLuJing(gu.id)),
+              },
+            ],
+          },
+        ],
       }
     : null;
 
@@ -89,7 +126,7 @@ async function GuChongNeiRong({ params }: GuChongPageProps) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <GuChongDetailClient guChongId={guChongId} />
+      <GuChongDetailClient key={guChongId} guChongId={guChongId} />
     </>
   );
 }

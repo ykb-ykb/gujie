@@ -75,7 +75,7 @@ export default function DiBuDaoHang() {
         {/* 全局称谓 + 货币余额 */}
         <div className="flex items-center justify-between px-4 pt-1">
           <div className="font-mono text-[9px] leading-none text-[var(--xian-muted)] tracking-[0.3em]">
-            {chengHu} · 仙网中枢
+            {chengHu} · 蛊界online
           </div>
           <div className="font-mono text-[9px] leading-none text-[var(--xian-gold)] tracking-[0.2em]">
             {huoBiMingCheng} · {huoBiShuLiang.toLocaleString()}

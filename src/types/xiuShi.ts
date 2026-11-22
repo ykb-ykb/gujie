@@ -85,6 +85,8 @@ export interface XiuShi {
   chuangJianShiJian?: string;
   /** 寿元上次结算到的时间（ISO），蛊界时间流逝按此逐次扣减 */
   shouYuanZuiHouJieSuan?: string;
+  /** 玩家主动快进的累计蛊界年数，用于蛊界历显示 */
+  shiJieKuaiJinNian?: number;
   /** 当前所在位置 */
   dangQianWeiZhi: string;
   /** 状态：待命 / 执行中 / 被追杀 / 渡劫中 */
@@ -95,8 +97,10 @@ export interface XiuShi {
   kongQiaoFanGu: ChiYouGuChong[];
   /** 仙窍中存活的仙蛊列表（仙蛊居于仙窍之中，唯一不可复制） */
   xianQiaoXianGu: ChiYouGuChong[];
-  /** 灾劫倒计时（年），仅蛊仙有 */
+  /** 灾劫倒计时（年），仅蛊仙有；0 表示灾劫已至 */
   zaiJieDaoJiShi?: number;
+  /** 成功渡过的灾劫次数（累计，不随突破重置） */
+  duJieCiShu?: number;
   /** 仙窍类型，仅蛊仙有 */
   xianQiaoLeiXing?: "福地" | "洞天";
   /** 福地等级，仅蛊仙有 */

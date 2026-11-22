@@ -59,19 +59,27 @@ export function jiSuanShiJieJieSuan(
   return { nian, xinShangCiJieSuan };
 }
 
-/** 蛊界历：把「建号至今的现实时长」换算成蛊界纪年 */
+/** 蛊界历：现实流转年数加玩家主动快进年数 */
 export function getGuJieLiNian(
   chuangJianShiJian: string | undefined | null,
-  now: number = Date.now()
+  now: number = Date.now(),
+  kuaiJinNian: number = 0
 ): number {
   const qiDian = jieXiShiJian(chuangJianShiJian);
-  if (qiDian === null) return 0;
-  return Math.floor(haoMiaoZhuanNian(now - qiDian));
+  const anQuanKuaiJin = Number.isFinite(kuaiJinNian)
+    ? Math.max(0, Math.trunc(kuaiJinNian))
+    : 0;
+  if (qiDian === null) return anQuanKuaiJin;
+  return Math.floor(haoMiaoZhuanNian(now - qiDian)) + anQuanKuaiJin;
 }
 
 /** 蛊界历文案：蛊界历 X 年 */
-export function formatGuJieLi(chuangJianShiJian: string | undefined | null, now: number = Date.now()): string {
-  return `蛊界历 ${getGuJieLiNian(chuangJianShiJian, now)} 年`;
+export function formatGuJieLi(
+  chuangJianShiJian: string | undefined | null,
+  now: number = Date.now(),
+  kuaiJinNian: number = 0
+): string {
+  return `蛊界历 ${getGuJieLiNian(chuangJianShiJian, now, kuaiJinNian)} 年`;
 }
 
 /** 流速说明（展示用） */

@@ -15,7 +15,7 @@ export enum ShaZhaoLeiXing {
 }
 
 /** 杀招效果分类 */
-export type ShaZhaoXiaoGuoFenLei = "攻伐" | "防御" | "挪移" | "治疗" | "侦查";
+export type ShaZhaoXiaoGuoFenLei = "攻伐" | "防御" | "挪移" | "治疗" | "侦查" | "辅助";
 
 /** 杀招接口 */
 export interface ShaZhao {

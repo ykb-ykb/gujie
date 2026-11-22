@@ -284,6 +284,18 @@ function TanSuoMoShi({
             </p>
           </div>
 
+          {/* 通过所得 */}
+          {currentGuanKa.tongGuoJiangLi && (
+            <div className="mb-5">
+              <h4 className="font-mono text-[10px] text-[var(--xian-muted)] mb-2 tracking-wider">
+                通过所得
+              </h4>
+              <p className="font-mono text-xs text-[var(--xian-gold)] leading-relaxed">
+                {currentGuanKa.tongGuoJiangLi}
+              </p>
+            </div>
+          )}
+
           {/* 魔道传承额外警告 */}
           {!isZhengDao && (
             <div className="mb-5 p-3 border border-[var(--xian-danger)]/30 bg-[var(--xian-danger)]/5">
@@ -690,10 +702,22 @@ function ChuanChengDetailPageContent() {
                 <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
                   位置
                 </span>
-                <span className="font-mono text-xs text-[var(--xian-primary)]">
+                <span className="font-mono text-xs text-[var(--xian-primary)] text-right">
                   {chuanCheng.weiZhi}
                 </span>
               </div>
+
+              {/* 进入须知 */}
+              {chuanCheng.jinRuXuZhi && (
+                <div className="pt-2 border-t border-[var(--xian-line)]/50">
+                  <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider block mb-1.5">
+                    进入须知
+                  </span>
+                  <p className="font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed">
+                    {chuanCheng.jinRuXuZhi}
+                  </p>
+                </div>
+              )}
             </div>
           </GuCard>
         </motion.div>
@@ -709,10 +733,16 @@ function ChuanChengDetailPageContent() {
               传承简述
             </h3>
             <p className="font-mono text-xs text-[var(--xian-primary)]/70 leading-relaxed">
-              {chuanCheng.zhenYing === "正道"
-                ? `${chuanCheng.sheLiZhe}于陨落之前，感念天地造化，不忍一身道行湮灭，故设下${chuanCheng.guanKaShu}重考验，择有缘者传之。考验以心性、智慧、毅力为主，虽有波折，但不至取人性命。`
-                : `${chuanCheng.sheLiZhe}纵横一生，杀伐无数，临终将毕生修为凝为传承，设下${chuanCheng.guanKaShu}重死关。能闯过者得我全部，闯不过者，便是我传承之养料。`}
+              {chuanCheng.jianJie ??
+                (chuanCheng.zhenYing === "正道"
+                  ? `${chuanCheng.sheLiZhe}于陨落之前，感念天地造化，不忍一身道行湮灭，故设下${chuanCheng.guanKaShu}重考验，择有缘者传之。考验以心性、智慧、毅力为主，虽有波折，但不至取人性命。`
+                  : `${chuanCheng.sheLiZhe}纵横一生，杀伐无数，临终将毕生修为凝为传承，设下${chuanCheng.guanKaShu}重死关。能闯过者得我全部，闯不过者，便是我传承之养料。`)}
             </p>
+            {chuanCheng.kaoJuShuoMing && (
+              <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mt-3 pt-3 border-t border-[var(--xian-line)]/50">
+                设定依据：{chuanCheng.kaoJuShuoMing}
+              </p>
+            )}
           </GuCard>
         </motion.div>
 
@@ -772,6 +802,35 @@ function ChuanChengDetailPageContent() {
             </p>
           </GuCard>
         </motion.div>
+
+        {/* 6.5 最终奖励明细 */}
+        {chuanCheng.jiangLiMingXi && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.45 }}
+          >
+            <GuCard className="p-4">
+              <h3
+                className="title-serif text-sm tracking-wider mb-3 pb-2 border-b border-[var(--xian-line)]/50"
+                style={{ color: themeColor }}
+              >
+                传承奖励明细
+              </h3>
+              <ul className="space-y-2">
+                {chuanCheng.jiangLiMingXi.map((jiangLi) => (
+                  <li
+                    key={jiangLi}
+                    className="flex gap-2 font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed"
+                  >
+                    <span style={{ color: themeColor }}>◆</span>
+                    <span>{jiangLi}</span>
+                  </li>
+                ))}
+              </ul>
+            </GuCard>
+          </motion.div>
+        )}
 
         {/* 7. 进入传承按钮 */}
         <motion.div

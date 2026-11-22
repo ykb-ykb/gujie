@@ -7,7 +7,7 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
-import { chiLingList } from "@/data/mock";
+import { chiLingList, getShiLiById, getShiLiByMingCheng } from "@/data/mock";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import {
   ChiLingDengJi,
@@ -112,6 +112,7 @@ function ChiLingDetailPageContent() {
   const fangQiChiLing = useXiuShiStore((s) => s.fangQiChiLing);
   const wanChengChiLing = useXiuShiStore((s) => s.wanChengChiLing);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [chengGongXiaoXi, setChengGongXiaoXi] = useState("✓ 敕令接取成功");
   const [showFangQiConfirm, setShowFangQiConfirm] = useState(false);
   const [tishi, setTishi] = useState<string | null>(null);
 
@@ -123,6 +124,17 @@ function ChiLingDetailPageContent() {
 
   // 是否已接取
   const isAccepted = xiuShi.zaiBanChiLing.includes(id);
+  const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
+  const dangQianShiLiId = dangQianShiLi?.id;
+  const xianDingShiLi = chiLing?.xianDingShiLi
+    ? getShiLiById(chiLing.xianDingShiLi)
+    : undefined;
+  const zhuanShuFuHe =
+    !chiLing?.xianDingShiLi || chiLing.xianDingShiLi === dangQianShiLiId;
+  const shiFouSanXiu =
+    !dangQianShiLi ||
+    dangQianShiLi.jieYuan?.sanXiuShiLi === true ||
+    xiuShi.suoShuShiLi.includes("散修");
 
   // 当前显示状态
   const displayZhuangTai: ChiLingZhuangTai = useMemo(() => {
@@ -147,7 +159,7 @@ function ChiLingDetailPageContent() {
   const { isKuaYu, yaZhiXiShu, dangQianYu } = useMemo(() => {
     if (!chiLing) return { isKuaYu: false, yaZhiXiShu: 1, dangQianYu: "" };
     const yu = xiuShi.dangQianWeiZhi.split(" · ")[0] ?? "";
-    const kuaYu = yu !== chiLing.muBiaoQuYu;
+    const kuaYu = chiLing.muBiaoQuYu !== "五域" && yu !== chiLing.muBiaoQuYu;
     const xiShu = JIE_BI_YA_ZHI_XI_SHU[xiuShi.zhuanShu] ?? 1.0;
     return { isKuaYu: kuaYu, yaZhiXiShu: xiShu, dangQianYu: yu };
   }, [chiLing, xiuShi.dangQianWeiZhi, xiuShi.zhuanShu]);
@@ -158,19 +170,25 @@ function ChiLingDetailPageContent() {
     return getQingBaoVariant(chiLing.fengXianDengJi);
   }, [chiLing]);
 
-  // 接取限制校验（第五十一章 51.1：同时持有上限 + 境界差距 + 散修生死杀局限制）
+  // 接取限制校验：专属势力 + 持有上限 + 境界差距 + 当前散修限制
   const jieQuJieGuo = useMemo(() => {
     if (!chiLing) return { tongGuo: true };
-    const shiFouSanXiu =
-      xiuShi.suoShuShiLi.includes("散修") || xiuShi.chuShen === "散修";
     return jiaoYanJieQuChiLing({
       tuiJianJingJie: chiLing.tuiJianJingJie,
       dangQianZhuanShu: xiuShi.zhuanShu,
       zaiBanShu: xiuShi.zaiBanChiLing.length,
       fengXianDengJi: chiLing.fengXianDengJi,
       shiFouSanXiu,
+      xianDingShiLiId: chiLing.xianDingShiLi,
+      dangQianShiLiId,
     });
-  }, [chiLing, xiuShi.zhuanShu, xiuShi.zaiBanChiLing.length, xiuShi.suoShuShiLi, xiuShi.chuShen]);
+  }, [
+    chiLing,
+    xiuShi.zhuanShu,
+    xiuShi.zaiBanChiLing.length,
+    shiFouSanXiu,
+    dangQianShiLiId,
+  ]);
 
   // 接取敕令
   const handleAccept = () => {
@@ -181,6 +199,7 @@ function ChiLingDetailPageContent() {
       setTimeout(() => setTishi(null), 3000);
       return;
     }
+    setChengGongXiaoXi("✓ 敕令接取成功");
     setShowSuccess(true);
     setTimeout(() => setShowSuccess(false), 2500);
   };
@@ -201,8 +220,9 @@ function ChiLingDetailPageContent() {
       setTimeout(() => setTishi(null), 3000);
       return;
     }
+    setChengGongXiaoXi(jieGuo.msg);
     setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 2500);
+    setTimeout(() => setShowSuccess(false), 3000);
   };
 
   // 敕令不存在
@@ -296,11 +316,16 @@ function ChiLingDetailPageContent() {
 
             {/* 敕令标题 */}
             <h2
-              className="title-serif text-2xl tracking-wider mb-4 leading-tight"
+              className="title-serif text-2xl tracking-wider mb-2 leading-tight"
               style={{ color: dengJiColor }}
             >
               {chiLing.biaoTi}
             </h2>
+            {chiLing.xianDingShiLi && (
+              <p className="font-mono text-[10px] text-[var(--xian-gold)] tracking-wider mb-3">
+                {xianDingShiLi?.mingCheng ?? chiLing.weiTuoShiLi}专属 · 游戏化补全
+              </p>
+            )}
 
             {/* 报酬 */}
             <div className="flex items-center gap-2 pt-3 border-t border-[var(--xian-line)]">
@@ -319,6 +344,11 @@ function ChiLingDetailPageContent() {
                 {chiLing.baoChou}
               </span>
             </div>
+            {chiLing.xianDingShiLi && (
+              <p className="font-mono text-[11px] text-[var(--xian-gold)] mt-2">
+                另增本势力声望 +{chiLing.shengWangJiangLi ?? 0}，不记天庭功勋。
+              </p>
+            )}
           </GuCard>
         </motion.div>
 
@@ -344,6 +374,17 @@ function ChiLingDetailPageContent() {
                   </div>
                 </div>
               </div>
+
+              {chiLing.xianDingShiLi && (
+                <div className="flex justify-between items-center pt-2 border-t border-[var(--xian-line)]/50">
+                  <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
+                    接取权限
+                  </span>
+                  <span className="font-mono text-xs text-[var(--xian-gold)]">
+                    仅限{xianDingShiLi?.mingCheng ?? chiLing.weiTuoShiLi}当前成员
+                  </span>
+                </div>
+              )}
 
               {/* 目标区域 */}
               <div className="flex justify-between items-center pt-2 border-t border-[var(--xian-line)]/50">
@@ -474,7 +515,7 @@ function ChiLingDetailPageContent() {
 
         {/* 6.5 接取限制警告（第五十一章 51.1） */}
         <AnimatePresence>
-          {!isAccepted && !jieQuJieGuo.tongGuo && (
+          {((!isAccepted && !jieQuJieGuo.tongGuo) || (isAccepted && !zhuanShuFuHe)) && (
             <motion.div
               initial={{ opacity: 0, y: 20, height: 0 }}
               animate={{ opacity: 1, y: 0, height: "auto" }}
@@ -488,13 +529,19 @@ function ChiLingDetailPageContent() {
                   </span>
                   <div className="flex-1">
                     <h4 className="font-mono text-xs text-[var(--xian-danger)] font-bold mb-1.5 tracking-wider">
-                      接取受限
+                      {isAccepted ? "提交受限" : "接取受限"}
                     </h4>
                     <p className="font-mono text-[11px] text-[var(--xian-danger)]/80 leading-relaxed">
-                      {jieQuJieGuo.cuoWu}
-                      <br />
-                      当前办理中敕令：{xiuShi.zaiBanChiLing.length}/{FA_BU_GUI_ZE.tongShiZuiDuo}
-                      ｜ 你的境界：{xiuShi.zhuanShu}转
+                      {isAccepted
+                        ? `你已退出${xianDingShiLi?.mingCheng ?? "原势力"}，不能提交其专属敕令；可选择放弃。`
+                        : jieQuJieGuo.cuoWu}
+                      {!isAccepted && (
+                        <>
+                          <br />
+                          当前办理中敕令：{xiuShi.zaiBanChiLing.length}/{FA_BU_GUI_ZE.tongShiZuiDuo}
+                          ｜ 你的境界：{xiuShi.zhuanShu}转
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -541,9 +588,10 @@ function ChiLingDetailPageContent() {
                 variant="primary"
                 size="lg"
                 onClick={handleSubmit}
+                disabled={!zhuanShuFuHe}
                 className="flex-1"
               >
-                提交完成
+                {zhuanShuFuHe ? "提交完成" : "已退出原势力"}
               </GuButton>
               <GuButton
                 variant="ghost"
@@ -576,7 +624,7 @@ function ChiLingDetailPageContent() {
         )}
       </AnimatePresence>
 
-      {/* 接取成功提示 */}
+      {/* 操作成功提示 */}
       <AnimatePresence>
         {showSuccess && (
           <motion.div
@@ -584,11 +632,11 @@ function ChiLingDetailPageContent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.3 }}
-            className="fixed top-16 left-1/2 -translate-x-1/2 z-50"
+            className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4"
           >
-            <div className="bg-[var(--xian-paper)] border border-[var(--xian-primary)] px-5 py-3 clip-card">
+            <div className="bg-[var(--xian-paper)] border border-[var(--xian-primary)] px-5 py-3 clip-card text-center">
               <span className="font-mono text-sm text-[var(--xian-primary)]">
-                {isAccepted ? "提交成功，待审核中" : "✓ 敕令接取成功"}
+                {chengGongXiaoXi}
               </span>
             </div>
           </motion.div>

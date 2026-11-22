@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
@@ -10,7 +10,6 @@ import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan
 import { guChongList, liuPaiList } from "@/data/mock";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import type { GuChong } from "@/types";
-import { GuChongLeiXing } from "@/types";
 
 /**
  * 万蛊图录列表页
@@ -67,7 +66,6 @@ function GuChongCard({
   index: number;
   yiYongYou: boolean;
 }) {
-  const router = useRouter();
   const isXianGu = guChong.shiXianGu;
   const isJiuZhuanPlus = guChong.zhuanShu >= 9 && isXianGu;
 
@@ -86,12 +84,18 @@ function GuChongCard({
       transition={{ duration: 0.3, delay: index * 0.04 }}
       whileHover={{ y: -2 }}
     >
-      <GuCard
-        variant={cardVariant}
-        glow={hasGlow}
-        className="p-3 cursor-pointer h-full flex flex-col"
-        onClick={() => router.push(`/wan-gu-tu-lu/${guChong.id}`)}
+      <Link
+        href={`/wan-gu-tu-lu/${guChong.id}`}
+        className="block h-full"
+        aria-label={`${guChong.mingCheng}，${zhuanShuToChinese(guChong.zhuanShu)}转${
+          isXianGu ? "仙蛊" : "凡蛊"
+        }，${guChong.liuPai}`}
       >
+        <GuCard
+          variant={cardVariant}
+          glow={hasGlow}
+          className="p-3 cursor-pointer h-full flex flex-col"
+        >
         {/* 九转/十转额外发光效果 */}
         {isJiuZhuanPlus && (
           <div className="absolute inset-0 pointer-events-none">
@@ -124,7 +128,7 @@ function GuChongCard({
                 ? {
                     color: "var(--xian-primary)",
                     borderColor: "var(--xian-primary)",
-                    backgroundColor: "rgba(0, 255, 136, 0.08)",
+                    backgroundColor: "rgba(197, 160, 89, 0.12)",
                   }
                 : {
                     color: "var(--xian-muted)",
@@ -165,6 +169,7 @@ function GuChongCard({
           </div>
         </div>
       </GuCard>
+      </Link>
     </motion.div>
   );
 }

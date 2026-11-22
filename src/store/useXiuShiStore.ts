@@ -29,7 +29,12 @@ import {
   SHENG_WANG_BU_ZU_TI_SHI,
   DI_YU_BU_FU_TI_SHI,
 } from "@/data/mock/shiLiData";
-import { jiaoYanJieQuChiLing, jiSuanFaBuFeiYong, jiaoYanFaBuDengJi } from "@/lib/renWuGuiZe";
+import {
+  jiaoYanJieQuChiLing,
+  jiSuanFaBuFeiYong,
+  jiaoYanFaBuDengJi,
+  jieXiHuoBiBaoChou,
+} from "@/lib/renWuGuiZe";
 import { SHI_JUE_TI_KONG_QIAO_YA_LI, SHI_JUE_TI_JI_CHU_YA_LI, SHI_JUE_TI_ZOU_HUO_RU_MO } from "@/types/jingJieTuPo";
 import type { ChiYouGuChong, GuChongZhuangTai } from "@/types/guChong";
 import {
@@ -43,6 +48,11 @@ import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { readCurrentDaoHao, updateXiuShiData, updateGongXunData } from "@/lib/userStorage";
 import { jiSuanShiJieJieSuan } from "@/lib/shiJieShiJian";
 import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
+import {
+  getDuJiePeiZhi,
+  jiSuanYingJieChengGongLv,
+  type YingJieJieGuo,
+} from "@/lib/duJieGuiZe";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
 function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
@@ -56,22 +66,9 @@ function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
 }
 
 /**
- * 云存档防抖同步（PUT /api/cun-dang）
- * 3 秒防抖合并高频变动；NO_DB 时服务端 503，静默忽略——本地仍是完整存档。
+ * 云存档同步已统一收敛到 <CunDangTongBu /> 组件（src/components/CunDangTongBu.tsx），
+ * 这里仅保留本地 users 表回写，避免 store 与组件两条通道重复 PUT /api/cun-dang。
  */
-let yunTongBuDingShi: ReturnType<typeof setTimeout> | null = null;
-function paiFaYunTongBu(cunDang: XiuShi): void {
-  if (!readCurrentDaoHao()) return;
-  if (yunTongBuDingShi) clearTimeout(yunTongBuDingShi);
-  yunTongBuDingShi = setTimeout(() => {
-    yunTongBuDingShi = null;
-    void fetch("/api/cun-dang", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cunDang }),
-    }).catch(() => {});
-  }, 3000);
-}
 
 /** 功勋等级阶梯：新晋 → 正式 → 精英 → 核心 → 高层 → 元老 */
 export function jiSuanGongXunDengJi(zhi: number): string {
@@ -108,7 +105,7 @@ interface XiuShiState {
   consumeXianYuan: (amount: number) => boolean;
   /** 增加仙元石 */
   addXianYuanShi: (amount: number) => void;
-  /** 接取敕令（校验同时持有上限、境界差距、散修生死杀局限制，返回结果供 UI 提示） */
+  /** 接取敕令（复核专属势力、持有上限、境界差距与散修限制） */
   acceptChiLing: (
     chiLingId: string,
     tuiJianJingJie: string,
@@ -116,7 +113,7 @@ interface XiuShiState {
   ) => { ok: boolean; msg: string };
   /** 放弃敕令 */
   fangQiChiLing: (chiLingId: string) => void;
-  /** 完成敕令（从在办列表移除，恢复状态） */
+  /** 完成敕令（复核势力并结算货币、势力声望或天庭功勋） */
   wanChengChiLing: (chiLingId: string) => { ok: boolean; msg: string };
 
   // ===== 出生区域 =====
@@ -188,12 +185,18 @@ interface XiuShiState {
    * @returns 本次扣掉的年数（0 表示未满一年）
    */
   jieSuanShiJieNian: () => number;
+  /** 主动快进蛊界时间，扣等量寿元并推进灾劫倒计时 */
+  kuaiJinShiJieNian: (
+    nian: number
+  ) => { ok: boolean; msg: string; shiJiNian?: number };
 
   // ===== 真元 / 仙元 =====
   /** 消耗真元（蛊斗催蛊等），真元不足返回 false 且不扣 */
   xiaoHaoZhenYuan: (shuLiang: number) => boolean;
   /** 恢复真元（不超过当前境界上限） */
   huiFuZhenYuan: (shuLiang: number) => void;
+  /** 主动应劫：倒计时归零后消耗仙元并同步结算成败 */
+  yingJie: () => YingJieJieGuo;
 
   // ===== 道主 =====
   /** 作为道主的流派 */
@@ -448,16 +451,22 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (xiuShi.zaiBanChiLing.includes(chiLingId)) {
       return { ok: false, msg: "此敕令已在办理之中。" };
     }
-    // 判断是否为散修（所属势力包含"散修"字样或为散修联盟）
+    const chiLing = chiLingList.find((c) => c.id === chiLingId);
+    const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
+    // 散修限制按当前所属判断，出身散修但已结缘者享有宗门庇护
     const shiFouSanXiu =
-      xiuShi.suoShuShiLi.includes("散修") || xiuShi.chuShen === "散修";
-    // 第五十一章 51.1：同时持有上限 + 接取境界差距 + 散修生死杀局限制
+      !dangQianShiLi ||
+      dangQianShiLi.jieYuan?.sanXiuShiLi === true ||
+      xiuShi.suoShuShiLi.includes("散修");
+    // UI 预校验之外，在状态层复核专属势力、持有上限、境界与散修限制
     const jieGuo = jiaoYanJieQuChiLing({
-      tuiJianJingJie,
+      tuiJianJingJie: chiLing?.tuiJianJingJie ?? tuiJianJingJie,
       dangQianZhuanShu: xiuShi.zhuanShu,
       zaiBanShu: xiuShi.zaiBanChiLing.length,
-      fengXianDengJi,
+      fengXianDengJi: chiLing?.fengXianDengJi ?? fengXianDengJi,
       shiFouSanXiu,
+      xianDingShiLiId: chiLing?.xianDingShiLi,
+      dangQianShiLiId: dangQianShiLi?.id,
     });
     if (!jieGuo.tongGuo) {
       return { ok: false, msg: jieGuo.cuoWu ?? "接取受限。" };
@@ -486,9 +495,29 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (!xiuShi.zaiBanChiLing.includes(chiLingId)) {
       return { ok: false, msg: "此敕令不在办理中。" };
     }
-    // 结算功勋：敕令等级越高，天庭记功越多
     const chiLing = chiLingList.find((c) => c.id === chiLingId);
-    const gongXunJiangLi = chiLing ? GONG_XUN_JIANG_LI[chiLing.fengXianDengJi] ?? 10 : 10;
+    if (!chiLing) {
+      return { ok: false, msg: "敕令数据不存在，无法结算。" };
+    }
+
+    // 退出原势力后保留放弃入口，但不得继续提交其专属任务
+    if (chiLing.xianDingShiLi) {
+      const xianDingShiLi = getShiLiById(chiLing.xianDingShiLi);
+      if (!xianDingShiLi || xiuShi.suoShuShiLi !== xianDingShiLi.mingCheng) {
+        return {
+          ok: false,
+          msg: `你已退出${xianDingShiLi?.mingCheng ?? "原势力"}，不能提交其专属敕令；可选择放弃。`,
+        };
+      }
+    }
+
+    const shiZhuanShu = Boolean(chiLing.xianDingShiLi);
+    const gongXunJiangLi = shiZhuanShu
+      ? 0
+      : GONG_XUN_JIANG_LI[chiLing.fengXianDengJi] ?? 10;
+    const shengWangJiangLi = shiZhuanShu ? chiLing.shengWangJiangLi ?? 0 : 0;
+    const huoBiBaoChou = jieXiHuoBiBaoChou(chiLing.baoChou);
+
     set((state) => {
       const nextZaiBan = state.xiuShi.zaiBanChiLing.filter((id) => id !== chiLingId);
       return {
@@ -496,14 +525,27 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
           ...state.xiuShi,
           zaiBanChiLing: nextZaiBan,
           zhuangTai: nextZaiBan.length === 0 ? "待命" : state.xiuShi.zhuangTai,
+          yuanShi: state.xiuShi.yuanShi +
+            (huoBiBaoChou?.huoBi === "元石" ? huoBiBaoChou.shuLiang : 0),
+          xianYuanShi: state.xiuShi.xianYuanShi +
+            (huoBiBaoChou?.huoBi === "仙元石" ? huoBiBaoChou.shuLiang : 0),
+          shengWangZhi: state.xiuShi.shengWangZhi + shengWangJiangLi,
         },
       };
     });
-    get().updateGongXun(gongXunJiangLi);
-    return {
-      ok: true,
-      msg: `敕令完成，已从在办列表移除。天庭记功 +${gongXunJiangLi}。`,
-    };
+    if (gongXunJiangLi > 0) get().updateGongXun(gongXunJiangLi);
+
+    const jieSuanXiaoXi = ["敕令完成"];
+    if (huoBiBaoChou) {
+      jieSuanXiaoXi.push(`${huoBiBaoChou.huoBi} +${huoBiBaoChou.shuLiang}`);
+    }
+    if (shengWangJiangLi > 0) {
+      jieSuanXiaoXi.push(`本势力声望 +${shengWangJiangLi}`);
+    }
+    if (gongXunJiangLi > 0) {
+      jieSuanXiaoXi.push(`天庭功勋 +${gongXunJiangLi}`);
+    }
+    return { ok: true, msg: `${jieSuanXiaoXi.join("，")}。` };
   },
 
   // ===== 出生区域 =====
@@ -653,10 +695,61 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
           chuangJianShiJian: xiuShi.chuangJianShiJian ?? new Date(now).toISOString(),
           shouYuanShengYu: Math.max(0, xiuShi.shouYuanShengYu - nian),
           shouYuanZuiHouJieSuan: xinShangCiJieSuan,
+          zaiJieDaoJiShi:
+            xiuShi.zhuanShu >= 6
+              ? Math.max(0, (xiuShi.zaiJieDaoJiShi ?? 0) - nian)
+              : xiuShi.zaiJieDaoJiShi,
         },
       };
     });
     return kouNian;
+  },
+
+  kuaiJinShiJieNian: (nian) => {
+    const qingQiuNian = Number.isFinite(nian) ? Math.trunc(nian) : 0;
+    if (qingQiuNian <= 0) {
+      return { ok: false, msg: "快近年数必须大于零。" };
+    }
+
+    // 先结清现实时间已经掠过的整年，再处理主动快进，避免重复扣算。
+    get().jieSuanShiJieNian();
+    const { xiuShi } = get();
+    if (xiuShi.zhuanShu < 6 || !xiuShi.xianQiaoLeiXing) {
+      return { ok: false, msg: "仙窍未辟，此处暂无灾劫可推进。" };
+    }
+
+    const daoJiShi = Math.max(0, Math.trunc(xiuShi.zaiJieDaoJiShi ?? 0));
+    if (daoJiShi <= 0) {
+      return { ok: false, msg: "灾劫已至，无需快进。" };
+    }
+
+    // 只快进到灾劫降临，超出倒计时的年数不扣寿元。
+    const shiJiNian = Math.min(qingQiuNian, daoJiShi);
+    if (xiuShi.shouYuanShengYu <= shiJiNian) {
+      return {
+        ok: false,
+        msg: `剩余寿元仅 ${xiuShi.shouYuanShengYu} 年，须至少保留一年，无法快进 ${shiJiNian} 年。`,
+      };
+    }
+
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        shouYuanShengYu: state.xiuShi.shouYuanShengYu - shiJiNian,
+        zaiJieDaoJiShi: Math.max(
+          0,
+          (state.xiuShi.zaiJieDaoJiShi ?? 0) - shiJiNian
+        ),
+        shiJieKuaiJinNian: (state.xiuShi.shiJieKuaiJinNian ?? 0) + shiJiNian,
+      },
+    }));
+
+    const shengYu = Math.max(0, daoJiShi - shiJiNian);
+    return {
+      ok: true,
+      shiJiNian,
+      msg: `已快进 ${shiJiNian} 年，寿元 -${shiJiNian}；${shengYu === 0 ? "灾劫已经降临。" : `灾劫尚余 ${shengYu} 年。`}`,
+    };
   },
 
   // ===== 真元 / 仙元 =====
@@ -688,6 +781,97 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         zhenYuanYuLiang: Math.min(shangXian, dongQian + huiFu),
       },
     }));
+  },
+
+  yingJie: () => {
+    const { xiuShi } = get();
+    if (xiuShi.zhuanShu < 6 || !xiuShi.xianQiaoLeiXing) {
+      return { ok: false, msg: "仙窍未辟，尚不能应劫。" };
+    }
+
+    const daoJiShi = xiuShi.zaiJieDaoJiShi ?? 0;
+    if (daoJiShi > 0) {
+      return { ok: false, msg: `灾劫尚未降临，还需等待 ${daoJiShi} 年。` };
+    }
+
+    const peiZhi = getDuJiePeiZhi(xiuShi.zhuanShu);
+    const xianYuanYuLiang = getNengLiangYuLiang(xiuShi);
+    if (xianYuanYuLiang < peiZhi.xianYuanXiaoHao) {
+      return {
+        ok: false,
+        msg: `仙元不足，应劫需 ${peiZhi.xianYuanXiaoHao}，当前仅有 ${xianYuanYuLiang}。`,
+      };
+    }
+
+    const zhuXiuDaoHen =
+      xiuShi.daoHenLieBiao.find((d) => d.leiXing === xiuShi.zhuXiuLiuPai)?.shuLiang ?? 0;
+    const chengGongLv = jiSuanYingJieChengGongLv(xiuShi.zhuanShu, zhuXiuDaoHen);
+    const chengGong = Math.random() < chengGongLv / 100;
+
+    // 先扣仙元并写入新倒计时，连点或重复调用也无法重复结算同一场灾劫。
+    if (!get().xiaoHaoZhenYuan(peiZhi.xianYuanXiaoHao)) {
+      return { ok: false, msg: "仙元余量发生变化，请重新查看后再应劫。" };
+    }
+
+    if (chengGong) {
+      set((state) => ({
+        xiuShi: {
+          ...state.xiuShi,
+          zaiJieDaoJiShi: peiZhi.zhouQiNian,
+          duJieCiShu: (state.xiuShi.duJieCiShu ?? 0) + 1,
+        },
+      }));
+      const daoHenJieGuo = get().zengJiaDaoHen(
+        xiuShi.zhuXiuLiuPai,
+        peiZhi.daoHenJiangLi
+      );
+      return {
+        ok: true,
+        chengGong: true,
+        msg: daoHenJieGuo.msg,
+        zaiJieLeiXing: peiZhi.leiXing,
+        xianYuanXiaoHao: peiZhi.xianYuanXiaoHao,
+        chengGongLv,
+        daoHenBianHua: peiZhi.daoHenJiangLi,
+        baoTi: daoHenJieGuo.baoTi,
+      };
+    }
+
+    let daoHenSunShi = 0;
+    set((state) => {
+      const zhuXiu = state.xiuShi.daoHenLieBiao.find(
+        (d) => d.leiXing === state.xiuShi.zhuXiuLiuPai
+      );
+      const dangQian = zhuXiu?.shuLiang ?? 0;
+      daoHenSunShi =
+        dangQian > 0
+          ? Math.max(1, Math.floor(dangQian * peiZhi.shiBaiDaoHenSunShiBiLi))
+          : 0;
+      return {
+        xiuShi: {
+          ...state.xiuShi,
+          zaiJieDaoJiShi: peiZhi.zhouQiNian,
+          daoHenLieBiao: state.xiuShi.daoHenLieBiao.map((d) =>
+            d.leiXing === state.xiuShi.zhuXiuLiuPai
+              ? { ...d, shuLiang: Math.max(0, d.shuLiang - daoHenSunShi) }
+              : d
+          ),
+        },
+      };
+    });
+
+    return {
+      ok: true,
+      chengGong: false,
+      msg:
+        daoHenSunShi > 0
+          ? `仙窍受创，主修道痕损毁 ${daoHenSunShi} 道。`
+          : "仙窍受创，所幸主修道痕尚浅，未再折损。",
+      zaiJieLeiXing: peiZhi.leiXing,
+      xianYuanXiaoHao: peiZhi.xianYuanXiaoHao,
+      chengGongLv,
+      daoHenBianHua: -daoHenSunShi,
+    };
   },
 
   // ===== 道主 =====
@@ -2232,8 +2416,7 @@ useXiuShiStore.subscribe((state, prevState) => {
   const daoHao = readCurrentDaoHao();
   if (!daoHao) return;
   updateXiuShiData(daoHao, state.xiuShi);
-  // 云端同步：防抖 PUT /api/cun-dang（NO_DB 时服务端 503，静默忽略）
-  paiFaYunTongBu(state.xiuShi);
+  // 云端同步统一由 <CunDangTongBu /> 负责，不在此重复 PUT。
 });
 
 /** 仙元等级映射：根据转数获取仙元等级名称 */
