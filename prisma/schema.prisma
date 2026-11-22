@@ -427,7 +427,10 @@ model FaBuRenWu {
   id               String   @id
   faBuZheId        String   // 颁布者ID
   faBuZheDaoHao   String?  // 颁布者仙网道号（匿名颁布也记录，供确认/自动结算鉴权）
+  dangQianJieQuZhe String?  // 当前接令人仙网道号
+  jieQuShiJian     DateTime? // 当前接令时间
   tiJiaoShiJian    DateTime? // 接取者提交完成的时间
+  tiJiaoShuoMing   String?  // 提交完成说明（可选，≤200字）
   shenHeJieZhi     DateTime? // 颁布者确认截止时间（提交后 7 天，逾期自动结算）
   wanChengShiJian  DateTime? // 最终完成结算时间
   biaoTi           String   // 标题
@@ -435,6 +438,8 @@ model FaBuRenWu {
   muBiaoQuYu       String   // 目标区域
   fengXianDengJi   String   // 风险等级
   baoChou          String   // 报酬
+  baoChouShuLiang  Int?     // 托管报酬数量（旧任务缺省时解析 baoChou）
+  huoBiLeiXing     String?  // 托管货币：元石/仙元石
   baoChouTuoGuan   Boolean  @default(true) // 报酬是否托管
   youXiaoQi        String   // 有效期
   xianDingShiLi    String?  // 限定势力

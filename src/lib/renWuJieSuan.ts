@@ -1,134 +1,196 @@
-import type { PrismaClient } from "../../generated/prisma/client";
-import { cunDangShuRu } from "@/lib/db";
-import { jieXiHuoBiBaoChou } from "@/lib/renWuGuiZe";
+import type {
+  FaBuRenWu as FaBuRenWuHang,
+  PrismaClient,
+} from "../../generated/prisma/client";
+import type { HuoBiLeiXing } from "@/types";
+import { cunDangShuRu, quPrisma } from "@/lib/db";
 
 /**
- * 天道敕令结算服务（服务端状态机核心）
+ * 天道敕令结算服务（游戏化工程补全）。
  *
- * 铁律：
- * 1. 付款与标记完成必须同一事务，接取者仙籍缺失则整笔回滚，绝不「只标完成不付钱」
- * 2. 结算前先 FOR UPDATE 锁任务行并复验状态，重复调用/并发调用不得重复付款
- * 3. 金额与币种只从服务端保存的 baoChou 文本解析，不信任客户端传参
- * 4. 货币存于 YongHu.cunDang JSON 的 yuanShi / xianYuanShi 字段
+ * 任务行与接令人存档行均在事务内加锁；存档付款、版本递增和任务完成
+ * 必须一起提交，任一步失败都抛错回滚，不允许部分付款。
  */
 
 type Tx = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
+type JieSuanYuanYin = "que-ren" | "zi-dong";
 
-export type RenWuJieSuanJieGuo =
-  | { zhuangTai: "yi-jie-suan"; jieQuZhe: string; jinE: number; huoBi: string }
-  | { zhuangTai: "yi-chu-li" } // 状态已非「待确认」，视为已被处理
-  | { zhuangTai: "wei-dao-qi" } // 尚未到确认截止时间
-  | { zhuangTai: "cuo-wu"; msg: string };
+export interface RenWuBaoChou {
+  shuLiang: number;
+  huoBiLeiXing: HuoBiLeiXing;
+}
 
-/**
- * 结算单条敕令（幂等）。
- * - yaoQiuDaoQi=true 仅用于 7 天自动结算：要求 shenHeJieZhi 已到期
- * - yaoQiuDaoQi=false 用于颁布者手动确认
- */
-export async function jieSuanDanGeRenWu(
-  tx: Tx,
-  renWuId: string,
-  yaoQiuDaoQi: boolean
-): Promise<RenWuJieSuanJieGuo> {
-  // 1. 锁任务行：同一时刻只有一个事务能进入结算
-  const renWuHang = await tx.$queryRaw<
-    {
-      zhuangTai: string;
-      jieQuZhe: string[] | null;
-      baoChou: string;
-      shenHeJieZhi: Date | null;
-    }[]
-  >`
-    SELECT "zhuangTai", "jieQuZhe", "baoChou", "shenHeJieZhi"
-    FROM "fa_bu_ren_wu" WHERE "id" = ${renWuId} FOR UPDATE`;
-  const renWu = renWuHang[0];
-  if (!renWu) return { zhuangTai: "yi-chu-li" };
-  if (renWu.zhuangTai !== "待确认") return { zhuangTai: "yi-chu-li" };
+export class RenWuJieSuanError extends Error {
+  constructor(
+    message: string,
+    public readonly httpStatus: 404 | 409 = 409
+  ) {
+    super(message);
+    this.name = "RenWuJieSuanError";
+  }
+}
 
-  if (yaoQiuDaoQi) {
-    if (!renWu.shenHeJieZhi) return { zhuangTai: "wei-dao-qi" };
-    if (new Date(renWu.shenHeJieZhi).getTime() > Date.now()) {
-      return { zhuangTai: "wei-dao-qi" };
+/** 优先读取结构化报酬；旧任务缺字段时回退解析「数量块货币」文本。 */
+export function jiSuanBaoChou(
+  renWu: Pick<
+    FaBuRenWuHang,
+    "baoChou" | "baoChouShuLiang" | "huoBiLeiXing"
+  >
+): RenWuBaoChou | null {
+  const { baoChouShuLiang, huoBiLeiXing } = renWu;
+  if (baoChouShuLiang != null && huoBiLeiXing != null) {
+    if (
+      !Number.isSafeInteger(baoChouShuLiang) ||
+      baoChouShuLiang <= 0 ||
+      (huoBiLeiXing !== "元石" && huoBiLeiXing !== "仙元石")
+    ) {
+      return null;
     }
+    return { shuLiang: baoChouShuLiang, huoBiLeiXing };
   }
 
-  // 2. 解析报酬（币种与金额以服务端任务文本为准）
-  const jieQuZhe = Array.isArray(renWu.jieQuZhe) ? renWu.jieQuZhe : [];
-  const jieQuZheDaoHao = jieQuZhe[jieQuZhe.length - 1];
-  if (!jieQuZheDaoHao) {
-    return { zhuangTai: "cuo-wu", msg: "敕令无接取者，无法结算。" };
-  }
-  const baoChou = jieXiHuoBiBaoChou(renWu.baoChou);
-  if (!baoChou) {
-    return { zhuangTai: "cuo-wu", msg: "报酬不是可结算的货币，无法结算。" };
-  }
-
-  // 3. 锁接取者存档行，复验存在后加钱
-  const yongHuHang = await tx.$queryRaw<{ cun_dang: unknown }[]>`
-    SELECT "cunDang" AS cun_dang FROM "yong_hu" WHERE "daoHao" = ${jieQuZheDaoHao} FOR UPDATE`;
-  const hang = yongHuHang[0];
-  if (!hang) {
-    return {
-      zhuangTai: "cuo-wu",
-      msg: "接取者仙籍已注销，报酬无法发放。",
-    };
-  }
-  const cunDang = hang.cun_dang as Record<string, unknown> | null;
-  if (!cunDang || typeof cunDang !== "object") {
-    return {
-      zhuangTai: "cuo-wu",
-      msg: "接取者存档缺失，报酬无法发放。",
-    };
-  }
-  const zhi = baoChou.huoBi === "仙元石" ? "xianYuanShi" : "yuanShi";
-  cunDang[zhi] = (Number(cunDang[zhi]) || 0) + baoChou.shuLiang;
-  await tx.yongHu.update({
-    where: { daoHao: jieQuZheDaoHao },
-    data: { cunDang: cunDangShuRu(cunDang) },
-  });
-
-  // 4. 标记完成
-  const xianZai = new Date();
-  await tx.faBuRenWu.update({
-    where: { id: renWuId },
-    data: {
-      zhuangTai: "已完成",
-      wanChengShiJian: xianZai,
-    },
-  });
-
+  const piPei = renWu.baoChou.match(/(\d+)块(元石|仙元石)/);
+  if (!piPei) return null;
+  const shuLiang = Number(piPei[1]);
+  if (!Number.isSafeInteger(shuLiang) || shuLiang <= 0) return null;
   return {
-    zhuangTai: "yi-jie-suan",
-    jieQuZhe: jieQuZheDaoHao,
-    jinE: baoChou.shuLiang,
-    huoBi: baoChou.huoBi,
+    shuLiang,
+    huoBiLeiXing: piPei[2] as HuoBiLeiXing,
   };
 }
 
 /**
- * 扫描并结算已过确认截止时间的敕令（列表/详情读取前调用）。
- * 每次最多处理 20 条，逐条独立事务；状态复验保证并发与重复调用不会重复付款。
- * 返回本次真正结算的条数。
+ * 在调用方事务中结算一条待审核敕令。
+ * que-ren 为发布者手动确认；zi-dong 还会在行锁内复验七天截止时间的。
  */
-export async function jieSuanGuoQiRenWu(prisma: PrismaClient): Promise<number> {
-  const guoQi = await prisma.faBuRenWu.findMany({
-    where: { zhuangTai: "待确认", shenHeJieZhi: { lte: new Date() } },
-    select: { id: true },
-    orderBy: { shenHeJieZhi: "asc" },
-    take: 20,
+export async function jieSuan(
+  tx: Tx,
+  renWuId: string,
+  yuanYin: JieSuanYuanYin
+): Promise<{
+  renWu: FaBuRenWuHang;
+  jieQuZhe: string;
+  baoChou: RenWuBaoChou;
+}> {
+  // 锁任务行并重读，串行化手动确认、驳回与自动结算。
+  const renWuHang = await tx.$queryRaw<
+    {
+      zhuangTai: string;
+      dangQianJieQuZhe: string | null;
+      baoChou: string;
+      baoChouShuLiang: number | null;
+      huoBiLeiXing: string | null;
+      shenHeJieZhi: Date | null;
+    }[]
+  >`
+    SELECT
+      "zhuangTai",
+      "dangQianJieQuZhe",
+      "baoChou",
+      "baoChouShuLiang",
+      "huoBiLeiXing",
+      "shenHeJieZhi"
+    FROM "fa_bu_ren_wu"
+    WHERE "id" = ${renWuId}
+    FOR UPDATE`;
+
+  const renWu = renWuHang[0];
+  if (!renWu) {
+    throw new RenWuJieSuanError("敕令不存在或已被撤销。", 404);
+  }
+  if (renWu.zhuangTai !== "待审核") {
+    throw new RenWuJieSuanError("敕令不在待审核状态，无法结算。");
+  }
+  const jieQuZhe = renWu.dangQianJieQuZhe;
+  if (!jieQuZhe) {
+    throw new RenWuJieSuanError("敕令缺少当前接令人，无法结算。");
+  }
+
+  const xianZai = new Date();
+  if (
+    yuanYin === "zi-dong" &&
+    (!renWu.shenHeJieZhi || renWu.shenHeJieZhi.getTime() > xianZai.getTime())
+  ) {
+    throw new RenWuJieSuanError("敕令尚未到自动结算期限。");
+  }
+
+  const baoChou = jiSuanBaoChou(renWu);
+  if (!baoChou) {
+    throw new RenWuJieSuanError("报酬不是可结算的货币，无法结算。");
+  }
+
+  // 锁接令人存档行；用户不存在或存档异常都必须回滚。
+  const yongHuHang = await tx.$queryRaw<{ cunDang: unknown }[]>`
+    SELECT "cunDang"
+    FROM "yong_hu"
+    WHERE "daoHao" = ${jieQuZhe}
+    FOR UPDATE`;
+  const yongHu = yongHuHang[0];
+  if (!yongHu) {
+    throw new RenWuJieSuanError("接令人仙籍已注销，报酬无法发放。");
+  }
+  if (
+    !yongHu.cunDang ||
+    typeof yongHu.cunDang !== "object" ||
+    Array.isArray(yongHu.cunDang)
+  ) {
+    throw new RenWuJieSuanError("接令人存档缺失，报酬无法发放。");
+  }
+
+  const cunDang = yongHu.cunDang as Record<string, unknown>;
+  const huoBiZiDuan =
+    baoChou.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
+  const yuanZhi = cunDang[huoBiZiDuan];
+  const dangQian =
+    yuanZhi == null ? 0 : Number(yuanZhi);
+  const xinYuE = dangQian + baoChou.shuLiang;
+  if (!Number.isSafeInteger(dangQian) || !Number.isSafeInteger(xinYuE)) {
+    throw new RenWuJieSuanError("接令人货币存档异常，报酬无法发放。");
+  }
+
+  cunDang[huoBiZiDuan] = xinYuE;
+  await tx.yongHu.update({
+    where: { daoHao: jieQuZhe },
+    data: {
+      cunDang: cunDangShuRu(cunDang),
+      banBen: { increment: 1 },
+    },
   });
 
-  let shu = 0;
+  const wanChengRenWu = await tx.faBuRenWu.update({
+    where: { id: renWuId },
+    data: {
+      zhuangTai: "已完成",
+      wanChengShiJian: xianZai,
+      baoChouTuoGuan: false,
+    },
+  });
+
+  return { renWu: wanChengRenWu, jieQuZhe, baoChou };
+}
+
+/** 扫描已逾期任务；每条独立事务，单条失败只记录日志，不阻塞其他任务。 */
+export async function ziDongJieSuanGuoQi(): Promise<number> {
+  const prisma = quPrisma();
+  const guoQi = await prisma.faBuRenWu.findMany({
+    where: {
+      zhuangTai: "待审核",
+      shenHeJieZhi: { lte: new Date() },
+    },
+    select: { id: true },
+    orderBy: { shenHeJieZhi: "asc" },
+  });
+
+  let jieSuanShu = 0;
   for (const renWu of guoQi) {
     try {
-      const jieGuo = await prisma.$transaction((tx) =>
-        jieSuanDanGeRenWu(tx, renWu.id, true)
+      await prisma.$transaction((tx) =>
+        jieSuan(tx, renWu.id, "zi-dong")
       );
-      if (jieGuo.zhuangTai === "yi-jie-suan") shu += 1;
+      jieSuanShu += 1;
     } catch (e) {
-      // 单条失败不阻塞其余敕令的下次结算
-      console.error("[renWuJieSuan] 结算失败", renWu.id, e);
+      console.error("[renWuJieSuan] 自动结算失败", renWu.id, e);
     }
   }
-  return shu;
+  return jieSuanShu;
 }

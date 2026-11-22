@@ -5,6 +5,8 @@ export interface FaBuRenWu {
   faBuZheId: string;
   /** 颁布者仙网道号（服务端结算鉴权用；匿名颁布也可能返回） */
   faBuZheDaoHao?: string;
+  /** 当前接令人仙网道号；jieQuZhe 仅作历史记录 */
+  dangQianJieQuZhe?: string;
   biaoTi: string;
   miaoShu: string;
   muBiaoQuYu: string;
@@ -14,7 +16,13 @@ export interface FaBuRenWu {
   youXiaoQi: string;
   xianDingShiLi?: string;
   xianDingJingJie?: string;
-  zhuangTai: "招募中" | "进行中" | "待确认" | "已完成" | "已取消" | "已流拍";
+  zhuangTai:
+    | "招募中"
+    | "进行中"
+    | "待审核"
+    | "已完成"
+    | "已取消"
+    | "已流拍";
   jieQuZhe: string[];
   niMing: boolean;
   /** 附言（≤30字，可选，须为原著语境，禁止真实世界信息） */

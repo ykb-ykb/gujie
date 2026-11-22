@@ -23,8 +23,8 @@ import { jiaoYanJieQuChiLing } from "@/lib/renWuGuiZe";
 
 /**
  * 天道敕令详情页
- * 展示单条敕令的完整信息，支持接取/放弃操作
- * 严格遵循《蛊真人》原著设定与仙网中枢视觉规范
+ * 展示单条敕令的完整信息，支持接取/放弃/提交/审核操作
+ * 接令、发布者确认与七日结算属于游戏化工程补全，并非原著设定
  */
 
 // ========== 等级对应卡片 variant 映射 ==========
@@ -179,10 +179,10 @@ function ChiLingDetailPageContent() {
     })();
   }, [moShi, id]);
 
-  // 当前是否已接取：server 以服务端 jieQuZhe 为准；离线沿用本地在办列表
+  // 当前是否已接取：server 以当前接令人为准；历史接取记录不能用于鉴权
   const isAccepted =
     moShi === "server"
-      ? Boolean(dangQianDaoHao && chiLing?.jieQuZhe?.includes(dangQianDaoHao))
+      ? Boolean(dangQianDaoHao && chiLing?.dangQianJieQuZhe === dangQianDaoHao)
       : xiuShi.zaiBanChiLing.includes(id);
 
   // 是否为颁布者本人：以服务端返回的 faBuZheDaoHao 判定
@@ -263,15 +263,15 @@ function ChiLingDetailPageContent() {
 
   // server 模式统一走服务端动作接口，成功后重新拉取详情；禁止本地假成功
   const zhiXingDongZuo = async (
-    dongZuo: "jie-qu" | "fang-qi" | "ti-jiao" | "que-ren"
+    dongZuo: "jie-qu" | "fang-qi" | "ti-jiao" | "que-ren" | "bo-hui"
   ) => {
     if (!chiLing) return;
     setCaoZuoZhong(true);
     try {
-      const xiangYing = await fetch("/api/ren-wu/dong-zuo", {
+      const xiangYing = await fetch("/api/ren-wu/cao-zuo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: chiLing.id, dongZuo }),
+        body: JSON.stringify({ id: chiLing.id, action: dongZuo }),
       });
       const shuJu = await xiangYing.json().catch(() => ({}));
       if (!xiangYing.ok || !shuJu?.ok) {
@@ -343,9 +343,13 @@ function ChiLingDetailPageContent() {
     setTimeout(() => setShowSuccess(false), 3000);
   };
 
-  // 颁布者确认完成
+  // 颁布者确认结算 / 驳回提交
   const handleQueRen = () => {
     void zhiXingDongZuo("que-ren");
+  };
+
+  const handleBoHui = () => {
+    void zhiXingDongZuo("bo-hui");
   };
 
   // server 模式：读取中 / 读取失败（404 才判定敕令不存在）
@@ -788,18 +792,28 @@ function ChiLingDetailPageContent() {
                   </p>
                 )}
 
-              {/* 待确认 · 颁布者确认 / 非颁布者只读 */}
+              {/* 待审核 · 仅颁布者可确认结算或驳回 */}
               {fuWuQiZhuangTai === ChiLingZhuangTai.DAI_SHEN_HE &&
                 (shiFaBuZhe ? (
-                  <GuButton
-                    variant="gold"
-                    size="lg"
-                    onClick={handleQueRen}
-                    disabled={caoZuoZhong}
-                    className="flex-1"
-                  >
-                    {caoZuoZhong ? "处理中…" : "确认完成"}
-                  </GuButton>
+                  <>
+                    <GuButton
+                      variant="gold"
+                      size="lg"
+                      onClick={handleQueRen}
+                      disabled={caoZuoZhong}
+                      className="flex-1"
+                    >
+                      {caoZuoZhong ? "处理中…" : "确认结算"}
+                    </GuButton>
+                    <GuButton
+                      variant="ghost"
+                      size="lg"
+                      onClick={handleBoHui}
+                      disabled={caoZuoZhong}
+                    >
+                      驳回
+                    </GuButton>
+                  </>
                 ) : (
                   <p className="flex-1 font-mono text-xs text-[#A855F7] leading-relaxed py-3 text-center">
                     待颁布者确认（7 日内未确认将自动结算）

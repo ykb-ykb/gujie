@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { quPrisma, shuJuKuJiuXu, ShuJuKuWeiPeiZhiError, cunDangShuRu } from "@/lib/db";
 import { duHuiHua } from "@/lib/huiHua";
 import { jiaoYanFaBuDengJi, jiSuanFaBuFeiYong } from "@/lib/renWuGuiZe";
-import { jieSuanGuoQiRenWu } from "@/lib/renWuJieSuan";
+import { ziDongJieSuanGuoQi } from "@/lib/renWuJieSuan";
 import type { ChiLingDengJi, FaBuRenWu } from "@/types";
 
 /**
@@ -31,6 +31,7 @@ function yingSheRenWu(hang: {
   id: string;
   faBuZheId: string;
   faBuZheDaoHao: string | null;
+  dangQianJieQuZhe: string | null;
   biaoTi: string;
   miaoShu: string;
   muBiaoQuYu: string;
@@ -50,6 +51,7 @@ function yingSheRenWu(hang: {
     id: hang.id,
     faBuZheId: hang.faBuZheId,
     faBuZheDaoHao: hang.faBuZheDaoHao ?? undefined,
+    dangQianJieQuZhe: hang.dangQianJieQuZhe ?? undefined,
     biaoTi: hang.biaoTi,
     miaoShu: hang.miaoShu,
     muBiaoQuYu: hang.muBiaoQuYu,
@@ -77,7 +79,7 @@ export async function GET(request: Request) {
   try {
     const prisma = quPrisma();
     // 读取前先结算逾期未确认的敕令（唯一允许的 GET 写入）
-    await jieSuanGuoQiRenWu(prisma);
+    await ziDongJieSuanGuoQi();
     if (id) {
       const hang = await prisma.faBuRenWu.findUnique({ where: { id } });
       if (!hang) {
@@ -222,6 +224,8 @@ export async function POST(request: Request) {
           muBiaoQuYu: muBiaoQuYu.trim(),
           fengXianDengJi,
           baoChou: `${baoChouShuLiang}块${huoBiLeiXing}`,
+          baoChouShuLiang,
+          huoBiLeiXing,
           baoChouTuoGuan: true,
           youXiaoQi: youXiaoQi.trim(),
           xianDingJingJie:
