@@ -18,6 +18,7 @@ import { LiuPaiJingJie, jianCeLiuPaiZuHuChi, jianCeBaoTiFengXian } from "@/types
 import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { getChengHu } from "@/constants/chengHu";
 import { useThemeStore } from "@/store/themeStore";
+import { useAuthStore } from "@/store/authStore";
 import { JIN_ZHI_LIANG_SE_TI_SHI } from "@/constants/regionTheme";
 import {
   getNengLiangMingCheng,
@@ -892,6 +893,8 @@ function GuChongGaiLan() {
   const [jinRiZiFu, setJinRiZiFu] = useState("");
   useEffect(() => {
     const d = new Date();
+    // 日期须在客户端挂载后取值，避免服务端时区与预渲染固化
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setJinRiZiFu(
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
     );
@@ -1206,6 +1209,16 @@ function BaoHuangTianDaiHaoSheZhi() {
 // ========== 底部操作区 ==========
 function CaoZuoQu() {
   const router = useRouter();
+  const dengChu = useAuthStore((s) => s.dengChu);
+  const [tuiChuZhong, setTuiChuZhong] = useState(false);
+
+  const handleTuiChu = async () => {
+    if (tuiChuZhong) return;
+    setTuiChuZhong(true);
+    await dengChu();
+    router.replace("/");
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -1229,11 +1242,15 @@ function CaoZuoQu() {
       </GuCard>
 
       {/* 退出登录按钮 */}
-      <GuCard className="p-4 cursor-pointer" variant="blood" onClick={() => {}}>
+      <GuCard
+        className={`p-4 ${tuiChuZhong ? "opacity-60" : "cursor-pointer"}`}
+        variant="blood"
+        onClick={handleTuiChu}
+      >
         <div className="flex items-center justify-center gap-2">
           <span className="text-base text-[var(--xian-danger)]">⏻</span>
           <span className="font-mono text-sm text-[var(--xian-danger)] tracking-[0.3em]">
-            退 出 登 录
+            {tuiChuZhong ? "退 出 中……" : "退 出 登 录"}
           </span>
         </div>
       </GuCard>

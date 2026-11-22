@@ -417,7 +417,7 @@ function WoDeFaBuLieBiao() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.55 + index * 0.08 }}
             >
-              <GuCard className="p-3" onClick={() => {}}>
+              <GuCard className="p-3">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
