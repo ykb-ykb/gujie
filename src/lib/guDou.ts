@@ -1,5 +1,5 @@
 import { guChongList, shaZhaoList } from "@/data/mock";
-import type { GuChong } from "@/types";
+import type { GuChong, ShaZhao, XiuShi } from "@/types";
 import {
   GU_DOU_LEI_XING_XI_SHU,
   LIU_PAI_YA_ZHI,
@@ -57,12 +57,41 @@ export function jiSuanCuiGu(
   };
 }
 
+/** 页面与测试共用的攻伐杀招可用性：已悟、存活、可驭且蛊方完整。 */
+export function jiSuanKeYongShaZhao(
+  xiuShi: Pick<XiuShi, "zhuanShu" | "yiZhiShaZhao" | "kongQiaoFanGu">,
+): ShaZhao[] {
+  const yiZhi = new Set(xiuShi.yiZhiShaZhao ?? []);
+  const kongQiaoIds = new Set(
+    (xiuShi.kongQiaoFanGu ?? [])
+      .filter((item) => item && item.zhuangTai !== "陨落")
+      .map((item) => guChongList.find((gu) => gu.id === item.guChongId))
+      .filter((gu): gu is GuChong => Boolean(gu))
+      .filter((gu) => gu.zhuanShu <= xiuShi.zhuanShu + 1)
+      .map((gu) => gu.id),
+  );
+
+  return shaZhaoList.filter((shaZhao) => {
+    if (shaZhao.shiXianDaoShaZhao || shaZhao.xiaoGuoFenLei !== "攻伐") {
+      return false;
+    }
+    if (!yiZhi.has(shaZhao.id)) return false;
+    const suoXu = shaZhao.suoXuGuChong ?? [];
+    if (suoXu.length === 0) return false;
+    return suoXu.every((mingCheng) => {
+      const gu = guChongList.find((item) => item.mingCheng === mingCheng);
+      return gu ? kongQiaoIds.has(gu.id) : false;
+    });
+  });
+}
+
 /** 结杀招结算：需要空窍里有全部所需蛊 */
 export function jiSuanShaZhao(
   shaZhaoId: string,
   kongQiaoGuIds: string[],
   zhenYuan: number,
-  ziZhiXiShu = 0
+  ziZhiXiShu = 0,
+  suiJiZhi = Math.random(),
 ): ShaZhaoJieGuo {
   const shaZhao = shaZhaoList.find((s) => s.id === shaZhaoId);
   if (!shaZhao) {
@@ -106,7 +135,7 @@ export function jiSuanShaZhao(
 
   // 成功率：核心杀招稳一些，十成功力之外留一点失手余地
   const chengGongLv = Math.min(0.95, 0.6 + ziZhiXiShu);
-  const chengGong = Math.random() < chengGongLv;
+  const chengGong = suiJiZhi < chengGongLv;
 
   const zongZhuanShu = suoXuMing.reduce((he, ming) => {
     const gu = guChongList.find((g) => g.mingCheng === ming);

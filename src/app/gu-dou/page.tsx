@@ -8,7 +8,7 @@ import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import WarningBanner from "@/components/WarningBanner";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
-import { guChongList, shaZhaoList } from "@/data/mock";
+import { guChongList } from "@/data/mock";
 import { guDouDuiShouList } from "@/data/mock/guDouData";
 import {
   getNengLiangMingCheng,
@@ -22,6 +22,7 @@ import {
   jiSuanDiRenShangHai,
   jiSuanTiaoXi,
   jiSuanShaZhao,
+  jiSuanKeYongShaZhao,
 } from "@/lib/guDou";
 import {
   duQuGuDouShengLiCiShu,
@@ -98,21 +99,10 @@ export default function GuDouPage() {
 
   const kongQiaoIds = kongQiaoGu.map((g) => g.id);
 
-  /** 空窍里凑得齐、且已经悟得的凡道攻伐杀招（核心 + 辅助全在） */
+  /** 与纯规则及内存测试共用同一可用性口径。 */
   const keYongShaZhao = useMemo(
-    () =>
-      shaZhaoList.filter((s) => {
-        if (s.shiXianDaoShaZhao || s.xiaoGuoFenLei !== "攻伐") return false;
-        // 未悟之招连蛊方都不知，不可用于实战
-        if (!(xiuShi.yiZhiShaZhao ?? []).includes(s.id)) return false;
-        const suoXu = s.suoXuGuChong ?? [];
-        if (suoXu.length === 0) return false;
-        return suoXu.every((ming) => {
-          const gu = guChongList.find((g) => g.mingCheng === ming);
-          return gu ? kongQiaoIds.includes(gu.id) : false;
-        });
-      }),
-    [kongQiaoIds, xiuShi.yiZhiShaZhao]
+    () => jiSuanKeYongShaZhao(xiuShi),
+    [xiuShi]
   );
 
   function tianBao(
@@ -499,7 +489,7 @@ export default function GuDouPage() {
                   </div>
 
                   {/* 杀招 */}
-                  {keYongShaZhao.length > 0 && (
+                  {keYongShaZhao.length > 0 ? (
                     <div>
                       <h4 className="font-mono text-[10px] text-[var(--xian-gold)] tracking-wider mb-2">
                         可结凡道攻伐杀招（伤害爆炸，失败反噬）
@@ -529,6 +519,18 @@ export default function GuDouPage() {
                           );
                         })}
                       </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 border border-[var(--xian-line)]/60 font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+                      尚无可用攻伐杀招。可去
+                      <Link href="/fang-shi" className="mx-1 text-[var(--xian-gold)] underline">
+                        凡境坊市
+                      </Link>
+                      备齐底蛊，或往
+                      <Link href="/sha-zhao" className="mx-1 text-[var(--xian-gold)] underline">
+                        杀招图录
+                      </Link>
+                      推演。
                     </div>
                   )}
 

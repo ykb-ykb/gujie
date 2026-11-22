@@ -323,6 +323,15 @@ function RuKouKaPian() {
       delay: 0.6,
     },
     {
+      key: "fang-shi",
+      title: "凡境坊市",
+      desc: "明码购凡蛊，备齐力道底蛊",
+      icon: "市",
+      path: "/fang-shi",
+      color: "var(--xian-gold)",
+      delay: 0.63,
+    },
+    {
       key: "du-jie",
       title: "仙窍应劫",
       desc:

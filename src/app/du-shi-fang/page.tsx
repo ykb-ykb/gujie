@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
@@ -236,6 +237,12 @@ export default function DuShiFangPage() {
             </h3>
             <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed">
               {DU_SHI_CHANG_XU_ZHI}
+            </p>
+            <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mt-2">
+              不愿赌？
+              <Link href="/fang-shi" className="ml-1 text-[var(--xian-gold)] underline">
+                凡境坊市明码售凡蛊
+              </Link>
             </p>
             <p className="font-mono text-[9px] text-[var(--xian-muted)]/60 leading-relaxed mt-3 pt-2 border-t border-[var(--xian-line)]/50">
               原著第四十章：商队赌石坊切紫金化石，石中偶藏蛊虫。本坊只出凡蛊、凡材与元石，仙蛊不入石中。

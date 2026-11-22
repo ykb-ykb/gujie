@@ -30,6 +30,7 @@ const BU_KE_SUO_YIN = [
   "/sheng-lian",
   "/qian-dao",
   "/du-shi-fang",
+  "/fang-shi",
   "/gu-dou",
 ];
 

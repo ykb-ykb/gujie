@@ -26,6 +26,7 @@ import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinLis
 import { getGuDouDuiShou } from "@/data/mock/guDouData";
 import { jieSuanGuDouShengLiGuiZe } from "@/lib/guDouJiangLi";
 import { jiSuanHeLianXiaoHao } from "@/lib/heLian";
+import { gouMaiFanGuGuiZe } from "@/lib/fanJingFangShi";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -363,6 +364,8 @@ interface XiuShiState {
   jianChaKeCuiDong: (guChongId: string) => { keCuiDong: boolean; yuanYin?: string };
 
   // ===== 蛊虫系统（仙蛊唯一性约束） =====
+  /** 凡境坊市定向购蛊：单次校验、单次写入，失败不写 */
+  gouMaiFanGu: (guChongId: string) => { ok: boolean; msg: string };
   /** 蛊斗胜利：完整奖励单次原子写入 */
   jieSuanGuDouShengLi: (duiShouId: string) => { ok: boolean; msg: string; jiangLi: string[] };
   /** 获得蛊虫：仙蛊唯一性校验，若唯一仙蛊已被持有则禁止获取 */
@@ -2298,6 +2301,17 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       msg: `签到得元石 ${de} 枚，已连签 ${lianXu} 日。`,
       lianXuTianShu: lianXu,
     };
+  },
+
+  /** 坊市购买由纯规则一次构造状态，失败不写，成功仅写一次。 */
+  gouMaiFanGu: (guChongId: string) => {
+    const result = gouMaiFanGuGuiZe(
+      get().xiuShi,
+      guChongId,
+      new Date().toLocaleString("zh-CN", { hour12: false }),
+    );
+    if (result.ok) set({ xiuShi: result.xiuShi });
+    return { ok: result.ok, msg: result.msg };
   },
 
   /** 蛊斗胜利的所有奖励一次 set，避免多 action 造成部分成功或重复发奖。 */
