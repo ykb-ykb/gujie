@@ -10,7 +10,7 @@ import { jueDuiUrl } from "@/lib/siteUrl";
  */
 
 export const metadata: Metadata = {
-  title: "炼蛊谱 · 蛊虫合炼反查器 — 《蛊真人》配方与蛊材用途 | 蛊界",
+  title: "炼蛊谱 · 蛊虫合炼反查器 — 《蛊真人》配方与蛊材用途 | 蛊界online",
   description:
     "《蛊真人》炼蛊反查器：输入蛊虫即可反查它的合炼、升炼路线与所需源蛊配比；输入蛊材可反查能喂养哪些蛊虫。只收录图鉴已录入的配方，未录入者不臆造。",
   keywords: [

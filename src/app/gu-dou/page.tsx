@@ -94,11 +94,13 @@ export default function GuDouPage() {
 
   const kongQiaoIds = kongQiaoGu.map((g) => g.id);
 
-  /** 空窍里凑得齐的凡道攻伐杀招（核心 + 辅助全在） */
+  /** 空窍里凑得齐、且已经悟得的凡道攻伐杀招（核心 + 辅助全在） */
   const keYongShaZhao = useMemo(
     () =>
       shaZhaoList.filter((s) => {
         if (s.shiXianDaoShaZhao || s.xiaoGuoFenLei !== "攻伐") return false;
+        // 未悟之招连蛊方都不知，不可用于实战
+        if (!(xiuShi.yiZhiShaZhao ?? []).includes(s.id)) return false;
         const suoXu = s.suoXuGuChong ?? [];
         if (suoXu.length === 0) return false;
         return suoXu.every((ming) => {
@@ -106,7 +108,7 @@ export default function GuDouPage() {
           return gu ? kongQiaoIds.includes(gu.id) : false;
         });
       }),
-    [kongQiaoIds]
+    [kongQiaoIds, xiuShi.yiZhiShaZhao]
   );
 
   function tianBao(

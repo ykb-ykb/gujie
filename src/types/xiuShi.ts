@@ -138,6 +138,13 @@ export interface XiuShi {
   };
   /** 背包中的材料列表（凡材/仙材等物品道具） */
   beiBao: BeiBaoCaiLiao[];
+  /**
+   * 已得炼蛊方（路线 ID 列表）。
+   * 炼蛊方与杀招均非生来知之：未得者只闻其名，需自行获取或耗资推演。
+   */
+  yiZhiLianGuFang?: string[];
+  /** 已悟杀招 ID 列表，未悟者蛊方不可见，亦不可用于蛊斗 */
+  yiZhiShaZhao?: string[];
 }
 
 /** 仙籍编号生成 */

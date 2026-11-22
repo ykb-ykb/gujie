@@ -23,6 +23,7 @@ import {
   fanChaYuan,
   guShiWuCaiLiao,
   jiSuanQueShu,
+  tuiYanLianGuFangDaiJia,
   zhaoGu,
   type LianGuLuXian,
 } from "@/lib/lianGuFanCha";
@@ -37,24 +38,76 @@ import {
 
 const CHANG_YONG_CHA_XUN = ["月光蛊", "小光蛊", "月芒蛊", "月光石"];
 
-/** 路线行：源蛊 → 目标 */
+/** 路线行：源蛊 → 目标；未得此方时只露目标，源蛊与配比一概隐去 */
 function LuXianHang({
   lu,
+  yiZhi,
   chiYouMing,
   isLoggedIn,
+  onTuiYan,
 }: {
   lu: LianGuLuXian;
+  yiZhi: boolean;
   chiYouMing: Map<string, number>;
   isLoggedIn: boolean;
+  onTuiYan: (id: string) => void;
 }) {
-  const queShu = isLoggedIn ? jiSuanQueShu(lu, chiYouMing) : [];
-  const keLian = isLoggedIn && queShu.length === 0;
+  const queShu = isLoggedIn && yiZhi ? jiSuanQueShu(lu, chiYouMing) : [];
+  const keLian = isLoggedIn && yiZhi && queShu.length === 0;
   const fengXianSe =
     lu.fengXian === "低"
       ? "var(--xian-primary)"
       : lu.fengXian === "中"
         ? "var(--xian-gold)"
         : "var(--xian-danger)";
+  const daiJia = tuiYanLianGuFangDaiJia(lu);
+
+  if (!yiZhi) {
+    return (
+      <div
+        className="border border-[var(--xian-line)] bg-[var(--xian-base)]/40 px-3 py-2.5"
+        style={{
+          clipPath:
+            "polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)",
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span className="font-mono text-[11px] text-[var(--xian-muted)]">？ ？ ？</span>
+          <span className="font-mono text-[11px] text-[var(--xian-gold)] mx-1">→</span>
+          <span className="title-serif text-sm text-[var(--xian-gold)]">
+            {lu.muBiaoMing}
+          </span>
+          <span className="font-mono text-[9px] px-1.5 py-px border border-[var(--xian-line)] text-[var(--xian-muted)] ml-auto">
+            未得此方
+          </span>
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[9px] px-1.5 py-px border border-[var(--xian-line)] text-[var(--xian-muted)]">
+            {lu.leiXing}
+          </span>
+          <span
+            className="font-mono text-[9px] px-1.5 py-px border"
+            style={{ borderColor: fengXianSe, color: fengXianSe }}
+          >
+            风险·{lu.fengXian}
+          </span>
+          <span className="font-mono text-[9px] text-[var(--xian-muted)]/70">
+            蛊方隐去
+          </span>
+          <button
+            type="button"
+            onClick={() => onTuiYan(lu.id)}
+            disabled={!isLoggedIn}
+            className="ml-auto font-mono text-[9px] px-2 py-0.5 border border-[var(--xian-gold)]/60 text-[var(--xian-gold)] transition-colors hover:bg-[var(--xian-gold)]/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {isLoggedIn
+              ? `推演此方 · ${daiJia.shuLiang} ${daiJia.huoBi}`
+              : "登录后推演"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -139,12 +192,16 @@ function LuXianHang({
 /** 蛊虫结果卡 */
 function GuJieGuoCard({
   gu,
+  yiZhiSet,
   chiYouMing,
   isLoggedIn,
+  onTuiYan,
 }: {
   gu: GuChong;
+  yiZhiSet: Set<string>;
   chiYouMing: Map<string, number>;
   isLoggedIn: boolean;
+  onTuiYan: (id: string) => void;
 }) {
   const lianFa = fanChaMuBiao(gu.mingCheng);
   const quXiang = fanChaYuan(gu.mingCheng);
@@ -181,8 +238,10 @@ function GuJieGuoCard({
               <LuXianHang
                 key={`${lu.muBiaoMing}-${i}`}
                 lu={lu}
+                yiZhi={yiZhiSet.has(lu.id)}
                 chiYouMing={chiYouMing}
                 isLoggedIn={isLoggedIn}
+                onTuiYan={onTuiYan}
               />
             ))}
           </div>
@@ -203,8 +262,10 @@ function GuJieGuoCard({
               <LuXianHang
                 key={`qu-${lu.muBiaoMing}-${i}`}
                 lu={lu}
+                yiZhi={yiZhiSet.has(lu.id)}
                 chiYouMing={chiYouMing}
                 isLoggedIn={isLoggedIn}
+                onTuiYan={onTuiYan}
               />
             ))}
           </div>
@@ -291,10 +352,23 @@ function CaiLiaoJieGuoCard({ cai }: { cai: CaiLiao }) {
 
 export default function LianGuPuClient() {
   const [souSuoCi, setSouSuoCi] = useState("");
+  const [tiShi, setTiShi] = useState("");
 
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const kongQiaoFanGu = useXiuShiStore((s) => s.xiuShi.kongQiaoFanGu);
   const xianQiaoXianGu = useXiuShiStore((s) => s.xiuShi.xianQiaoXianGu);
+  const yiZhiLianGuFang = useXiuShiStore((s) => s.xiuShi.yiZhiLianGuFang);
+  const tuiYanLianGuFang = useXiuShiStore((s) => s.tuiYanLianGuFang);
+
+  const yiZhiSet = useMemo(
+    () => new Set(yiZhiLianGuFang ?? []),
+    [yiZhiLianGuFang],
+  );
+
+  const chuTuiYan = (luId: string) => {
+    const jieGuo = tuiYanLianGuFang(luId);
+    setTiShi(jieGuo.msg);
+  };
 
   // 存活蛊虫按名称计数，用于核对缺口
   const chiYouMing = useMemo(() => {
@@ -311,9 +385,10 @@ export default function LianGuPuClient() {
   const keLianLuXian = useMemo(() => {
     if (!isLoggedIn) return [];
     return LIAN_GU_LU_XIAN.filter(
-      (lu) => jiSuanQueShu(lu, chiYouMing).length === 0,
+      (lu) =>
+        yiZhiSet.has(lu.id) && jiSuanQueShu(lu, chiYouMing).length === 0,
     );
-  }, [isLoggedIn, chiYouMing]);
+  }, [isLoggedIn, chiYouMing, yiZhiSet]);
 
   const piPeiGu = useMemo(() => chaZhaoGu(souSuoCi), [souSuoCi]);
   const piPeiCaiLiao = useMemo(() => chaZhaoCaiLiao(souSuoCi), [souSuoCi]);
@@ -349,12 +424,15 @@ export default function LianGuPuClient() {
       <div className="flex-1 px-4 py-4 max-w-2xl mx-auto w-full space-y-4">
         <GuCard className="p-4">
           <p className="font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed">
-            给出蛊虫，可反查它的炼法、需要的源蛊与配比；给出蛊材，可反查它能喂养哪些蛊。
-            此处只列图鉴已录入的路线，未录入者不臆造。
+            炼蛊方乃蛊师秘传，杀招亦是心血所系。未得者只闻其名，不见蛊方：
+            眼下须在此耗资推演，日后亦可由传承、秘境中获取。
+          </p>
+          <p className="mt-2 font-mono text-[10px] text-[var(--xian-primary)]/60 leading-relaxed">
+            蛊材喂养之属不涉秘传，仍可自由反查；已得之方则显示完整源蛊与配比。
           </p>
           <p className="mt-2 font-mono text-[10px] text-[var(--xian-muted)]/70 leading-relaxed">
-            已收录配方 {LU_XIAN_SHU} 条，覆盖 {LU_XIAN_FU_GAI_SHU} 只蛊虫 ·
-            配方出处逐章校订中
+            已收录配方 {LU_XIAN_SHU} 条，覆盖 {LU_XIAN_FU_GAI_SHU} 只蛊虫 · 已得{" "}
+            {yiZhiSet.size} 条 · 推演耗资为游戏化补全
           </p>
         </GuCard>
 
@@ -363,6 +441,12 @@ export default function LianGuPuClient() {
           onChange={setSouSuoCi}
           placeholder="输入蛊虫或材料名称，如：月光蛊 / 月光石…"
         />
+
+        {tiShi && (
+          <p className="font-mono text-[10px] text-[var(--xian-gold)]/90 px-1">
+            {tiShi}
+          </p>
+        )}
 
         {!zhengZaiSouSuo && (
           <>
@@ -397,14 +481,16 @@ export default function LianGuPuClient() {
                       <LuXianHang
                         key={`ke-${lu.muBiaoMing}-${i}`}
                         lu={lu}
+                        yiZhi
                         chiYouMing={chiYouMing}
                         isLoggedIn={isLoggedIn}
+                        onTuiYan={chuTuiYan}
                       />
                     ))}
                   </div>
                 ) : (
                   <p className="font-mono text-[10px] text-[var(--xian-muted)]/70 leading-relaxed">
-                    空窍之中暂无已收齐蛊材的配方。可去图鉴寻蛊，或到宝黄天购置蛊材。
+                    空窍之中暂无蛊材齐备的已得配方。未得之方需先推演，蛊材可去图鉴寻蛊，或到宝黄天购置。
                   </p>
                 )}
               </GuCard>
@@ -412,7 +498,7 @@ export default function LianGuPuClient() {
 
             <div>
               <div className="font-mono text-[10px] tracking-wider text-[var(--xian-muted)] mb-2">
-                ◇ 全 部 已 录 入 配 方
+                ◇ 全 部 配 方 · 未 得 者 蛊 方 隐 去
               </div>
               {LIAN_GU_LU_XIAN.length > 0 ? (
                 <div className="space-y-1.5">
@@ -420,8 +506,10 @@ export default function LianGuPuClient() {
                     <LuXianHang
                       key={`all-${lu.muBiaoMing}-${i}`}
                       lu={lu}
+                      yiZhi={yiZhiSet.has(lu.id)}
                       chiYouMing={chiYouMing}
                       isLoggedIn={isLoggedIn}
+                      onTuiYan={chuTuiYan}
                     />
                   ))}
                 </div>
@@ -455,8 +543,10 @@ export default function LianGuPuClient() {
                     <GuJieGuoCard
                       key={gu.id}
                       gu={gu}
+                      yiZhiSet={yiZhiSet}
                       chiYouMing={chiYouMing}
                       isLoggedIn={isLoggedIn}
+                      onTuiYan={chuTuiYan}
                     />
                   ))}
                 </div>

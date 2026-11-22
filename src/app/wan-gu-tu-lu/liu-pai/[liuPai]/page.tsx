@@ -35,7 +35,7 @@ export async function generateMetadata({
 
   if (!fenLei) {
     return {
-      title: "流派不存在 · 万蛊图录 | 蛊界",
+      title: "流派不存在 · 万蛊图录 | 蛊界online",
       description: "此流派不见于万蛊图录。",
       robots: { index: false, follow: false },
     };

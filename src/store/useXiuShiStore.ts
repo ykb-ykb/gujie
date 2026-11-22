@@ -22,7 +22,7 @@ import {
   BAO_HUANG_TIAN_SHANG_JIA_FEI_LV,
   generateChuJiaZheDaiHao,
 } from "@/types";
-import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList } from "@/data/mock";
+import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList, shaZhaoList } from "@/data/mock";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -53,6 +53,8 @@ import {
   jiSuanYingJieChengGongLv,
   type YingJieJieGuo,
 } from "@/lib/duJieGuiZe";
+import { LU_XIAN_BY_ID, tuiYanLianGuFangDaiJia } from "@/lib/lianGuFanCha";
+import { tuiYanShaZhaoDaiJia } from "@/lib/shaZhaoTuiYan";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
 function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
@@ -209,6 +211,12 @@ interface XiuShiState {
   yiPoJieChuanCheng: string[];
   /** 添加已破解传承 */
   addPoJieChuanCheng: (chuanChengId: string) => void;
+
+  // ===== 炼蛊方与杀招（未得者不可见） =====
+  /** 推演炼蛊方：校验货币后记入已得清单 */
+  tuiYanLianGuFang: (luId: string) => { ok: boolean; msg: string };
+  /** 推演杀招：校验货币后记入已悟清单 */
+  tuiYanShaZhao: (shaZhaoId: string) => { ok: boolean; msg: string };
 
   // ===== 颁布任务 =====
   /** 我颁布的任务ID列表 */
@@ -406,6 +414,8 @@ const defaultXiuShi: XiuShi = {
   qiYun: 50,
   qiYunShangXian: 100,
   beiBao: [],
+  yiZhiLianGuFang: [],
+  yiZhiShaZhao: [],
 };
 
 export const useXiuShiStore = create<XiuShiState>((set, get) => ({
@@ -885,6 +895,77 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       if (state.yiPoJieChuanCheng.includes(chuanChengId)) return state;
       return { yiPoJieChuanCheng: [...state.yiPoJieChuanCheng, chuanChengId] };
     }),
+
+  tuiYanLianGuFang: (luId) => {
+    const lu = LU_XIAN_BY_ID.get(luId);
+    if (!lu) return { ok: false, msg: "天机之中，并无此方。" };
+    if ((get().xiuShi.yiZhiLianGuFang ?? []).includes(luId)) {
+      return { ok: false, msg: "此方已在掌中。" };
+    }
+
+    const daiJia = tuiYanLianGuFangDaiJia(lu);
+    const xiuShi = get().xiuShi;
+    const yuE = daiJia.huoBi === "元石" ? xiuShi.yuanShi : xiuShi.xianYuanShi;
+    if (!Number.isFinite(yuE) || yuE < daiJia.shuLiang) {
+      return {
+        ok: false,
+        msg: `${daiJia.huoBi}不足，推演此方需 ${daiJia.shuLiang} ${daiJia.huoBi}。`,
+      };
+    }
+
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        yuanShi:
+          daiJia.huoBi === "元石"
+            ? state.xiuShi.yuanShi - daiJia.shuLiang
+            : state.xiuShi.yuanShi,
+        xianYuanShi:
+          daiJia.huoBi === "仙元石"
+            ? state.xiuShi.xianYuanShi - daiJia.shuLiang
+            : state.xiuShi.xianYuanShi,
+        yiZhiLianGuFang: [
+          ...(state.xiuShi.yiZhiLianGuFang ?? []),
+          luId,
+        ],
+      },
+    }));
+    return { ok: true, msg: `推演既成，已得「${lu.muBiaoMing}」炼方。` };
+  },
+
+  tuiYanShaZhao: (shaZhaoId) => {
+    const shaZhao = shaZhaoList.find((s) => s.id === shaZhaoId);
+    if (!shaZhao) return { ok: false, msg: "世间并无此招。" };
+    if ((get().xiuShi.yiZhiShaZhao ?? []).includes(shaZhaoId)) {
+      return { ok: false, msg: "此招已悟。" };
+    }
+
+    const daiJia = tuiYanShaZhaoDaiJia(shaZhao);
+    const xiuShi = get().xiuShi;
+    const yuE = daiJia.huoBi === "元石" ? xiuShi.yuanShi : xiuShi.xianYuanShi;
+    if (!Number.isFinite(yuE) || yuE < daiJia.shuLiang) {
+      return {
+        ok: false,
+        msg: `${daiJia.huoBi}不足，推演此招需 ${daiJia.shuLiang} ${daiJia.huoBi}。`,
+      };
+    }
+
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        yuanShi:
+          daiJia.huoBi === "元石"
+            ? state.xiuShi.yuanShi - daiJia.shuLiang
+            : state.xiuShi.yuanShi,
+        xianYuanShi:
+          daiJia.huoBi === "仙元石"
+            ? state.xiuShi.xianYuanShi - daiJia.shuLiang
+            : state.xiuShi.xianYuanShi,
+        yiZhiShaZhao: [...(state.xiuShi.yiZhiShaZhao ?? []), shaZhaoId],
+      },
+    }));
+    return { ok: true, msg: `推演既成，已悟「${shaZhao.mingCheng}」。` };
+  },
 
   // ===== 颁布任务 =====
   faBuRenWuList: [],

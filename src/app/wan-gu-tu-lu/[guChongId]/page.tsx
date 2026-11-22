@@ -39,7 +39,7 @@ export async function generateMetadata({
 
   if (!gu) {
     return {
-      title: "蛊虫不存在 · 万蛊图录 | 蛊界",
+      title: "蛊虫不存在 · 万蛊图录 | 蛊界online",
       description: "此蛊不见于万蛊图录。",
       robots: { index: false, follow: false },
     };

@@ -37,7 +37,7 @@ export async function generateMetadata({
 
   if (!fenLei) {
     return {
-      title: "分类不存在 · 万蛊图录 | 蛊界",
+      title: "分类不存在 · 万蛊图录 | 蛊界online",
       description: "此转数分类不见于万蛊图录。",
       robots: { index: false, follow: false },
     };

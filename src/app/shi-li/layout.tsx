@@ -3,7 +3,7 @@ import { jueDuiUrl } from "@/lib/siteUrl";
 
 /** 势力名录是公开资料页，给独立标题与摘要 */
 export const metadata: Metadata = {
-  title: "势力名录 — 《蛊真人》天庭/影宗/十大古派 | 蛊界",
+  title: "势力名录 — 《蛊真人》天庭/影宗/十大古派 | 蛊界online",
   description:
     "《蛊真人》势力资料：天庭、影宗、十大古派、南疆家族、北原王庭、西漠商会与东海散修联盟，含结缘条件与专属外务。",
   keywords: ["蛊真人", "势力", "天庭", "影宗", "十大古派", "南疆家族"],

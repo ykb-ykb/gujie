@@ -7,6 +7,9 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
 import { shaZhaoList, liuPaiList } from "@/data/mock";
+import { useAuthStore } from "@/store/authStore";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { tuiYanShaZhaoDaiJia, WEI_WU_SHA_ZHAO_SHUO_MING } from "@/lib/shaZhaoTuiYan";
 import type { ShaZhao } from "@/types";
 import { ShaZhaoLeiXing, SHA_ZHAO_BEN_ZHI } from "@/types";
 
@@ -89,10 +92,23 @@ function getLeiXingColor(leiXing: ShaZhaoLeiXing): { color: string; bg: string; 
 }
 
 // ========== 杀招卡片组件 ==========
-function ShaZhaoCard({ shaZhao, index }: { shaZhao: ShaZhao; index: number }) {
+function ShaZhaoCard({
+  shaZhao,
+  index,
+  yiZhi,
+  keTuiYan,
+  onTuiYan,
+}: {
+  shaZhao: ShaZhao;
+  index: number;
+  yiZhi: boolean;
+  keTuiYan: boolean;
+  onTuiYan: (id: string) => void;
+}) {
   const isXianDao = shaZhao.shiXianDaoShaZhao;
   const isCanFang = shaZhao.shiXianGuCanFang;
   const leiXingColor = getLeiXingColor(shaZhao.leiXingFenLei);
+  const daiJia = tuiYanShaZhaoDaiJia(shaZhao);
 
   // 卡片变体：仙道杀招用金色边框发光
   const cardVariant = isXianDao ? "gold" : "default";
@@ -164,26 +180,49 @@ function ShaZhaoCard({ shaZhao, index }: { shaZhao: ShaZhao; index: number }) {
           </div>
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] text-[var(--xian-muted)]/80">
-              需蛊 {shaZhao.suoXuGuChong.length}只
+              {yiZhi ? `需蛊 ${shaZhao.suoXuGuChong.length}只` : "需蛊 ？只"}
             </span>
+            {!yiZhi && (
+              <span className="font-mono text-[9px] text-[var(--xian-muted)]/60">
+                未得此招
+              </span>
+            )}
           </div>
         </div>
 
         <details className="mt-2 pt-2 border-t border-[var(--xian-line)]/60 group">
           <summary className="cursor-pointer select-none font-mono text-[10px] text-[var(--xian-primary)] tracking-wider">
-            蛊方详情
+            {yiZhi ? "蛊方详情" : "蛊方未得"}
           </summary>
-          <div className="mt-2 space-y-2 font-mono text-[10px] leading-relaxed text-[var(--xian-muted)]">
-            <p>{shaZhao.miaoShu || "暂无杀招描述。"}</p>
-            <p>
-              <span className="text-[var(--xian-primary)]">核心：</span>
-              {shaZhao.heXinGuChong.join("、")}
-            </p>
-            <p>
-              <span className="text-[var(--xian-primary)]">辅助：</span>
-              {shaZhao.fuZhuGuChong.length > 0 ? shaZhao.fuZhuGuChong.join("、") : "无"}
-            </p>
-          </div>
+          {yiZhi ? (
+            <div className="mt-2 space-y-2 font-mono text-[10px] leading-relaxed text-[var(--xian-muted)]">
+              <p>{shaZhao.miaoShu || "暂无杀招描述。"}</p>
+              <p>
+                <span className="text-[var(--xian-primary)]">核心：</span>
+                {shaZhao.heXinGuChong.join("、")}
+              </p>
+              <p>
+                <span className="text-[var(--xian-primary)]">辅助：</span>
+                {shaZhao.fuZhuGuChong.length > 0 ? shaZhao.fuZhuGuChong.join("、") : "无"}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-2 space-y-2">
+              <p className="font-mono text-[10px] leading-relaxed text-[var(--xian-muted)]/70">
+                {WEI_WU_SHA_ZHAO_SHUO_MING}
+              </p>
+              <button
+                type="button"
+                onClick={() => onTuiYan(shaZhao.id)}
+                disabled={!keTuiYan}
+                className="w-full font-mono text-[10px] px-2 py-1 border border-[var(--xian-gold)]/60 text-[var(--xian-gold)] transition-colors hover:bg-[var(--xian-gold)]/10 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {keTuiYan
+                  ? `推演此招 · ${daiJia.shuLiang} ${daiJia.huoBi}`
+                  : "登录后推演"}
+              </button>
+            </div>
+          )}
         </details>
       </GuCard>
     </motion.div>
@@ -453,6 +492,20 @@ export default function ShaZhaoTuLuPage() {
   const [liuPai, setLiuPai] = useState<string>("all");
   const [filterOpen, setFilterOpen] = useState<boolean>(false);
   const [souSuoCi, setSouSuoCi] = useState("");
+  const [tiShi, setTiShi] = useState("");
+
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
+  const yiZhiShaZhao = useXiuShiStore((s) => s.xiuShi.yiZhiShaZhao);
+  const tuiYanShaZhao = useXiuShiStore((s) => s.tuiYanShaZhao);
+
+  const yiZhiSet = useMemo(
+    () => new Set(yiZhiShaZhao ?? []),
+    [yiZhiShaZhao],
+  );
+
+  const chuTuiYan = (shaZhaoId: string) => {
+    setTiShi(tuiYanShaZhao(shaZhaoId).msg);
+  };
 
   // 筛选逻辑
   const filteredList = useMemo(() => {
@@ -470,18 +523,19 @@ export default function ShaZhaoTuLuPage() {
         const szLiuPaiList = sz.liuPai.split("+");
         if (!szLiuPaiList.includes(liuPai)) return false;
       }
-      // 搜索：杀招名称、所属流派、所需蛊虫与设定说明
+      // 搜索：杀招名称、所属流派与说明；未得此招者不可按蛊方搜索
       if (ci) {
         const mingZhong =
           sz.mingCheng.toLowerCase().includes(ci) ||
           sz.liuPai.toLowerCase().includes(ci) ||
-          sz.suoXuGuChong.some((g) => g.toLowerCase().includes(ci)) ||
-          sz.miaoShu?.toLowerCase().includes(ci);
+          sz.miaoShu?.toLowerCase().includes(ci) ||
+          (yiZhiSet.has(sz.id) &&
+            sz.suoXuGuChong.some((g) => g.toLowerCase().includes(ci)));
         if (!mingZhong) return false;
       }
       return true;
     });
-  }, [jingJie, leiXing, xiaoGuo, liuPai, souSuoCi]);
+  }, [jingJie, leiXing, xiaoGuo, liuPai, souSuoCi, yiZhiSet]);
 
   // 重置筛选
   const handleReset = () => {
@@ -575,9 +629,16 @@ export default function ShaZhaoTuLuPage() {
               </button>
 
               <span className="font-mono text-[11px] text-[var(--xian-muted)]">
-                共 <span className="text-[var(--xian-primary)]">{filteredList.length}</span> 招
+                共 <span className="text-[var(--xian-primary)]">{filteredList.length}</span> 招 ·
+                已悟 <span className="text-[var(--xian-gold)]">{yiZhiSet.size}</span>
               </span>
             </motion.div>
+
+            {tiShi && (
+              <p className="font-mono text-[10px] text-[var(--xian-gold)]/90 mb-2">
+                {tiShi}
+              </p>
+            )}
 
             {/* 桌面端统计栏 */}
             <motion.div
@@ -607,6 +668,9 @@ export default function ShaZhaoTuLuPage() {
                     key={shaZhao.id}
                     shaZhao={shaZhao}
                     index={index}
+                    yiZhi={yiZhiSet.has(shaZhao.id)}
+                    keTuiYan={isLoggedIn}
+                    onTuiYan={chuTuiYan}
                   />
                 ))}
               </div>

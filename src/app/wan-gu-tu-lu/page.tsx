@@ -14,7 +14,7 @@ import { jueDuiUrl } from "@/lib/siteUrl";
  */
 
 export const metadata: Metadata = {
-  title: "万蛊图录 — 《蛊真人》192只蛊虫图鉴（一转至九转） | 蛊界",
+  title: "万蛊图录 — 《蛊真人》192只蛊虫图鉴（一转至九转） | 蛊界online",
   description:
     "《蛊真人》蛊虫图鉴：收录一转至九转共 192 只蛊虫，含凡蛊、仙蛊、流派、类型、食物、合炼路线与持有历史，支持按转数和流派检索。",
   keywords: [

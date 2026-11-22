@@ -16,6 +16,8 @@ import type { CaiLiao, GuChong } from "@/types";
 
 /** 一条去重后的炼蛊路线 */
 export interface LianGuLuXian {
+  /** 路线稳定 ID：目标 + 类型 + 源蛊多重集，用于记录「已得此方」 */
+  id: string;
   /** 目标蛊名 */
   muBiaoMing: string;
   /** 目标蛊虫（图鉴中存在时） */
@@ -57,6 +59,7 @@ export const LIAN_GU_LU_XIAN: LianGuLuXian[] = (() => {
       }
 
       jieGuo.push({
+        id: luJian,
         muBiaoMing: lu.muBiaoGuChong,
         muBiao: zhaoGu(lu.muBiaoGuChong),
         yuan: [...jiShu.entries()].map(([mingCheng, shuLiang]) => ({
@@ -170,3 +173,23 @@ export function guShiWuCaiLiao(gu: GuChong): CaiLiao[] {
 
 /** 统计：已录入配方数 */
 export const LU_XIAN_SHU = LIAN_GU_LU_XIAN.length;
+
+/** 按路线 ID 取配方 */
+export const LU_XIAN_BY_ID = new Map(
+  LIAN_GU_LU_XIAN.map((lu) => [lu.id, lu]),
+);
+
+/**
+ * 推演炼蛊方的代价。
+ * 原著无此机制，属游戏化补全：以目标转数定价，凡蛊耗元石，仙蛊耗仙元石。
+ */
+export function tuiYanLianGuFangDaiJia(lu: LianGuLuXian): {
+  huoBi: "元石" | "仙元石";
+  shuLiang: number;
+} {
+  const zhuanShu = lu.muBiao?.zhuanShu ?? 1;
+  if (zhuanShu >= 6) {
+    return { huoBi: "仙元石", shuLiang: zhuanShu * 5 };
+  }
+  return { huoBi: "元石", shuLiang: zhuanShu * zhuanShu * 20 };
+}
