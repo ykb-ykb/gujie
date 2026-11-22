@@ -236,6 +236,7 @@ export default function RegisterPage() {
 
   /* ---- 账户信息实时校验（第六十八章 68.1 用户名唯一性） ---- */
   const yongHuMingFangDouRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const yongHuMingQingQiuRef = useRef(0);
 
   const handleYongHuMingBianHua = (zhi: string) => {
     setYongHuMing(zhi);
@@ -244,18 +245,51 @@ export default function RegisterPage() {
       setYongHuMingJiaoYan(null);
       return;
     }
-    yongHuMingFangDouRef.current = setTimeout(() => {
+    yongHuMingFangDouRef.current = setTimeout(async () => {
       const geShiJieGuo = jianChaYongHuMingGeShi(zhi);
       if (!geShiJieGuo.keYong) {
         setYongHuMingJiaoYan(geShiJieGuo);
         return;
       }
-      // 从 authStore 检查重名
-      const yiZhanYong = daoHaoYiZhanYong(zhi.trim());
-      if (yiZhanYong) {
-        setYongHuMingJiaoYan({ keYong: false, tiShi: "此仙网道号已被占用" });
-      } else {
-        setYongHuMingJiaoYan({ keYong: true, tiShi: "此仙网道号可用" });
+      // 先问服务端（云端唯一性）；本机离线存档只作数据库不可用时的兜底
+      const ming = zhi.trim();
+      const benDiZhanYong = daoHaoYiZhanYong(ming);
+      const qingQiuHao = ++yongHuMingQingQiuRef.current;
+      const huiLuoBenDi = () => {
+        if (qingQiuHao !== yongHuMingQingQiuRef.current) return;
+        setYongHuMingJiaoYan(
+          benDiZhanYong
+            ? { keYong: false, tiShi: "此仙网道号已被占用" }
+            : { keYong: true, tiShi: "此仙网道号可用" },
+        );
+      };
+      try {
+        const r = await fetch(
+          `/api/auth/check-dao-hao?daoHao=${encodeURIComponent(ming)}`,
+          { cache: "no-store" },
+        );
+        if (qingQiuHao !== yongHuMingQingQiuRef.current) return;
+        if (!r.ok) {
+          huiLuoBenDi();
+          return;
+        }
+        const j = (await r.json().catch(() => ({}))) as { keYong?: unknown };
+        if (typeof j.keYong !== "boolean") {
+          huiLuoBenDi();
+          return;
+        }
+        setYongHuMingJiaoYan(
+          j.keYong
+            ? {
+                keYong: true,
+                tiShi: benDiZhanYong
+                  ? "云端可用；本机另有同名离线存档，登录可续旧档"
+                  : "此仙网道号可用",
+              }
+            : { keYong: false, tiShi: "此仙网道号已被占用" },
+        );
+      } catch {
+        huiLuoBenDi();
       }
     }, 300);
   };

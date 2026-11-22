@@ -225,21 +225,28 @@ export const useAuthStore = create<AuthState>()(
         });
 
         if (fu.keYong) {
-          if (fu.cuoWu) return { ok: false, msg: fu.cuoWu };
-          const jieGuo = fu.jieGuo ?? {};
-          const gongXun = jieGuo.gongXun as { zhi?: number } | undefined;
-          set({
-            isLoggedIn: true,
-            currentDaoHao: ming,
-            moShi: "server",
-            huiFuZhuangTai: "yiJiuXu",
-            cunDangBanBen: Number(jieGuo.banBen) || 0,
-            shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
-            quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
-          });
-          writeCurrentDaoHao(ming);
-          huiFuCunDang(jieGuo.cunDang, ming, Number(gongXun?.zhi ?? 0));
-          return { ok: true, msg: "接入仙网成功" };
+          if (fu.cuoWu) {
+            // 云端查无此号时，允许回落本机离线存档（早年未配库时建的号）；
+            // 密钥错误、封禁等其余错误仍直接提示，不掩盖真实问题。
+            if (!fu.cuoWu.startsWith("仙网无此道号")) {
+              return { ok: false, msg: fu.cuoWu };
+            }
+          } else {
+            const jieGuo = fu.jieGuo ?? {};
+            const gongXun = jieGuo.gongXun as { zhi?: number } | undefined;
+            set({
+              isLoggedIn: true,
+              currentDaoHao: ming,
+              moShi: "server",
+              huiFuZhuangTai: "yiJiuXu",
+              cunDangBanBen: Number(jieGuo.banBen) || 0,
+              shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
+              quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
+            });
+            writeCurrentDaoHao(ming);
+            huiFuCunDang(jieGuo.cunDang, ming, Number(gongXun?.zhi ?? 0));
+            return { ok: true, msg: "接入仙网成功" };
+          }
         }
 
         // ---- 2. 本地存档兜底 ----
