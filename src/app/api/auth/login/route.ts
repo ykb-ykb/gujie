@@ -3,6 +3,7 @@ import { quPrisma, shuJuKuJiuXu, ShuJuKuWeiPeiZhiError } from "@/lib/db";
 import { jiaoYanMiYao } from "@/lib/miMa";
 import { sheZhiHuiHua } from "@/lib/huiHua";
 import { jieXiGuanLiYuan } from "@/lib/guanLiYuan";
+import { jiLuHuoYue } from "@/lib/huoYue";
 
 /**
  * 登录：接入仙网
@@ -51,7 +52,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "仙元密钥错误。" }, { status: 401 });
     }
 
+    // 封禁账号不得接入；密码校验后再提示，避免向旁人泄露封禁状态
+    if (yongHu.fengJin) {
+      const yuanYin = yongHu.fengJinYuanYin ? `：${yongHu.fengJinYuanYin}` : "";
+      return NextResponse.json(
+        { code: "FENG_JIN", error: `此仙籍已遭天谴，暂不可接入${yuanYin}` },
+        { status: 403 }
+      );
+    }
+
     await sheZhiHuiHua(yongHu.daoHao);
+    await jiLuHuoYue(prisma, yongHu);
 
     const shenFen = await jieXiGuanLiYuan(yongHu.daoHao);
 

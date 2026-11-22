@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { quPrisma, shuJuKuJiuXu } from "@/lib/db";
 import { duHuiHua } from "@/lib/huiHua";
 import { jieXiGuanLiYuan } from "@/lib/guanLiYuan";
+import { jiLuHuoYue } from "@/lib/huoYue";
 
 /**
  * 当前登录者
@@ -30,6 +31,15 @@ export async function GET() {
     if (!yongHu) {
       return NextResponse.json({ error: "仙籍已注销。" }, { status: 401 });
     }
+    if (yongHu.fengJin) {
+      const yuanYin = yongHu.fengJinYuanYin ? `：${yongHu.fengJinYuanYin}` : "";
+      return NextResponse.json(
+        { code: "FENG_JIN", error: `此仙籍已遭天谴，暂不可接入${yuanYin}` },
+        { status: 403 }
+      );
+    }
+    await jiLuHuoYue(prisma, yongHu);
+
     const shenFen = await jieXiGuanLiYuan(yongHu.daoHao);
 
     return NextResponse.json({

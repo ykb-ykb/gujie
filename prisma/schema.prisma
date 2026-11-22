@@ -587,10 +587,29 @@ model YongHu {
   cunDang   Json     // 修士完整存档（XiuShi）
   gongXun   Json?    // 天庭功勋 { zhi: number, dengJi: string }
   banBen    Int      @default(0) // 存档版本号：乐观并发控制，每次写入自增
+  zuiHouHuoYue   DateTime? // 最近活跃时间；跨天时更新并写入日活日志
+  fengJin        Boolean   @default(false) // 是否封禁（违规账号禁止登录与存档）
+  fengJinYuanYin String? // 封禁原因
+  fengJinShiJian DateTime? // 封禁时间
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("yong_hu")
+}
+
+// ============================================================
+// 日活日志：每人每天一行，用于统计日活与趋势。
+// riQi 采用 Asia/Shanghai 的 YYYY-MM-DD，避免服务器 UTC 跨日错位。
+// ============================================================
+model HuoYueRiZhi {
+  id        String   @id
+  daoHao    String
+  riQi      String // YYYY-MM-DD（Asia/Shanghai）
+  createdAt DateTime @default(now())
+
+  @@unique([daoHao, riQi])
+  @@index([riQi])
+  @@map("huo_yue_ri_zhi")
 }
 
 // ============================================================

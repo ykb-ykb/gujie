@@ -25,10 +25,16 @@ export async function GET() {
     const prisma = quPrisma();
     const yongHu = await prisma.yongHu.findUnique({
       where: { daoHao: huiHua.daoHao },
-      select: { cunDang: true, gongXun: true, updatedAt: true, banBen: true },
+      select: { cunDang: true, gongXun: true, updatedAt: true, banBen: true, fengJin: true },
     });
     if (!yongHu) {
       return NextResponse.json({ error: "仙籍已注销。" }, { status: 401 });
+    }
+    if (yongHu.fengJin) {
+      return NextResponse.json(
+        { code: "FENG_JIN", error: "此仙籍已遭天谴，存档已冻结。" },
+        { status: 403 }
+      );
     }
     return NextResponse.json({
       ok: true,
@@ -71,6 +77,22 @@ export async function PUT(request: Request) {
 
   try {
     const prisma = quPrisma();
+
+    // 封禁账号禁止写入存档（读仍允许，便于申诉取证）
+    const shenFen = await prisma.yongHu.findUnique({
+      where: { daoHao: huiHua.daoHao },
+      select: { fengJin: true },
+    });
+    if (!shenFen) {
+      return NextResponse.json({ error: "仙籍已注销。" }, { status: 401 });
+    }
+    if (shenFen.fengJin) {
+      return NextResponse.json(
+        { code: "FENG_JIN", error: "此仙籍已遭天谴，存档已冻结。" },
+        { status: 403 }
+      );
+    }
+
     // 乐观并发控制：仅当版本号匹配时才写入并自增；不匹配说明另一台设备已更新
     const jieGuo = await prisma.yongHu.updateMany({
       where: { daoHao: huiHua.daoHao, banBen: qiWangBanBen },

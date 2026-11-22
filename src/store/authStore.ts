@@ -333,7 +333,7 @@ export const useAuthStore = create<AuthState>()(
             get().initFromStorage();
             return;
           }
-          if (r.status === 401) {
+          if (r.status === 401 || r.status === 403) {
             set({
               isLoggedIn: false,
               currentDaoHao: null,

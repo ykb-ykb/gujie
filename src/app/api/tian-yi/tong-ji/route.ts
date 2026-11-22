@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { quPrisma } from "@/lib/db";
 import { jiaoYanGuanLiYuan } from "@/lib/guanLiYuan";
+import { dangRiShangHai, zuiJinRiQi } from "@/lib/huoYue";
 
 /**
  * 天意统计（只读）
@@ -14,6 +15,7 @@ export async function GET() {
   try {
     const prisma = quPrisma();
     const qiTianQian = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const qiRi = zuiJinRiQi(7);
 
     const [
       xianJiShu,
@@ -21,6 +23,8 @@ export async function GET() {
       gongGaoShu,
       gongFengBiShu,
       gongFengHeJi,
+      fengJinShu,
+      huoYueFenZu,
       zuiJinXianJi,
     ] = await Promise.all([
       prisma.yongHu.count(),
@@ -30,12 +34,23 @@ export async function GET() {
       prisma.xiangHuoGongFeng.aggregate({
         _sum: { jinE: true, yuanLi: true },
       }),
+      prisma.yongHu.count({ where: { fengJin: true } }),
+      prisma.huoYueRiZhi.groupBy({
+        by: ["riQi"],
+        where: { riQi: { in: qiRi } },
+        _count: { _all: true },
+      }),
       prisma.yongHu.findMany({
         orderBy: { createdAt: "desc" },
         take: 10,
         select: { daoHao: true, createdAt: true },
       }),
     ]);
+
+    const huoYueJi = new Map(huoYueFenZu.map((x) => [x.riQi, x._count._all]));
+    const qiRiQuShi = qiRi.map((riQi) => ({ riQi, renShu: huoYueJi.get(riQi) ?? 0 }));
+    const jinTian = dangRiShangHai();
+    const zuoTian = dangRiShangHai(Date.now() - 24 * 60 * 60 * 1000);
 
     return NextResponse.json({
       ok: true,
@@ -47,7 +62,11 @@ export async function GET() {
         gongFengBiShu,
         gongFengJinE: gongFengHeJi._sum.jinE ?? 0,
         gongFengYuanLi: gongFengHeJi._sum.yuanLi ?? 0,
+        fengJinShu,
+        jinRiHuoYue: huoYueJi.get(jinTian) ?? 0,
+        zuoRiHuoYue: huoYueJi.get(zuoTian) ?? 0,
       },
+      qiRiQuShi,
       zuiJinXianJi: zuiJinXianJi.map((y) => ({
         daoHao: y.daoHao,
         createdAt: y.createdAt.toISOString(),
