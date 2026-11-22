@@ -40,6 +40,7 @@ export default function DengLuShouWei() {
   const router = useRouter();
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const huiFuZhuangTai = useAuthStore((s) => s.huiFuZhuangTai);
+  const huiFuHuiHua = useAuthStore((s) => s.huiFuHuiHua);
 
   const shiGongKai = shiGongKaiLuJing(luJing);
 
@@ -49,6 +50,23 @@ export default function DengLuShouWei() {
       router.replace("/");
     }
   }, [huiFuZhuangTai, isLoggedIn, shiGongKai, router]);
+
+  // 兜底恢复：直接打开受保护路由时，persist 的水合回调可能不触发，
+  // 挂载后若仍为 idle 就主动恢复一次，避免守卫永久停在「接入仙网中……」。
+  useEffect(() => {
+    if (huiFuZhuangTai === "idle") void huiFuHuiHua();
+  }, [huiFuZhuangTai, huiFuHuiHua]);
+
+  // 看门狗：恢复请求若卡住（网络挂起等），超时后强制放行，交给上方守卫按登录态跳转
+  useEffect(() => {
+    if (huiFuZhuangTai !== "huiFuZhong") return;
+    const jiShi = setTimeout(() => {
+      if (useAuthStore.getState().huiFuZhuangTai === "huiFuZhong") {
+        useAuthStore.setState({ huiFuZhuangTai: "yiJiuXu" });
+      }
+    }, 8000);
+    return () => clearTimeout(jiShi);
+  }, [huiFuZhuangTai]);
 
   // 恢复未完成时受保护页面显示加载遮罩，避免闪默认假数据；公开页直接放行
   if (huiFuZhuangTai !== "yiJiuXu" && !shiGongKai) {
