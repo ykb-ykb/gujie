@@ -57,6 +57,10 @@ export interface TianDaoChiLing {
   jieZhiShiJian: string;
   /** 发布者仙籍编号 */
   faBuRen: string;
+  /** 发布者仙网道号（服务端任务才有，用于颁布者确认） */
+  faBuZheDaoHao?: string;
+  /** 接取者道号列表（服务端任务才有） */
+  jieQuZhe?: string[];
   /** 发布时间 */
   faBuShiJian: string;
   /** 托管押金金额 */

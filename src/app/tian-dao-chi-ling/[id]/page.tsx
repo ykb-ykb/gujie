@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo, useEffect, Suspense } from "react";
+import { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
@@ -94,6 +94,34 @@ function highlightQingBao(text: string, dengJi: ChiLingDengJi): React.ReactNode 
   return <span className="text-[var(--xian-danger)]/90">{text}</span>;
 }
 
+// ========== 服务端敕令详情读取（含逾期自动结算） ==========
+async function qingQiuRenWuXiangQing(
+  id: string
+): Promise<{ renWu: TianDaoChiLing | null; cuoWu: string | null }> {
+  try {
+    const xiangYing = await fetch(
+      `/api/ren-wu?id=${encodeURIComponent(id)}`,
+      { cache: "no-store" }
+    );
+    const shuJu = await xiangYing.json().catch(() => ({}));
+    if (!xiangYing.ok) {
+      return {
+        renWu: null,
+        cuoWu:
+          xiangYing.status === 404
+            ? "敕令不存在或已被撤销"
+            : (shuJu?.error ?? "敕令读取失败。"),
+      };
+    }
+    if (!shuJu?.renWu) {
+      return { renWu: null, cuoWu: "敕令读取失败。" };
+    }
+    return { renWu: yingSheChiLing(shuJu.renWu as FaBuRenWu), cuoWu: null };
+  } catch {
+    return { renWu: null, cuoWu: "敕令读取失败，请稍后再试。" };
+  }
+}
+
 // ========== 主页面 ==========
 export default function ChiLingDetailPage() {
   return (
@@ -118,9 +146,11 @@ function ChiLingDetailPageContent() {
   const [chengGongXiaoXi, setChengGongXiaoXi] = useState("✓ 敕令接取成功");
   const [showFangQiConfirm, setShowFangQiConfirm] = useState(false);
   const [tishi, setTishi] = useState<string | null>(null);
+  const [caoZuoZhong, setCaoZuoZhong] = useState(false);
 
   const id = params.id as string;
   const moShi = useAuthStore((s) => s.moShi);
+  const dangQianDaoHao = useAuthStore((s) => s.currentDaoHao);
   const [fuWuQiChiLing, setFuWuQiChiLing] = useState<TianDaoChiLing | null>(null);
   const [duQuCuoWu, setDuQuCuoWu] = useState<string | null>(null);
 
@@ -132,47 +162,37 @@ function ChiLingDetailPageContent() {
   const chiLing: TianDaoChiLing | undefined =
     moShi === "server" ? fuWuQiChiLing ?? undefined : mockChiLing;
 
+  // server 模式：读取/刷新单条敕令详情（接口内部会顺带结算逾期未确认的敕令）
+  const laQuXiangQing = useCallback(async () => {
+    if (moShi !== "server" || !id) return;
+    const jieGuo = await qingQiuRenWuXiangQing(id);
+    setFuWuQiChiLing(jieGuo.renWu);
+    setDuQuCuoWu(jieGuo.cuoWu);
+  }, [moShi, id]);
+
   useEffect(() => {
     if (moShi !== "server" || !id) return;
     void (async () => {
-      try {
-        const xiangYing = await fetch(
-          `/api/ren-wu?id=${encodeURIComponent(id)}`,
-          { cache: "no-store" }
-        );
-        const shuJu = await xiangYing.json().catch(() => ({}));
-        if (!xiangYing.ok) {
-          setFuWuQiChiLing(null);
-          setDuQuCuoWu(
-            xiangYing.status === 404
-              ? "敕令不存在或已被撤销"
-              : (shuJu?.error ?? "敕令读取失败。")
-          );
-          return;
-        }
-        if (!shuJu?.renWu) {
-          setFuWuQiChiLing(null);
-          setDuQuCuoWu("敕令读取失败。");
-          return;
-        }
-        setFuWuQiChiLing(yingSheChiLing(shuJu.renWu as FaBuRenWu));
-        setDuQuCuoWu(null);
-      } catch {
-        setFuWuQiChiLing(null);
-        setDuQuCuoWu("敕令读取失败，请稍后再试。");
-      }
+      const jieGuo = await qingQiuRenWuXiangQing(id);
+      setFuWuQiChiLing(jieGuo.renWu);
+      setDuQuCuoWu(jieGuo.cuoWu);
     })();
   }, [moShi, id]);
 
-  // 云端接令/结算接口尚未接入：server 模式下不调用本地动作，避免假成功
-  const yunDuanWeiJieRu = moShi === "server";
-  const tiShiYunDuanWeiJieRu = () => {
-    setTishi("云端接令尚在接入，暂不可操作");
-    setTimeout(() => setTishi(null), 3000);
-  };
+  // 当前是否已接取：server 以服务端 jieQuZhe 为准；离线沿用本地在办列表
+  const isAccepted =
+    moShi === "server"
+      ? Boolean(dangQianDaoHao && chiLing?.jieQuZhe?.includes(dangQianDaoHao))
+      : xiuShi.zaiBanChiLing.includes(id);
 
-  // 是否已接取
-  const isAccepted = xiuShi.zaiBanChiLing.includes(id);
+  // 是否为颁布者本人：以服务端返回的 faBuZheDaoHao 判定
+  const shiFaBuZhe = Boolean(
+    moShi === "server" &&
+      dangQianDaoHao &&
+      chiLing?.faBuZheDaoHao &&
+      chiLing.faBuZheDaoHao === dangQianDaoHao
+  );
+  const fuWuQiZhuangTai: ChiLingZhuangTai | undefined = chiLing?.zhuangTai;
   const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
   const dangQianShiLiId = dangQianShiLi?.id;
   const xianDingShiLi = chiLing?.xianDingShiLi
@@ -188,9 +208,11 @@ function ChiLingDetailPageContent() {
   // 当前显示状态
   const displayZhuangTai: ChiLingZhuangTai = useMemo(() => {
     if (!chiLing) return ChiLingZhuangTai.DAI_LING_QU;
+    // server 模式状态完全以服务端为准，不做本地改写
+    if (moShi === "server") return chiLing.zhuangTai;
     if (isAccepted) return ChiLingZhuangTai.JIN_XING_ZHONG;
     return chiLing.zhuangTai;
-  }, [chiLing, isAccepted]);
+  }, [chiLing, isAccepted, moShi]);
 
   // 卡片 variant
   const cardVariant = useMemo(() => {
@@ -239,10 +261,44 @@ function ChiLingDetailPageContent() {
     dangQianShiLiId,
   ]);
 
+  // server 模式统一走服务端动作接口，成功后重新拉取详情；禁止本地假成功
+  const zhiXingDongZuo = async (
+    dongZuo: "jie-qu" | "fang-qi" | "ti-jiao" | "que-ren"
+  ) => {
+    if (!chiLing) return;
+    setCaoZuoZhong(true);
+    try {
+      const xiangYing = await fetch("/api/ren-wu/dong-zuo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: chiLing.id, dongZuo }),
+      });
+      const shuJu = await xiangYing.json().catch(() => ({}));
+      if (!xiangYing.ok || !shuJu?.ok) {
+        setTishi(
+          typeof shuJu?.error === "string" ? shuJu.error : "操作失败，请稍后再试。"
+        );
+        setTimeout(() => setTishi(null), 3500);
+        return;
+      }
+      setChengGongXiaoXi(
+        `✓ ${typeof shuJu.msg === "string" ? shuJu.msg : "操作成功"}`
+      );
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+      await laQuXiangQing();
+    } catch {
+      setTishi("仙网紊乱，操作未完成。");
+      setTimeout(() => setTishi(null), 3500);
+    } finally {
+      setCaoZuoZhong(false);
+    }
+  };
+
   // 接取敕令
   const handleAccept = () => {
-    if (yunDuanWeiJieRu) {
-      tiShiYunDuanWeiJieRu();
+    if (moShi === "server") {
+      void zhiXingDongZuo("jie-qu");
       return;
     }
     if (!chiLing || isAccepted) return;
@@ -259,9 +315,9 @@ function ChiLingDetailPageContent() {
 
   // 放弃敕令
   const handleFangQi = () => {
-    if (yunDuanWeiJieRu) {
+    if (moShi === "server") {
       setShowFangQiConfirm(false);
-      tiShiYunDuanWeiJieRu();
+      void zhiXingDongZuo("fang-qi");
       return;
     }
     if (!chiLing || !isAccepted) return;
@@ -271,8 +327,8 @@ function ChiLingDetailPageContent() {
 
   // 提交完成
   const handleSubmit = () => {
-    if (yunDuanWeiJieRu) {
-      tiShiYunDuanWeiJieRu();
+    if (moShi === "server") {
+      void zhiXingDongZuo("ti-jiao");
       return;
     }
     if (!chiLing || !isAccepted) return;
@@ -285,6 +341,11 @@ function ChiLingDetailPageContent() {
     setChengGongXiaoXi(jieGuo.msg);
     setShowSuccess(true);
     setTimeout(() => setShowSuccess(false), 3000);
+  };
+
+  // 颁布者确认完成
+  const handleQueRen = () => {
+    void zhiXingDongZuo("que-ren");
   };
 
   // server 模式：读取中 / 读取失败（404 才判定敕令不存在）
@@ -651,7 +712,115 @@ function ChiLingDetailPageContent() {
           transition={{ duration: 0.4, delay: 0.5 }}
           className="flex gap-3 pt-2"
         >
-          {!isAccepted ? (
+          {moShi === "server" ? (
+            <>
+              {/* 招募中 · 未接取 */}
+              {fuWuQiZhuangTai === ChiLingZhuangTai.DAI_LING_QU &&
+                !isAccepted &&
+                (shiFaBuZhe ? (
+                  <p className="flex-1 font-mono text-xs text-[var(--xian-muted)] leading-relaxed py-3">
+                    此为你颁布的敕令，正等待他人接取。
+                  </p>
+                ) : (
+                  <>
+                    <GuButton
+                      variant={
+                        chiLing.fengXianDengJi === ChiLingDengJi.SHENG_SI_JU
+                          ? "blood"
+                          : chiLing.fengXianDengJi === ChiLingDengJi.XIAN_DAO
+                          ? "gold"
+                          : "primary"
+                      }
+                      size="lg"
+                      onClick={handleAccept}
+                      disabled={!jieQuJieGuo.tongGuo || caoZuoZhong}
+                      className="flex-1"
+                    >
+                      {caoZuoZhong
+                        ? "处理中…"
+                        : jieQuJieGuo.tongGuo
+                        ? "接取敕令"
+                        : "接取受限"}
+                    </GuButton>
+                    <GuButton
+                      variant="ghost"
+                      size="lg"
+                      onClick={() => router.back()}
+                    >
+                      取消
+                    </GuButton>
+                  </>
+                ))}
+
+              {/* 进行中 · 接取者本人 */}
+              {fuWuQiZhuangTai === ChiLingZhuangTai.JIN_XING_ZHONG &&
+                isAccepted && (
+                  <>
+                    <GuButton
+                      variant="primary"
+                      size="lg"
+                      onClick={handleSubmit}
+                      disabled={!zhuanShuFuHe || caoZuoZhong}
+                      className="flex-1"
+                    >
+                      {caoZuoZhong
+                        ? "处理中…"
+                        : zhuanShuFuHe
+                        ? "提交完成"
+                        : "已退出原势力"}
+                    </GuButton>
+                    <GuButton
+                      variant="ghost"
+                      size="lg"
+                      onClick={() => setShowFangQiConfirm(true)}
+                      disabled={caoZuoZhong}
+                    >
+                      放弃
+                    </GuButton>
+                  </>
+                )}
+
+              {/* 进行中 · 非接取者（如颁布者） */}
+              {fuWuQiZhuangTai === ChiLingZhuangTai.JIN_XING_ZHONG &&
+                !isAccepted && (
+                  <p className="flex-1 font-mono text-xs text-[var(--xian-muted)] leading-relaxed py-3">
+                    此敕令已由他人接取，正在办理中。
+                  </p>
+                )}
+
+              {/* 待确认 · 颁布者确认 / 非颁布者只读 */}
+              {fuWuQiZhuangTai === ChiLingZhuangTai.DAI_SHEN_HE &&
+                (shiFaBuZhe ? (
+                  <GuButton
+                    variant="gold"
+                    size="lg"
+                    onClick={handleQueRen}
+                    disabled={caoZuoZhong}
+                    className="flex-1"
+                  >
+                    {caoZuoZhong ? "处理中…" : "确认完成"}
+                  </GuButton>
+                ) : (
+                  <p className="flex-1 font-mono text-xs text-[#A855F7] leading-relaxed py-3 text-center">
+                    待颁布者确认（7 日内未确认将自动结算）
+                  </p>
+                ))}
+
+              {/* 已完成 / 已失败等终态 */}
+              {fuWuQiZhuangTai !== ChiLingZhuangTai.DAI_LING_QU &&
+                fuWuQiZhuangTai !== ChiLingZhuangTai.JIN_XING_ZHONG &&
+                fuWuQiZhuangTai !== ChiLingZhuangTai.DAI_SHEN_HE && (
+                  <GuButton
+                    variant="ghost"
+                    size="lg"
+                    onClick={() => router.back()}
+                    className="flex-1"
+                  >
+                    返回敕令列表
+                  </GuButton>
+                )}
+            </>
+          ) : !isAccepted ? (
             <>
               <GuButton
                 variant={

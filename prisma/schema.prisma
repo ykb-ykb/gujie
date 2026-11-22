@@ -426,6 +426,10 @@ model LiLiangChuanCheng {
 model FaBuRenWu {
   id               String   @id
   faBuZheId        String   // 颁布者ID
+  faBuZheDaoHao   String?  // 颁布者仙网道号（匿名颁布也记录，供确认/自动结算鉴权）
+  tiJiaoShiJian    DateTime? // 接取者提交完成的时间
+  shenHeJieZhi     DateTime? // 颁布者确认截止时间（提交后 7 天，逾期自动结算）
+  wanChengShiJian  DateTime? // 最终完成结算时间
   biaoTi           String   // 标题
   miaoShu          String   // 描述
   muBiaoQuYu       String   // 目标区域

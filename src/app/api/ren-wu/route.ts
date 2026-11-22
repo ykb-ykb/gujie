@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { quPrisma, shuJuKuJiuXu, ShuJuKuWeiPeiZhiError, cunDangShuRu } from "@/lib/db";
 import { duHuiHua } from "@/lib/huiHua";
 import { jiaoYanFaBuDengJi, jiSuanFaBuFeiYong } from "@/lib/renWuGuiZe";
+import { jieSuanGuoQiRenWu } from "@/lib/renWuJieSuan";
 import type { ChiLingDengJi, FaBuRenWu } from "@/types";
 
 /**
@@ -29,6 +30,7 @@ function weiPeiZhi() {
 function yingSheRenWu(hang: {
   id: string;
   faBuZheId: string;
+  faBuZheDaoHao: string | null;
   biaoTi: string;
   miaoShu: string;
   muBiaoQuYu: string;
@@ -47,6 +49,7 @@ function yingSheRenWu(hang: {
   return {
     id: hang.id,
     faBuZheId: hang.faBuZheId,
+    faBuZheDaoHao: hang.faBuZheDaoHao ?? undefined,
     biaoTi: hang.biaoTi,
     miaoShu: hang.miaoShu,
     muBiaoQuYu: hang.muBiaoQuYu,
@@ -73,6 +76,8 @@ export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id");
   try {
     const prisma = quPrisma();
+    // 读取前先结算逾期未确认的敕令（唯一允许的 GET 写入）
+    await jieSuanGuoQiRenWu(prisma);
     if (id) {
       const hang = await prisma.faBuRenWu.findUnique({ where: { id } });
       if (!hang) {
@@ -210,6 +215,8 @@ export async function POST(request: Request) {
           id: renWuId,
           // 匿名颁布：不暴露发布者仙籍编号
           faBuZheId: shiFouNiMing ? "" : String(cunDang.xianJiBianHao ?? ""),
+          // 道号始终记录：确认与自动结算需要鉴权，不参与列表展示
+          faBuZheDaoHao: huiHua.daoHao,
           biaoTi: biaoTi.trim(),
           miaoShu: miaoShu.trim(),
           muBiaoQuYu: muBiaoQuYu.trim(),

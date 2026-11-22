@@ -3,6 +3,8 @@ import type { ChiLingDengJi } from "./tianDaoChiLing";
 export interface FaBuRenWu {
   id: string;
   faBuZheId: string;
+  /** 颁布者仙网道号（服务端结算鉴权用；匿名颁布也可能返回） */
+  faBuZheDaoHao?: string;
   biaoTi: string;
   miaoShu: string;
   muBiaoQuYu: string;
@@ -12,7 +14,7 @@ export interface FaBuRenWu {
   youXiaoQi: string;
   xianDingShiLi?: string;
   xianDingJingJie?: string;
-  zhuangTai: "招募中" | "进行中" | "已完成" | "已取消" | "已流拍";
+  zhuangTai: "招募中" | "进行中" | "待确认" | "已完成" | "已取消" | "已流拍";
   jieQuZhe: string[];
   niMing: boolean;
   /** 附言（≤30字，可选，须为原著语境，禁止真实世界信息） */
