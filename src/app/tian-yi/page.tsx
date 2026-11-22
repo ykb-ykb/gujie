@@ -39,6 +39,8 @@ interface XianJi {
   daoHao: string;
   createdAt: string;
   zuiHouHuoYue: string | null;
+  laiYuan: string | null;
+  qianYiShiJian: string | null;
   fengJin: boolean;
   fengJinYuanYin: string | null;
   fengJinShiJian: string | null;
@@ -452,9 +454,17 @@ export default function TianYiPage() {
                             封禁
                           </span>
                         )}
+                        <span className="ml-2 text-[9px] text-[var(--xian-muted)] border border-[var(--xian-line)] px-1">
+                          {x.laiYuan === "BEN_DI_QIAN_YI"
+                            ? "本机迁入"
+                            : x.laiYuan === "ZI_ZHU_ZHU_CE"
+                              ? "云端注册"
+                              : "早期账号"}
+                        </span>
                       </p>
                       <p className="font-mono text-[10px] text-[var(--xian-muted)] mt-1">
                         最近活跃 {riQi(x.zuiHouHuoYue)} · 入网 {riQi(x.createdAt)}
+                        {x.qianYiShiJian && <> · 迁入 {riQi(x.qianYiShiJian)}</>}
                       </p>
                       {x.fengJin && x.fengJinYuanYin && (
                         <p className="font-mono text-[10px] text-[var(--xian-danger)]/80 mt-0.5">

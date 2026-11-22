@@ -58,6 +58,7 @@ export async function POST(request: Request) {
         miYaoHash: haXiMiYao(miYao),
         cunDang: cunDang as object,
         gongXun: { zhi: 0, dengJi: "新晋" },
+        laiYuan: "ZI_ZHU_ZHU_CE",
       },
     });
 
