@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
+import ShiJianKuaiJinKa from "@/components/ShiJianKuaiJinKa";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
 import {
   useXiuShiStore,
@@ -30,6 +32,18 @@ import { formatGuJieLi, formatNianYue, SHI_JIE_SU_LV_SHUO_MING } from "@/lib/shi
 import { getDuJiePeiZhi } from "@/lib/duJieGuiZe";
 import { shiLiList, getShiLiByMingCheng } from "@/data/mock";
 import type { ShiLi } from "@/types/shiLi";
+
+const JingJieTuPoClient = dynamic(
+  () => import("@/app/jing-jie-tu-po/JingJieTuPoClient"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--xian-base)] font-mono text-xs text-[var(--xian-gold)] tracking-widest">
+        正在展开破境之路……
+      </div>
+    ),
+  }
+);
 
 /**
  * 仙籍页（个人面板）
@@ -97,7 +111,7 @@ const CHENG_ZUN_SI_TIAO_JIAN = [
 ];
 
 // ========== 修士头部信息卡片 ==========
-function XiuShiTouBu() {
+function XiuShiTouBu({ onTuPoClick }: { onTuPoClick: () => void }) {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
   const xianYuanDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
@@ -199,6 +213,16 @@ function XiuShiTouBu() {
             </div>
           </div>
         )}
+
+        <div className="pt-4 mt-4 border-t border-[var(--xian-line)]">
+          <button
+            type="button"
+            onClick={onTuPoClick}
+            className="w-full py-3 border border-[var(--xian-gold)] bg-[var(--xian-gold)]/10 text-[var(--xian-gold)] font-mono text-sm tracking-[0.3em] hover:bg-[var(--xian-gold)]/20 transition-colors clip-card"
+          >
+            境 界 突 破
+          </button>
+        </div>
       </GuCard>
     </motion.div>
   );
@@ -1593,6 +1617,9 @@ function JieYuanTanKuang({
 // ========== 主页面 ==========
 export default function XianJiPage() {
   const [souSuoCi, setSouSuoCi] = useState("");
+  const [zhanKaiTuPo, setZhanKaiTuPo] = useState(false);
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const shiGuXian = xiuShi.zhuanShu >= 6 && Boolean(xiuShi.xianQiaoLeiXing);
   const ci = souSuoCi.trim().toLowerCase();
 
   // 仙籍页搜索范围：个人蛊虫、传承、香火记录（扩展包六·第五十七章）
@@ -1634,6 +1661,15 @@ export default function XianJiPage() {
     "--xian-shadow": "0 4px 12px rgba(197, 160, 89, 0.15)",
   } as React.CSSProperties;
 
+  if (zhanKaiTuPo) {
+    return (
+      <JingJieTuPoClient
+        qianRu
+        onBack={() => setZhanKaiTuPo(false)}
+      />
+    );
+  }
+
   return (
     <div
       className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20 xian-ji-page"
@@ -1668,8 +1704,11 @@ export default function XianJiPage() {
           placeholder="搜索我的仙蛊、传承记录、香火…"
         />
 
-        {/* 修士头部信息卡片 */}
-        <XiuShiTouBu />
+        {/* 修士头部信息卡片（含真实破境入口） */}
+        <XiuShiTouBu onTuPoClick={() => setZhanKaiTuPo(true)} />
+
+        {/* 凡俗时间跳过：未辟仙窍时置于仙籍前部 */}
+        {!shiGuXian && <ShiJianKuaiJinKa shiGuXian={false} />}
 
         {/* 属性面板（修为状态） */}
         <ShuXingMianBan />

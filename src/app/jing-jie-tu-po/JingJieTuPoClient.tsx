@@ -2618,7 +2618,13 @@ function ShengXianTanChuang({
 }
 
 // ========== 主页面 ==========
-export default function JingJieTuPoPage() {
+export default function JingJieTuPoPage({
+  qianRu = false,
+  onBack,
+}: {
+  qianRu?: boolean;
+  onBack?: () => void;
+}) {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
   const [showShengXian, setShowShengXian] = useState(false);
@@ -2927,9 +2933,9 @@ export default function JingJieTuPoPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
-      {/* 1. 顶部警告横幅 */}
-      <WarningBanner variant="gold" />
+    <div className={`min-h-screen flex flex-col bg-[var(--xian-base)] ${qianRu ? "pb-8" : "pb-20"}`}>
+      {/* 1. 顶部警告横幅（嵌入仙籍时沿用仙籍页面横幅） */}
+      {!qianRu && <WarningBanner variant="gold" />}
 
       {/* 2. 页面标题 */}
       <motion.div
@@ -2938,6 +2944,17 @@ export default function JingJieTuPoPage() {
         transition={{ duration: 0.4 }}
         className="px-4 py-5 text-center border-b border-[var(--xian-line)]"
       >
+        {qianRu && (
+          <div className="max-w-md mx-auto mb-3 text-left">
+            <button
+              type="button"
+              onClick={onBack}
+              className="px-3 py-2 border border-[var(--xian-gold)] text-[var(--xian-gold)] font-mono text-xs tracking-wider"
+            >
+              ← 返回仙籍
+            </button>
+          </div>
+        )}
         <h1 className="title-serif text-2xl text-[var(--xian-gold)] tracking-[0.2em] mb-1">
           境界突破
         </h1>
@@ -2965,8 +2982,8 @@ export default function JingJieTuPoPage() {
         />
       </div>
 
-      {/* 7. 底部导航栏 */}
-      <DiBuDaoHang />
+      {/* 7. 底部导航栏（嵌入仙籍时使用返回按钮） */}
+      {!qianRu && <DiBuDaoHang />}
 
       {/* 8. 突破结算提示（含凡境道痕异象） */}
       <AnimatePresence>
