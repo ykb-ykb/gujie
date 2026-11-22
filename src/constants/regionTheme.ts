@@ -74,7 +74,7 @@ const WU_YU_SE_KA: Record<string, QuYuZhuTiPeiZhi> = {
     primaryColor: "#D4A017", // 沙金黄（漫天黄沙）
     secondaryColor: "#FF8C00", // 炎橙（炎道高亮）
     backgroundColor: "#FDFBF7",
-    diMiaoTeZheng: "漫天黄沙，多炎道风道，交易发达，宝黄天总部所在",
+    diMiaoTeZheng: "漫天黄沙，多炎道风道，商队与家族以水眼、绿洲立寨",
     renZhiZhuangTai: "通晓外界",
   },
   北原: {

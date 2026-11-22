@@ -2591,7 +2591,7 @@ export const guChongList: GuChong[] = [
     liuPai: "运道",
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "狗屎与运气",
-    miaoShu: "八转运道仙蛊，能令目标走霉运，踩狗屎般倒霉透顶，诸事不顺，笑话百出。",
+    miaoShu: "八转运道仙蛊，名字虽不雅，实为运道至宝，能令蛊师逢凶化吉、意外得利。",
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,

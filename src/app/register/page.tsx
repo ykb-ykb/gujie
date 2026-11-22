@@ -78,7 +78,7 @@ const WU_YU_JIAN_CHENG: Record<string, string> = {
 /** 五域列表 */
 const WU_YU_MING_CHENG = ["中洲", "南疆", "北原", "西漠", "东海"] as const;
 
-/** 十绝体数据（原著正统八大十绝体） */
+/** 十绝体数据（原著共十一种；纯梦求真体为后天完善的第十一种） */
 const SHI_JUE_TI_LIST = [
   { id: "taiRiYangMang", mingCheng: "太日阳莽体", liuPaiId: "yuDao", daoShu: "宇道" },
   { id: "guYueYinHuang", mingCheng: "古月阴荒体", liuPaiId: "zhouDao", daoShu: "宙道" },
@@ -88,6 +88,9 @@ const SHI_JUE_TI_LIST = [
   { id: "wanJinMiaoHua", mingCheng: "万金妙华体", liuPaiId: "jinDao", daoShu: "金道" },
   { id: "daLiZhenWu", mingCheng: "大力真武体", liuPaiId: "liDao", daoShu: "力道" },
   { id: "xiaoYaoZhiXin", mingCheng: "逍遥智心体", liuPaiId: "zhiDao", daoShu: "智道" },
+  { id: "houTuYuanYang", mingCheng: "厚土元央体", liuPaiId: "tuDao", daoShu: "土道" },
+  { id: "yuZhouDaYan", mingCheng: "宇宙大衍体", liuPaiId: "lvDao", daoShu: "律道" },
+  { id: "chunMengQiuZhen", mingCheng: "纯梦求真体", liuPaiId: "mengDao", daoShu: "梦道" },
 ];
 
 /** 流派简称映射（仙籍编号用） */

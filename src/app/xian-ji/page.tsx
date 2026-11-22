@@ -77,7 +77,7 @@ const CHENG_ZUN_SI_TIAO_JIAN = [
   {
     xuHao: "壹",
     neiRong: "仙窍本源产白荔仙元",
-    shuoMing: "仙窍本源从赤金仙元蜕变为白荔仙元，方有尊者之基。",
+    shuoMing: "仙窍本源从红枣仙元蜕变为白荔仙元，方有尊者之基。",
   },
   {
     xuHao: "贰",
@@ -786,10 +786,10 @@ function ChengZunSiTiaoJian() {
   const zhuXiuJingJie = getLiuPaiJingJieByDaoHen(daoHenShu);
   const jingJieWanCheng = zhuXiuJingJie === "无上大宗师" ? 100 : daoHenWanCheng * 0.8;
 
-  // 仙元等级判断（八转百里仙元 → 九转黄杏仙元 → 白荔仙元）
+  // 仙元等级判断（七转红枣仙元 → 八转白荔仙元 → 九转黄杏仙元）
   const xianYuanDengJi = getXianYuanDengJi(xiuShi.zhuanShu);
   const baiLiWanCheng =
-    xianYuanDengJi === "黄杏仙元" ? 100 : xianYuanDengJi === "百里仙元" ? 60 : 30;
+    xianYuanDengJi === "黄杏仙元" ? 100 : xianYuanDengJi === "白荔仙元" ? 60 : 30;
 
   // 天道封锁（九转才能突破）
   const tianDaoWanCheng = xiuShi.zhuanShu >= 9 ? 100 : xiuShi.zhuanShu * 10;

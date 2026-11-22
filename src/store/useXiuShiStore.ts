@@ -2608,7 +2608,10 @@ export function getXianYuanDengJi(zhuanShu: number): string {
   return XianYuanDengJi.QING_TI;
 }
 
-/** 寿元上限（按原著设定：凡境百年，升仙后大幅增长） */
+/**
+ * 寿元上限（游戏化补全：原著蛊仙靠百年寿蛊延寿，并无按转数递增的固定寿元；
+ * 本作为长线养成给出逐转基准值，寿蛊等延寿玩法仍在此之上叠加）
+ */
 export function getMaxShouYuan(zhuanShu: number): number {
   if (zhuanShu >= 9) return 5000;   // 九转尊者：约五千年
   if (zhuanShu >= 8) return 2000;   // 八转蛊仙：约二千年

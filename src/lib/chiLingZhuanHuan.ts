@@ -27,7 +27,8 @@ export function yingSheChiLing(renWu: FaBuRenWu): TianDaoChiLing {
     fengXianDengJi: renWu.fengXianDengJi,
     biaoTi: renWu.biaoTi,
     weiTuoRen: renWu.niMing ? "匿名" : renWu.faBuZheId,
-    weiTuoShiLi: "天庭",
+    // 玩家自费悬赏并非天庭所发：天庭只在天道敕令殿悬榜，凡俗委托统一记作仙网悬赏
+    weiTuoShiLi: "仙网悬赏",
     xianDingShiLi: renWu.xianDingShiLi,
     muBiaoQuYu: renWu.muBiaoQuYu,
     baoChou: renWu.baoChou,
