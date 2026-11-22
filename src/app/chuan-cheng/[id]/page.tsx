@@ -7,7 +7,9 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
-import { chuanChengList, diLingTianLingList } from "@/data/mock";
+import { chuanChengList, diLingTianLingList, shaZhaoList } from "@/data/mock";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { LU_XIAN_BY_ID } from "@/lib/lianGuFanCha";
 import { diLingHuiFu } from "@/lib/diLingAI";
 import type { LiLiangChuanCheng, KaoYanGuanQia, DiLingTianLing } from "@/types";
 import { ZHENG_DAO_CHUAN_CHENG_TI_SHI, MO_DAO_CHUAN_CHENG_TI_SHI, DI_LING_AI_YUE_SHU } from "@/types";
@@ -512,7 +514,15 @@ function ChuanChengDetailPageContent() {
 
   const [showConfirm, setShowConfirm] = useState(false); // 进入确认弹窗
   const [isTanSuo, setIsTanSuo] = useState(false); // 是否在探索模式
-  const [isPoJie, setIsPoJie] = useState(id === "hua-jiu-xing-zhe"); // 是否已破解
+  const [isPoJieBenDi, setIsPoJieBenDi] = useState(id === "hua-jiu-xing-zhe"); // 本地破解标记
+
+  const yiPoJieCunDang = useXiuShiStore((s) => s.yiPoJieChuanCheng);
+  const lingQuChuanChengJiangLi = useXiuShiStore(
+    (s) => s.lingQuChuanChengJiangLi,
+  );
+  // 存档里破解过，或本次刚通关
+  const isPoJie =
+    isPoJieBenDi || (yiPoJieCunDang ?? []).includes(id);
 
   const chuanCheng = useMemo(
     () => chuanChengList.find((c) => c.id === id),
@@ -539,10 +549,11 @@ function ChuanChengDetailPageContent() {
     setIsTanSuo(true);
   };
 
-  // 探索完成（传承破解）
+  // 探索完成（传承破解）：真传中的炼蛊方与杀招一并入掌
   const handleTanSuoWanCheng = () => {
+    lingQuChuanChengJiangLi(id);
     setIsTanSuo(false);
-    setIsPoJie(true);
+    setIsPoJieBenDi(true);
   };
 
   // 退出探索
@@ -847,6 +858,22 @@ function ChuanChengDetailPageContent() {
               <p className="font-mono text-[10px] text-[var(--xian-muted)]">
                 最终奖励：{chuanCheng.zuiZhongJiangLi}
               </p>
+              {(chuanCheng.jiangLiLianGuFang?.length ||
+                chuanCheng.jiangLiShaZhao?.length) && (
+                <p className="mt-1 font-mono text-[10px] text-[var(--xian-gold)]/80">
+                  已得真传：
+                  {[
+                    ...(chuanCheng.jiangLiLianGuFang ?? []).map(
+                      (luId) =>
+                        `炼蛊方·${LU_XIAN_BY_ID.get(luId)?.muBiaoMing ?? luId}`,
+                    ),
+                    ...(chuanCheng.jiangLiShaZhao ?? []).map(
+                      (szId) =>
+                        `杀招·${shaZhaoList.find((s) => s.id === szId)?.mingCheng ?? szId}`,
+                    ),
+                  ].join("、")}
+                </p>
+              )}
             </GuCard>
           ) : (
             <>
@@ -922,6 +949,31 @@ function ChuanChengDetailPageContent() {
                       : `此传承共${chuanCheng.guanKaShu}关，步步杀机。\n踏入者，生死有命，富贵在天。`}
                   </p>
                 </div>
+
+                {/* 传承真传 */}
+                {(chuanCheng.jiangLiLianGuFang?.length ||
+                  chuanCheng.jiangLiShaZhao?.length) && (
+                  <div className="p-3 mb-5 border border-[var(--xian-line)]">
+                    <p className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider mb-1.5">
+                      传承真传
+                    </p>
+                    <p className="font-mono text-[10px] text-[var(--xian-primary)]/80 leading-relaxed">
+                      {[
+                        ...(chuanCheng.jiangLiLianGuFang ?? []).map(
+                          (luId) =>
+                            `炼蛊方·${LU_XIAN_BY_ID.get(luId)?.muBiaoMing ?? luId}`,
+                        ),
+                        ...(chuanCheng.jiangLiShaZhao ?? []).map(
+                          (szId) =>
+                            `杀招·${shaZhaoList.find((s) => s.id === szId)?.mingCheng ?? szId}`,
+                        ),
+                      ].join("、")}
+                    </p>
+                    <p className="font-mono text-[9px] text-[var(--xian-muted)]/60 mt-1">
+                      通关后免推演，直接记入掌中
+                    </p>
+                  </div>
+                )}
 
                 {/* 按钮 */}
                 <div className="flex gap-3">

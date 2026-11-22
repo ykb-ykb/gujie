@@ -51,6 +51,13 @@ export interface LiLiangChuanCheng {
   guanKaList: ChuanChengGuanKa[];
   /** 最终奖励 */
   zuiZhongJiangLi: string;
+  /**
+   * 传承中记载的炼蛊方（路线 ID）。
+   * 通关后直接记入已得清单，免去推演。
+   */
+  jiangLiLianGuFang?: string[];
+  /** 传承中记载的杀招 ID，通关后直接悟得 */
+  jiangLiShaZhao?: string[];
   /** 位置 */
   weiZhi: string;
   /** 来源：主动设立 / 遗留 / 其他 */

@@ -22,7 +22,7 @@ import {
   BAO_HUANG_TIAN_SHANG_JIA_FEI_LV,
   generateChuJiaZheDaiHao,
 } from "@/types";
-import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList, shaZhaoList } from "@/data/mock";
+import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList, shaZhaoList, chuanChengList } from "@/data/mock";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -211,6 +211,15 @@ interface XiuShiState {
   yiPoJieChuanCheng: string[];
   /** 添加已破解传承 */
   addPoJieChuanCheng: (chuanChengId: string) => void;
+  /**
+   * 领取传承真传：标记传承已破解，并把其中记载的炼蛊方、杀招直接授予。
+   * 已得者不重复授予。
+   */
+  lingQuChuanChengJiangLi: (chuanChengId: string) => {
+    ok: boolean;
+    msg: string;
+    jiangLi: string[];
+  };
 
   // ===== 炼蛊方与杀招（未得者不可见） =====
   /** 推演炼蛊方：校验货币后记入已得清单 */
@@ -895,6 +904,58 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       if (state.yiPoJieChuanCheng.includes(chuanChengId)) return state;
       return { yiPoJieChuanCheng: [...state.yiPoJieChuanCheng, chuanChengId] };
     }),
+
+  lingQuChuanChengJiangLi: (chuanChengId) => {
+    const chuanCheng = chuanChengList.find((c) => c.id === chuanChengId);
+    if (!chuanCheng) {
+      return { ok: false, msg: "世间并无此传承。", jiangLi: [] };
+    }
+
+    const xiuShi = get().xiuShi;
+    const yiFang = new Set(xiuShi.yiZhiLianGuFang ?? []);
+    const yiZhao = new Set(xiuShi.yiZhiShaZhao ?? []);
+    const xinFang: string[] = [];
+    const xinZhao: string[] = [];
+    const jiangLi: string[] = [];
+
+    for (const luId of chuanCheng.jiangLiLianGuFang ?? []) {
+      const lu = LU_XIAN_BY_ID.get(luId);
+      if (!lu || yiFang.has(luId)) continue;
+      yiFang.add(luId);
+      xinFang.push(luId);
+      jiangLi.push(`炼蛊方·${lu.muBiaoMing}`);
+    }
+    for (const shaZhaoId of chuanCheng.jiangLiShaZhao ?? []) {
+      const shaZhao = shaZhaoList.find((s) => s.id === shaZhaoId);
+      if (!shaZhao || yiZhao.has(shaZhaoId)) continue;
+      yiZhao.add(shaZhaoId);
+      xinZhao.push(shaZhaoId);
+      jiangLi.push(`杀招·${shaZhao.mingCheng}`);
+    }
+
+    set((state) => ({
+      yiPoJieChuanCheng: state.yiPoJieChuanCheng.includes(chuanChengId)
+        ? state.yiPoJieChuanCheng
+        : [...state.yiPoJieChuanCheng, chuanChengId],
+      xiuShi: {
+        ...state.xiuShi,
+        yiZhiLianGuFang: [
+          ...(state.xiuShi.yiZhiLianGuFang ?? []),
+          ...xinFang,
+        ],
+        yiZhiShaZhao: [...(state.xiuShi.yiZhiShaZhao ?? []), ...xinZhao],
+      },
+    }));
+
+    return {
+      ok: true,
+      msg:
+        jiangLi.length > 0
+          ? `已得传承真传：${jiangLi.join("、")}`
+          : "传承已破解，其中真传此前已尽在掌中。",
+      jiangLi,
+    };
+  },
 
   tuiYanLianGuFang: (luId) => {
     const lu = LU_XIAN_BY_ID.get(luId);

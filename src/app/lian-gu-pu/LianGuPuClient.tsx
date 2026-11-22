@@ -425,7 +425,7 @@ export default function LianGuPuClient() {
         <GuCard className="p-4">
           <p className="font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed">
             炼蛊方乃蛊师秘传，杀招亦是心血所系。未得者只闻其名，不见蛊方：
-            眼下须在此耗资推演，日后亦可由传承、秘境中获取。
+            杀招可耗资推演，或破传承真传而得；炼蛊方眼下须在此推演。
           </p>
           <p className="mt-2 font-mono text-[10px] text-[var(--xian-primary)]/60 leading-relaxed">
             蛊材喂养之属不涉秘传，仍可自由反查；已得之方则显示完整源蛊与配比。

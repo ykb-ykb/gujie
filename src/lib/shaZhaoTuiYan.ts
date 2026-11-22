@@ -22,4 +22,4 @@ export function tuiYanShaZhaoDaiJia(shaZhao: ShaZhao): {
 
 /** 未得杀招时的统一提示 */
 export const WEI_WU_SHA_ZHAO_SHUO_MING =
-  "杀招乃蛊师心血所系，未得此招者，只见其名，不见蛊方。";
+  "杀招乃蛊师心血所系，未得此招者只见其名，不见蛊方。可耗资推演，或破解相关传承获取。";

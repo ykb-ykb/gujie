@@ -101,6 +101,7 @@ export const chuanChengList: LiLiangChuanCheng[] = [
       },
     ],
     zuiZhongJiangLi: "五转治疗蛊组合",
+    jiangLiShaZhao: ["sz-019"],
     weiZhi: "中洲",
     laiYuan: "主动设立",
   },
@@ -243,6 +244,7 @@ export const chuanChengList: LiLiangChuanCheng[] = [
       },
     ],
     zuiZhongJiangLi: "七转血道仙蛊残方",
+    jiangLiShaZhao: ["sz-004"],
     weiZhi: "南疆十万大山",
     laiYuan: "主动设立",
   },
@@ -281,6 +283,7 @@ export const chuanChengList: LiLiangChuanCheng[] = [
       },
     ],
     zuiZhongJiangLi: "魂道传承 + 影宗外围身份",
+    jiangLiShaZhao: ["sz-025"],
     weiZhi: "黑天边缘",
     laiYuan: "主动设立",
   },
@@ -537,6 +540,7 @@ export const chuanChengList: LiLiangChuanCheng[] = [
       },
     ],
     zuiZhongJiangLi: "爆王雷道真传 + 雷翼蛊运用篇 + 第二空窍蛊残图线索",
+    jiangLiShaZhao: ["sz-016"],
     jiangLiMingXi: [
       "爆王雷道手札：定息、引雷、连击与敛雷四篇。",
       "爆雷连击心得与雷道合击阵图（游戏化补全）。",
@@ -605,6 +609,7 @@ export const chuanChengList: LiLiangChuanCheng[] = [
       },
     ],
     zuiZhongJiangLi: "狼奔蛊 + 狼吞蛊 + 狼顾蛊 + 狼嚎蛊 + 常山阴御狼手札",
+    jiangLiShaZhao: ["sz-018"],
     jiangLiMingXi: [
       "狼奔蛊：四转奴道移动蛊，用于快速转移。",
       "狼吞蛊：四转奴道后勤蛊，用于储存狼群补给。",
@@ -674,6 +679,7 @@ export const chuanChengList: LiLiangChuanCheng[] = [
       },
     ],
     zuiZhongJiangLi: "骨枪、铁骨、玉骨、精铁骨与骨翼蛊方 + 骨道组合手札",
+    jiangLiShaZhao: ["sz-015"],
     jiangLiMingXi: [
       "骨枪蛊、螺旋骨枪蛊：一攻一破的骨道进攻手段。",
       "铁骨蛊、精铁骨蛊：由浅入深的骨骼防御强化。",
