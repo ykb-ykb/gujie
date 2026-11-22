@@ -47,7 +47,7 @@ jian_kang_jian_cha() {
   local i code
   for i in $(seq 1 15); do
     code="$(curl -s -o /dev/null -w '%{http_code}' "$HEALTH_URL" || true)"
-    if [[ "$code" =~ ^[0-9]+$ ]] && [ "$code" -lt 500 ]; then
+    if [[ "$code" =~ ^[0-9]+$ ]] && [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then
       log "健康检查通过（$HEALTH_URL → HTTP $code）"
       return 0
     fi
