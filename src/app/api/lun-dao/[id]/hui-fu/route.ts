@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { duHuiHua } from "@/lib/huiHua";
 import { quPrisma, shuJuKuJiuXu, ShuJuKuWeiPeiZhiError } from "@/lib/db";
+import { guoLvMinGanCi } from "@/lib/minGanCiGuoLv";
 
 /**
  * 仙网论道 · 帖子回复
@@ -78,6 +79,11 @@ export async function POST(
   }
   if (neiRong.trim().length > 2000) {
     return NextResponse.json({ error: "回复不得逾 2000 字。" }, { status: 400 });
+  }
+
+  const minGan = guoLvMinGanCi(neiRong);
+  if (!minGan.tongGuo) {
+    return NextResponse.json({ error: minGan.tiShi }, { status: 400 });
   }
 
   try {

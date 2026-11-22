@@ -623,7 +623,7 @@ function RuMenKeYe() {
     keYeList.push({
       key: "xian-qiao",
       biaoTi: "立仙窍",
-      miaoShu: `${chuShengQuYu}出身，既入仙道，先定仙窍为福地或洞天。`,
+      miaoShu: `${chuShengQuYu}出身，既入仙道，先立仙窍：六转七转为福地，八转方成洞天。`,
       yiWanCheng: Boolean(xiuShi.xianQiaoLeiXing),
       path: "/du-jie",
     });
@@ -645,23 +645,16 @@ function RuMenKeYe() {
     keYeList.push({
       key: "kai-qiao",
       biaoTi: "定籍开窍",
-      miaoShu: `${quYuKeYe}（${xiuShi.zhuXiuLiuPai}·${xiuShi.ziZhi}资质）`,
+      miaoShu: `${quYuKeYe}以希望蛊开窍，资质天定，不可更改。`,
       yiWanCheng: xiuShi.kaiQiao !== false,
       path: "/chu-sheng-dian",
     });
     keYeList.push({
       key: "fan-gu",
-      biaoTi: "炼首只凡蛊",
-      miaoShu: `空窍既开，先以一只凡蛊立本；${xiuShi.zhuXiuLiuPai}一路，尤为要紧。`,
+      biaoTi: "得首只凡蛊",
+      miaoShu: `空窍既开，须有蛊傍身；可去赌石坊切石，或在蛊斗中赢下一只。${xiuShi.zhuXiuLiuPai}一路，尤为要紧。`,
       yiWanCheng: xiuShi.kongQiaoFanGu.length > 0,
-      path: "/lian-gu-pu",
-    });
-    keYeList.push({
-      key: "sha-zhao",
-      biaoTi: "悟第一式杀招",
-      miaoShu: `以${xiuShi.zhuXiuLiuPai}为根，悟出一式属于自己的杀招。`,
-      yiWanCheng: (xiuShi.yiZhiShaZhao?.length ?? 0) > 0,
-      path: "/sha-zhao",
+      path: "/du-shi-fang",
     });
   }
 
@@ -673,6 +666,16 @@ function RuMenKeYe() {
     yiWanCheng: xiuShi.zaiBanChiLing.length > 0,
     path: "/tian-dao-chi-ling",
   });
+
+  if (!shiXian) {
+    keYeList.push({
+      key: "sha-zhao",
+      biaoTi: "悟第一式杀招",
+      miaoShu: `以${xiuShi.zhuXiuLiuPai}为根，耗资推演或得师门秘传，悟出一式属于自己的杀招。`,
+      yiWanCheng: (xiuShi.yiZhiShaZhao?.length ?? 0) > 0,
+      path: "/sha-zhao",
+    });
+  }
 
   const yiWanShu = keYeList.filter((k) => k.yiWanCheng).length;
   const jinDu = Math.round((yiWanShu / keYeList.length) * 100);

@@ -408,7 +408,8 @@ export default function ChuShengDianPage() {
           zhuXiuLiuPai,
           fuXiuLiuPai: [],
           shouYuanShengYu: shouYuan,
-          dangQianWeiZhi: `${quYuMing} · 青茅山`,
+          // 青茅山为南疆地标；其余五域/两天只落区域名，避免张冠李戴
+          dangQianWeiZhi: quYuMing === "南疆" ? "南疆 · 青茅山" : quYuMing,
           yuanShi: 10,
           xianYuanShi: 0,
           daoHenLieBiao: [],

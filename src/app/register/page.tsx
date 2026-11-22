@@ -438,7 +438,8 @@ export default function RegisterPage() {
       // 蛊界时间起点：现实 1 天 = 蛊界 1 年
       chuangJianShiJian: new Date().toISOString(),
       shouYuanShengYu: shouYuan,
-      dangQianWeiZhi: `${xianJi.wuYu ?? "中洲"} · 青茅山`,
+      // 青茅山为南疆地标；其余五域/两天只落区域名，避免张冠李戴
+      dangQianWeiZhi: (xianJi.wuYu ?? "中洲") === "南疆" ? "南疆 · 青茅山" : (xianJi.wuYu ?? "中洲"),
       zhuangTai: "待命",
       shengWangZhi: dangQianChuShen?.shengWang ?? 0,
       kongQiaoFanGu: [],

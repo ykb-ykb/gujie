@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { duHuiHua } from "@/lib/huiHua";
 import { quPrisma, shuJuKuJiuXu, ShuJuKuWeiPeiZhiError } from "@/lib/db";
+import { guoLvMinGanCi } from "@/lib/minGanCiGuoLv";
 
 /**
  * 仙网论道 · 帖文
@@ -87,6 +88,11 @@ export async function POST(request: Request) {
   const quYu = typeof fenQu === "string" && fenQu.trim() ? fenQu.trim() : "杂谈";
   if (quYu.length > 20) {
     return NextResponse.json({ error: "板块名非法。" }, { status: 400 });
+  }
+
+  const minGan = guoLvMinGanCi(`${biaoTi}${neiRong}`);
+  if (!minGan.tongGuo) {
+    return NextResponse.json({ error: minGan.tiShi }, { status: 400 });
   }
 
   try {

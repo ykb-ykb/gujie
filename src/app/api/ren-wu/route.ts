@@ -204,11 +204,12 @@ export async function POST(request: Request) {
         };
       }
 
-      // 4. 扣托管款 + 建任务行
+      // 4. 扣托管款 + 建任务行；同时推进存档版本号，避免另一端的旧存档把扣款覆盖回来
       cunDang[zhi] = chiYou - zongJiKouChu;
-      await tx.yongHu.update({
+      const gengXinHou = await tx.yongHu.update({
         where: { daoHao: huiHua.daoHao },
-        data: { cunDang: cunDangShuRu(cunDang) },
+        data: { cunDang: cunDangShuRu(cunDang), banBen: { increment: 1 } },
+        select: { banBen: true },
       });
 
       const renWuId = `fb-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -243,6 +244,7 @@ export async function POST(request: Request) {
         ok: true as const,
         msg: `敕令已颁布，托管 ${baoChouShuLiang} 块${huoBiLeiXing}，手续费 ${shouXuFei} 块${huoBiLeiXing}。`,
         xinYuE: Number(cunDang[zhi]),
+        banBen: gengXinHou.banBen,
         renWu: yingSheRenWu(xinRenWu),
       };
     });

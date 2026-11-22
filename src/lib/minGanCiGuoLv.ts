@@ -16,7 +16,14 @@ const MIN_GAN_CI_LIE_BIAO = [
   "VX",
   "加个好友",
   "联系方式",
+  "加群",
+  "代练",
+  "刷单",
+  "博彩",
 ] as const;
+
+/** 网址与连续号码：论坛/传讯都不允许借仙网引流 */
+const YIN_LIU_GUI_ZE = /(https?:\/\/|www\.|\.com|\.cn|\.net|1[3-9]\d{9}|[Qq]{2}\s*[:：]?\s*\d{5,})/;
 
 /** 拦截提示文案 */
 const MIN_GAN_CI_TI_SHI = "仙网无法传达此等凡俗信息";
@@ -32,7 +39,9 @@ export function guoLvMinGanCi(neiRong: string): { tongGuo: boolean; tiShi: strin
     return { tongGuo: true, tiShi: "" };
   }
 
-  const mingZhong = MIN_GAN_CI_LIE_BIAO.find((ci) => neiRong.includes(ci));
+  const mingZhong =
+    MIN_GAN_CI_LIE_BIAO.find((ci) => neiRong.includes(ci)) ??
+    (YIN_LIU_GUI_ZE.test(neiRong) ? "引流信息" : null);
 
   if (mingZhong) {
     return { tongGuo: false, tiShi: MIN_GAN_CI_TI_SHI };

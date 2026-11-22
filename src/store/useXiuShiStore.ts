@@ -1154,6 +1154,12 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         return { ok: false, msg: shuJu?.error ?? "颁布失败。" };
       }
       // 成功：以服务端余额对账（服务端已扣托管款），写入颁布记录
+      const xinBanBen = Number(shuJu.banBen);
+      if (Number.isFinite(xinBanBen)) {
+        // 服务端已推进存档版本号，本地必须同步，否则下一次上云会被判为冲突
+        const { useAuthStore } = await import("./authStore");
+        useAuthStore.setState({ cunDangBanBen: xinBanBen });
+      }
       const zhi = canShu.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
       set((state) => ({
         xiuShi: { ...state.xiuShi, [zhi]: Number(shuJu.xinYuE) || 0 },
