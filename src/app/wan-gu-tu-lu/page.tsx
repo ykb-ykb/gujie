@@ -10,7 +10,7 @@ import { jueDuiUrl } from "@/lib/siteUrl";
  *   1. 页面壳改为服务端组件，可以导出 metadata（此前只有客户端 export default，无标题/摘要）；
  *   2. 图录主体不再 `ssr: false`，192 张卡片以真实 `<a href>` 进入首屏 HTML，
  *      搜索引擎与禁用 JS 的访客都能顺着链接走到详情页；
- *   3. 分类索引置于标题之后、搜索与筛选之前，先给转数 / 流派 / 分类总览入口。
+ *   3. 底部追加分类索引，串起转数 / 流派聚合页。
  */
 
 export const metadata: Metadata = {
@@ -39,7 +39,8 @@ export const metadata: Metadata = {
 export default function WanGuTuLuPage() {
   return (
     <>
-      <WanGuTuLuClient fenLeiSuoYin={<GuChongSuoYin />} />
+      <WanGuTuLuClient />
+      <GuChongSuoYin />
     </>
   );
 }

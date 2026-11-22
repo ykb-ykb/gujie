@@ -12,6 +12,7 @@ const ZHUANG_TAI_YING_SHE: Record<FaBuRenWu["zhuangTai"], ChiLingZhuangTai> = {
   招募中: ChiLingZhuangTai.DAI_LING_QU,
   进行中: ChiLingZhuangTai.JIN_XING_ZHONG,
   待审核: ChiLingZhuangTai.DAI_SHEN_HE,
+  待确认: ChiLingZhuangTai.DAI_SHEN_HE,
   已完成: ChiLingZhuangTai.YI_WAN_CHENG,
   已取消: ChiLingZhuangTai.YI_SHI_BAI,
   已流拍: ChiLingZhuangTai.YI_SHI_BAI,

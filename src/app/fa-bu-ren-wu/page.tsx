@@ -63,6 +63,7 @@ function getZhuangTaiStyle(zhuangTai: FaBuRenWu["zhuangTai"]): {
     招募中: { color: "var(--xian-primary)", bg: "rgba(197, 160, 89, 0.1)", borderColor: "var(--xian-primary)" },
     进行中: { color: "var(--xian-gold)", bg: "rgba(197, 160, 89, 0.1)", borderColor: "var(--xian-gold)" },
     待审核: { color: "#A855F7", bg: "rgba(168, 85, 247, 0.1)", borderColor: "#A855F7" },
+    待确认: { color: "#A855F7", bg: "rgba(168, 85, 247, 0.1)", borderColor: "#A855F7" },
     已完成: { color: "var(--xian-muted)", bg: "rgba(107, 123, 117, 0.1)", borderColor: "var(--xian-muted)" },
     已取消: { color: "var(--xian-muted)", bg: "rgba(107, 123, 117, 0.1)", borderColor: "var(--xian-muted)" },
     已流拍: { color: "var(--xian-danger)", bg: "rgba(255, 51, 51, 0.1)", borderColor: "var(--xian-danger)" },
