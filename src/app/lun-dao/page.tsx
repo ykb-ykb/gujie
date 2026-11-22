@@ -704,7 +704,8 @@ export default function LunDaoPage() {
       const xiangYing = await fetch("/api/lun-dao", { cache: "no-store" });
       if (xiangYing.status === 503 || !xiangYing.ok) return;
       const shuJu = await xiangYing.json();
-      if (Array.isArray(shuJu)) {
+      // 仙网尚无帖时保留旧档残卷（只读），避免论坛一片空白
+      if (Array.isArray(shuJu) && shuJu.length > 0) {
         setFuWuQiTieZi((shuJu as FuWuQiTieHang[]).map(yingSheTieZi));
       }
     } catch {
