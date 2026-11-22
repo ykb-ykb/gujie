@@ -68,7 +68,8 @@ if ($Rollback) {
   $remote = "cd $AppDir && bash scripts/deploy.sh --rollback"
 } else {
   Write-Step "在 $Server 执行部署（分支 $Branch）"
-  $remote = "cd $AppDir && BRANCH=$Branch bash scripts/deploy.sh"
+  # 先同步到目标分支，确保服务器上已有 scripts/deploy.sh（首次部署也能用）
+  $remote = "cd $AppDir && git fetch origin $Branch && git reset --hard origin/$Branch && BRANCH=$Branch bash scripts/deploy.sh"
 }
 
 ssh $Server $remote
