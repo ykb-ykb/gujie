@@ -9,6 +9,12 @@ import { guoLvMinGanCi } from "@/lib/minGanCiGuoLv";
  * POST /api/lun-dao/[id]/hui-fu  回复（须登录，同时自增回复数）
  */
 
+/** 单帖楼层上限 */
+const ZUI_DUO_HUI_FU = 500;
+/** 同一道号回复冷却（毫秒） */
+const HUI_FU_LENG_QUE_MIAO = 10_000;
+const zuiJinHuiFuShiJian = new Map<string, number>();
+
 function weiPeiZhi() {
   return NextResponse.json(
     { code: "NO_DB", error: "天机未通：数据库尚未配置。" },
@@ -93,6 +99,24 @@ export async function POST(
       return NextResponse.json({ error: "此帖已不存于仙网。" }, { status: 404 });
     }
 
+    // 单帖楼层上限，避免单帖无限膨胀
+    if (tie.huiFuShu >= ZUI_DUO_HUI_FU) {
+      return NextResponse.json(
+        { error: "此楼已满，另开新帖再论。" },
+        { status: 409 }
+      );
+    }
+
+    // 同一道号 10 秒内只能落笔一次（单实例内存冷却，重启即清）
+    const shangCi = zuiJinHuiFuShiJian.get(huiHua.daoHao);
+    const xianZai = Date.now();
+    if (shangCi && xianZai - shangCi < HUI_FU_LENG_QUE_MIAO) {
+      return NextResponse.json(
+        { error: "落笔太急，稍候再回复。" },
+        { status: 429 }
+      );
+    }
+
     const huiFu = await prisma.$transaction(async (tx) => {
       const xinHuiFu = await tx.lunDaoHuiFu.create({
         data: {
@@ -110,6 +134,8 @@ export async function POST(
       });
       return { xinHuiFu, huiFuShu: gengXin.huiFuShu };
     });
+
+    zuiJinHuiFuShiJian.set(huiHua.daoHao, xianZai);
 
     return NextResponse.json({
       ok: true,

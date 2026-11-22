@@ -263,7 +263,7 @@ function ChiLingDetailPageContent() {
 
   // server 模式统一走服务端动作接口，成功后重新拉取详情；禁止本地假成功
   const zhiXingDongZuo = async (
-    dongZuo: "jie-qu" | "fang-qi" | "ti-jiao" | "que-ren" | "bo-hui"
+    dongZuo: "jie-qu" | "fang-qi" | "ti-jiao" | "que-ren" | "bo-hui" | "che-xiao"
   ) => {
     if (!chiLing) return;
     setCaoZuoZhong(true);
@@ -281,6 +281,21 @@ function ChiLingDetailPageContent() {
         setTimeout(() => setTishi(null), 3500);
         return;
       }
+      // 撤销会退回托管款：同步存档版本号与余额，避免本地旧档覆盖退款
+      if (dongZuo === "che-xiao") {
+        const xinBanBen = Number(shuJu.banBen);
+        if (Number.isFinite(xinBanBen)) {
+          useAuthStore.setState({ cunDangBanBen: xinBanBen });
+        }
+        const xinYuE = Number(shuJu.xinYuE);
+        if (Number.isFinite(xinYuE)) {
+          const zhi =
+            shuJu.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
+          useXiuShiStore.setState((s) => ({
+            xiuShi: { ...s.xiuShi, [zhi]: xinYuE },
+          }));
+        }
+      }
       setChengGongXiaoXi(
         `✓ ${typeof shuJu.msg === "string" ? shuJu.msg : "操作成功"}`
       );
@@ -293,6 +308,13 @@ function ChiLingDetailPageContent() {
     } finally {
       setCaoZuoZhong(false);
     }
+  };
+
+  // 撤销自己颁布、尚无人接取的敕令（托管报酬退回，手续费不退）
+  const handleCheXiao = () => {
+    if (moShi !== "server") return;
+    if (!window.confirm("撤销后托管报酬将退回，手续费不退。确定撤销？")) return;
+    void zhiXingDongZuo("che-xiao");
   };
 
   // 接取敕令
@@ -722,9 +744,19 @@ function ChiLingDetailPageContent() {
               {fuWuQiZhuangTai === ChiLingZhuangTai.DAI_LING_QU &&
                 !isAccepted &&
                 (shiFaBuZhe ? (
-                  <p className="flex-1 font-mono text-xs text-[var(--xian-muted)] leading-relaxed py-3">
-                    此为你颁布的敕令，正等待他人接取。
-                  </p>
+                  <>
+                    <p className="flex-1 font-mono text-xs text-[var(--xian-muted)] leading-relaxed py-3">
+                      此为你颁布的敕令，正等待他人接取。撤销后托管报酬退回，手续费不退。
+                    </p>
+                    <GuButton
+                      variant="ghost"
+                      size="lg"
+                      onClick={handleCheXiao}
+                      disabled={caoZuoZhong}
+                    >
+                      {caoZuoZhong ? "处理中…" : "撤销"}
+                    </GuButton>
+                  </>
                 ) : (
                   <>
                     <GuButton

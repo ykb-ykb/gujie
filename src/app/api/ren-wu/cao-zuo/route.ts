@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  cunDangShuRu,
   quPrisma,
   shuJuKuJiuXu,
   ShuJuKuWeiPeiZhiError,
@@ -25,6 +26,7 @@ const HE_FA_CAO_ZUO = [
   "ti-jiao",
   "que-ren",
   "bo-hui",
+  "che-xiao",
 ] as const;
 type CaoZuo = (typeof HE_FA_CAO_ZUO)[number];
 
@@ -104,6 +106,9 @@ export async function POST(request: Request) {
         fengXianDengJi: true,
         xianDingShiLi: true,
         xianDingJingJie: true,
+        baoChouShuLiang: true,
+        huoBiLeiXing: true,
+        baoChouTuoGuan: true,
       },
     });
     if (!renWu) {
@@ -111,6 +116,57 @@ export async function POST(request: Request) {
         { error: "敕令不存在或已被撤销。" },
         { status: 404 }
       );
+    }
+
+    // 撤销：仅颁布者本人、且尚无人接取时可撤回，托管报酬原路退回（手续费不退）
+    if (caoZuo === "che-xiao") {
+      if (renWu.faBuZheDaoHao !== daoHao) {
+        return NextResponse.json(
+          { error: "只有颁布者本人可撤销此敕令。" },
+          { status: 403 }
+        );
+      }
+      if (renWu.zhuangTai !== "招募中" || !renWu.baoChouTuoGuan) {
+        return NextResponse.json(
+          { error: "此敕令已有人接取或已结算，不能撤销。" },
+          { status: 409 }
+        );
+      }
+
+      const jieGuo = await prisma.$transaction(async (tx) => {
+        const gengXin = await tx.faBuRenWu.updateMany({
+          where: { id: renWuId, zhuangTai: "招募中" },
+          data: { zhuangTai: "已取消", baoChouTuoGuan: false },
+        });
+        if (gengXin.count === 0) return null;
+
+        const hang = await tx.$queryRaw<{ cun_dang: unknown }[]>`
+          SELECT "cunDang" AS cun_dang FROM "yong_hu" WHERE "daoHao" = ${daoHao} FOR UPDATE`;
+        const cunDang = (hang[0]?.cun_dang ?? {}) as Record<string, unknown>;
+        const zhi = renWu.huoBiLeiXing === "仙元石" ? "xianYuanShi" : "yuanShi";
+        cunDang[zhi] = (Number(cunDang[zhi]) || 0) + (renWu.baoChouShuLiang ?? 0);
+
+        const gengXinHou = await tx.yongHu.update({
+          where: { daoHao },
+          data: { cunDang: cunDangShuRu(cunDang), banBen: { increment: 1 } },
+          select: { banBen: true },
+        });
+        return { xinYuE: Number(cunDang[zhi]), banBen: gengXinHou.banBen };
+      });
+
+      if (!jieGuo) {
+        return NextResponse.json(
+          { error: "手慢了，敕令已被接取。" },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({
+        ok: true,
+        msg: `敕令已撤销，托管 ${renWu.baoChouShuLiang ?? 0} 块${renWu.huoBiLeiXing} 已退回（手续费不退）。`,
+        xinYuE: jieGuo.xinYuE,
+        huoBiLeiXing: renWu.huoBiLeiXing,
+        banBen: jieGuo.banBen,
+      });
     }
 
     if (caoZuo === "jie-qu") {
