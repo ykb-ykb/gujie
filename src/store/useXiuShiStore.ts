@@ -46,7 +46,7 @@ import {
 } from "@/types/liuPai";
 import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { readCurrentDaoHao, updateXiuShiData, updateGongXunData } from "@/lib/userStorage";
-import { jiSuanShiJieJieSuan } from "@/lib/shiJieShiJian";
+import { formatNianYue, jiSuanShiJieJieSuan } from "@/lib/shiJieShiJian";
 import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
 import {
   getDuJiePeiZhi,
@@ -191,6 +191,14 @@ interface XiuShiState {
   kuaiJinShiJieNian: (
     nian: number
   ) => { ok: boolean; msg: string; shiJiNian?: number };
+  /**
+   * 以月为单位主动快进蛊界时间。
+   * 蛊仙同步推进灾劫倒计时，低境界只推进蛊界历；
+   * 寿元累计满十二个月才扣一年，至少保留一年。
+   */
+  kuaiJinShiJieYue: (
+    yue: number
+  ) => { ok: boolean; msg: string; shiJiYue?: number };
 
   // ===== 真元 / 仙元 =====
   /** 消耗真元（蛊斗催蛊等），真元不足返回 false 且不扣 */
@@ -729,45 +737,70 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (qingQiuNian <= 0) {
       return { ok: false, msg: "快近年数必须大于零。" };
     }
+    const jieGuo = get().kuaiJinShiJieYue(qingQiuNian * 12);
+    if (!jieGuo.ok) return { ok: false, msg: jieGuo.msg };
+    return { ok: true, shiJiNian: qingQiuNian, msg: jieGuo.msg };
+  },
+
+  kuaiJinShiJieYue: (yue) => {
+    const qingQiuYue = Number.isFinite(yue) ? Math.trunc(yue) : 0;
+    if (qingQiuYue <= 0) {
+      return { ok: false, msg: "快进月数必须大于零。" };
+    }
 
     // 先结清现实时间已经掠过的整年，再处理主动快进，避免重复扣算。
     get().jieSuanShiJieNian();
     const { xiuShi } = get();
-    if (xiuShi.zhuanShu < 6 || !xiuShi.xianQiaoLeiXing) {
-      return { ok: false, msg: "仙窍未辟，此处暂无灾劫可推进。" };
+
+    // 六转且开辟仙窍后才受灾劫倒计时约束；低境界只推进蛊界历。
+    const shiGuXian = xiuShi.zhuanShu >= 6 && Boolean(xiuShi.xianQiaoLeiXing);
+    const daoJiShiYue = shiGuXian
+      ? Math.max(0, Math.round((xiuShi.zaiJieDaoJiShi ?? 0) * 12))
+      : 0;
+    if (shiGuXian && daoJiShiYue <= 0) {
+      return { ok: false, msg: "灾劫已至，无需快进，请先应劫。" };
     }
 
-    const daoJiShi = Math.max(0, Math.trunc(xiuShi.zaiJieDaoJiShi ?? 0));
-    if (daoJiShi <= 0) {
-      return { ok: false, msg: "灾劫已至，无需快进。" };
-    }
+    // 蛊仙最多快进到灾劫降临；低境界不受倒计时限制。
+    const shiJiYue = shiGuXian ? Math.min(qingQiuYue, daoJiShiYue) : qingQiuYue;
 
-    // 只快进到灾劫降临，超出倒计时的年数不扣寿元。
-    const shiJiNian = Math.min(qingQiuNian, daoJiShi);
-    if (xiuShi.shouYuanShengYu <= shiJiNian) {
+    // 寿元以整年计：累计满十二个月才扣一年，且至少保留一年。
+    const jiLeiYue = (xiuShi.shiJieKuaiJinYue ?? 0) + shiJiYue;
+    const kouNian = Math.floor(jiLeiYue / 12);
+    if (xiuShi.shouYuanShengYu - kouNian < 1) {
       return {
         ok: false,
-        msg: `剩余寿元仅 ${xiuShi.shouYuanShengYu} 年，须至少保留一年，无法快进 ${shiJiNian} 年。`,
+        msg: `剩余寿元 ${xiuShi.shouYuanShengYu} 年，快进 ${shiJiYue} 个月需扣 ${kouNian} 年，须至少保留一年。`,
       };
     }
 
     set((state) => ({
       xiuShi: {
         ...state.xiuShi,
-        shouYuanShengYu: state.xiuShi.shouYuanShengYu - shiJiNian,
-        zaiJieDaoJiShi: Math.max(
-          0,
-          (state.xiuShi.zaiJieDaoJiShi ?? 0) - shiJiNian
-        ),
-        shiJieKuaiJinNian: (state.xiuShi.shiJieKuaiJinNian ?? 0) + shiJiNian,
+        shouYuanShengYu: state.xiuShi.shouYuanShengYu - kouNian,
+        zaiJieDaoJiShi: shiGuXian
+          ? Math.max(
+              0,
+              Math.round(
+                ((state.xiuShi.zaiJieDaoJiShi ?? 0) - shiJiYue / 12) * 1000
+              ) / 1000
+            )
+          : state.xiuShi.zaiJieDaoJiShi,
+        shiJieKuaiJinNian: (state.xiuShi.shiJieKuaiJinNian ?? 0) + kouNian,
+        shiJieKuaiJinYue: jiLeiYue % 12,
       },
     }));
 
-    const shengYu = Math.max(0, daoJiShi - shiJiNian);
+    const shengYuYue = shiGuXian ? Math.max(0, daoJiShiYue - shiJiYue) : 0;
+    const shengYuWen = shiGuXian
+      ? shengYuYue === 0
+        ? "灾劫已经降临。"
+        : `灾劫尚余 ${formatNianYue(shengYuYue / 12)}。`
+      : "仙窍未辟，只推进蛊界历与寿元，不触发灾劫。";
     return {
       ok: true,
-      shiJiNian,
-      msg: `已快进 ${shiJiNian} 年，寿元 -${shiJiNian}；${shengYu === 0 ? "灾劫已经降临。" : `灾劫尚余 ${shengYu} 年。`}`,
+      shiJiYue,
+      msg: `已快进 ${formatNianYue(shiJiYue / 12)}，寿元 -${kouNian} 年；${shengYuWen}`,
     };
   },
 
@@ -810,7 +843,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
 
     const daoJiShi = xiuShi.zaiJieDaoJiShi ?? 0;
     if (daoJiShi > 0) {
-      return { ok: false, msg: `灾劫尚未降临，还需等待 ${daoJiShi} 年。` };
+      return { ok: false, msg: `灾劫尚未降临，还需等待 ${formatNianYue(daoJiShi)}。` };
     }
 
     const peiZhi = getDuJiePeiZhi(xiuShi.zhuanShu);

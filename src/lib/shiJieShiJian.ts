@@ -73,13 +73,29 @@ export function getGuJieLiNian(
   return Math.floor(haoMiaoZhuanNian(now - qiDian)) + anQuanKuaiJin;
 }
 
-/** 蛊界历文案：蛊界历 X 年 */
+/** 蛊界历文案：蛊界历 X 年（可带月数零头） */
 export function formatGuJieLi(
   chuangJianShiJian: string | undefined | null,
   now: number = Date.now(),
-  kuaiJinNian: number = 0
+  kuaiJinNian: number = 0,
+  kuaiJinYue: number = 0
 ): string {
-  return `蛊界历 ${getGuJieLiNian(chuangJianShiJian, now, kuaiJinNian)} 年`;
+  const yue = Number.isFinite(kuaiJinYue)
+    ? Math.max(0, Math.trunc(kuaiJinYue)) % 12
+    : 0;
+  const nian = getGuJieLiNian(chuangJianShiJian, now, kuaiJinNian);
+  return yue > 0 ? `蛊界历 ${nian} 年 ${yue} 个月` : `蛊界历 ${nian} 年`;
+}
+
+/** 把「年」格式化成「X 年 Y 个月」，用于灾劫倒计时与快进提示 */
+export function formatNianYue(nian: number): string {
+  if (!Number.isFinite(nian) || nian <= 0) return "0 年";
+  const zongYue = Math.round(nian * 12);
+  const nianShu = Math.floor(zongYue / 12);
+  const yueShu = zongYue % 12;
+  if (nianShu <= 0) return `${yueShu} 个月`;
+  if (yueShu <= 0) return `${nianShu} 年`;
+  return `${nianShu} 年 ${yueShu} 个月`;
 }
 
 /** 流速说明（展示用） */

@@ -87,6 +87,8 @@ export interface XiuShi {
   shouYuanZuiHouJieSuan?: string;
   /** 玩家主动快进的累计蛊界年数，用于蛊界历显示 */
   shiJieKuaiJinNian?: number;
+  /** 玩家主动快进的月数余数（0-11），与年数合计用于蛊界历显示 */
+  shiJieKuaiJinYue?: number;
   /** 当前所在位置 */
   dangQianWeiZhi: string;
   /** 状态：待命 / 执行中 / 被追杀 / 渡劫中 */

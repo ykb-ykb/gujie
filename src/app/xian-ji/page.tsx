@@ -26,7 +26,7 @@ import {
   getNengLiangYuLiang,
   getNengLiangDengJiMing,
 } from "@/constants/zhenYuan";
-import { formatGuJieLi, SHI_JIE_SU_LV_SHUO_MING } from "@/lib/shiJieShiJian";
+import { formatGuJieLi, formatNianYue, SHI_JIE_SU_LV_SHUO_MING } from "@/lib/shiJieShiJian";
 import { getDuJiePeiZhi } from "@/lib/duJieGuiZe";
 import { shiLiList, getShiLiByMingCheng } from "@/data/mock";
 import type { ShiLi } from "@/types/shiLi";
@@ -219,13 +219,14 @@ function ShuXingMianBan() {
         formatGuJieLi(
           xiuShi.chuangJianShiJian,
           Date.now(),
-          xiuShi.shiJieKuaiJinNian
+          xiuShi.shiJieKuaiJinNian,
+          xiuShi.shiJieKuaiJinYue
         )
       );
     gengXin();
     const dingShiQi = setInterval(gengXin, 60_000);
     return () => clearInterval(dingShiQi);
-  }, [xiuShi.chuangJianShiJian, xiuShi.shiJieKuaiJinNian]);
+  }, [xiuShi.chuangJianShiJian, xiuShi.shiJieKuaiJinNian, xiuShi.shiJieKuaiJinYue]);
 
   // 寿元最大值（六转蛊仙约500年寿元）
   const shouYuanPercent = Math.min((xiuShi.shouYuanShengYu / maxShouYuan) * 100, 100);
@@ -744,8 +745,7 @@ function XianQiaoXinXi() {
               灾劫倒计时
             </div>
             <div className="title-serif text-base text-[var(--xian-danger)] tracking-wider">
-              {daoJiShi <= 0 ? "已至" : daoJiShi}
-              {daoJiShi > 0 && <span className="text-xs ml-0.5">年</span>}
+              {daoJiShi <= 0 ? "已至" : formatNianYue(daoJiShi)}
             </div>
           </div>
         </div>

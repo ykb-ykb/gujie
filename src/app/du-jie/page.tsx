@@ -24,26 +24,161 @@ import {
   DU_JIE_GUI_ZE_SHUO_MING,
   DU_JIE_WEN_AN,
 } from "@/data/mock/duJieData";
-
-const KUAI_JIN_XUAN_XIANG = [1, 5, 10, 50, 100] as const;
+import { formatNianYue } from "@/lib/shiJieShiJian";
 
 interface YingJieZhanBao {
   jieGuo: YingJieJieGuo;
   wenAn: string;
 }
 
+/**
+ * 时间快进卡片
+ *
+ * 蛊仙快进会同步推进灾劫倒计时；未辟仙窍的低境界只推进蛊界历。
+ * 支持年 / 月两种单位，寿元按累计满十二个月扣一年。
+ */
+function KuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) {
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const kuaiJinShiJieYue = useXiuShiStore((s) => s.kuaiJinShiJieYue);
+  const daoJiShi = Math.max(0, xiuShi.zaiJieDaoJiShi ?? 0);
+  const [danWei, setDanWei] = useState<"nian" | "yue">("nian");
+  const [ziDingYiShu, setZiDingYiShu] = useState("");
+  const [fanKui, setFanKui] = useState<{ ok: boolean; msg: string } | null>(
+    null
+  );
+
+  const yuShe = danWei === "nian" ? [1, 5, 10, 50, 100] : [1, 3, 6, 12, 36];
+
+  const kuaiJin = (shuLiang: number) => {
+    const yue = danWei === "nian" ? shuLiang * 12 : shuLiang;
+    setFanKui(kuaiJinShiJieYue(Math.trunc(yue)));
+  };
+
+  const ziDingYiKuaiJin = () => {
+    const shuLiang = Math.trunc(Number(ziDingYiShu));
+    if (!Number.isFinite(shuLiang) || shuLiang <= 0) {
+      setFanKui({
+        ok: false,
+        msg: `请输入大于零的整数${danWei === "nian" ? "年数" : "月数"}。`,
+      });
+      return;
+    }
+    kuaiJin(shuLiang);
+    setZiDingYiShu("");
+  };
+
+  return (
+    <GuCard variant="gold" className="p-4">
+      <div className="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-[var(--xian-line)]">
+        <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider">
+          时间快进
+        </h3>
+        <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+          {shiGuXian ? `距灾劫 ${formatNianYue(daoJiShi)}` : "蛊界历快进"}
+        </span>
+      </div>
+      <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mb-3">
+        {shiGuXian
+          ? "可直接快进蛊界年数或月数：累计满十二个月扣一年寿元（至少保留一年），灾劫倒计时同步推进。"
+          : "仙窍未辟，暂不触发灾劫。快进只推进蛊界历并按整年扣寿元（至少保留一年），用来跳过等待。"}
+      </p>
+      <div className="flex items-center justify-between mb-2">
+        <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+          快进单位
+        </span>
+        <div className="flex border border-[var(--xian-line)]">
+          {(["nian", "yue"] as const).map((danWeiXuanXiang) => {
+            const xuanZhong = danWei === danWeiXuanXiang;
+            return (
+              <button
+                key={danWeiXuanXiang}
+                type="button"
+                onClick={() => setDanWei(danWeiXuanXiang)}
+                className="px-3 py-1 font-mono text-[10px]"
+                style={{
+                  color: xuanZhong
+                    ? "var(--xian-gold)"
+                    : "var(--xian-muted)",
+                  backgroundColor: xuanZhong
+                    ? "rgba(197, 160, 89, 0.12)"
+                    : "transparent",
+                }}
+              >
+                {danWeiXuanXiang === "nian" ? "年" : "月"}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="grid grid-cols-5 gap-1.5 mb-3">
+        {yuShe.map((shuLiang) => (
+          <button
+            key={shuLiang}
+            type="button"
+            onClick={() => kuaiJin(shuLiang)}
+            disabled={shiGuXian && daoJiShi <= 0}
+            className="min-h-[36px] border border-[var(--xian-gold)] px-1 py-1.5 font-mono text-[11px] text-[var(--xian-gold)] disabled:opacity-40"
+          >
+            {shuLiang} {danWei === "nian" ? "年" : "月"}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-stretch gap-2">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={ziDingYiShu}
+          onChange={(e) => setZiDingYiShu(e.target.value)}
+          placeholder={danWei === "nian" ? "自定义年数" : "自定义月数"}
+          className="min-w-0 flex-1 border border-[var(--xian-line)] bg-[var(--xian-paper)] px-3 py-2 font-mono text-xs text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)]"
+        />
+        <button
+          type="button"
+          onClick={ziDingYiKuaiJin}
+          disabled={shiGuXian && daoJiShi <= 0}
+          className="px-4 py-2 border border-[var(--xian-gold)] text-[var(--xian-gold)] font-mono text-xs tracking-widest disabled:opacity-40"
+        >
+          快进
+        </button>
+      </div>
+      {shiGuXian && (
+        <button
+          type="button"
+          onClick={() => kuaiJin(Math.ceil(daoJiShi * 12 - 1e-6))}
+          disabled={daoJiShi <= 0}
+          className="w-full mt-2 py-2 border border-[var(--xian-gold)] bg-[var(--xian-gold)]/10 text-[var(--xian-gold)] font-mono text-xs tracking-[0.2em] disabled:opacity-40"
+        >
+          一键快进至灾劫降临
+        </button>
+      )}
+      <div className="mt-3 flex items-center justify-between font-mono text-[10px] text-[var(--xian-muted)]">
+        <span>剩余寿元 {xiuShi.shouYuanShengYu} 年</span>
+        <span>
+          累计快进 {xiuShi.shiJieKuaiJinNian ?? 0} 年{" "}
+          {xiuShi.shiJieKuaiJinYue ?? 0} 个月
+        </span>
+      </div>
+      {fanKui && (
+        <p
+          className="font-mono text-[11px] text-center mt-3 leading-relaxed"
+          style={{
+            color: fanKui.ok ? "var(--xian-gold)" : "var(--xian-danger)",
+          }}
+        >
+          {fanKui.msg}
+        </p>
+      )}
+    </GuCard>
+  );
+}
+
 /** 主动应劫：倒计时、仙元消耗与道痕结算均由 store 同步完成。 */
 export default function DuJiePage() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const yingJie = useXiuShiStore((s) => s.yingJie);
-  const kuaiJinShiJieNian = useXiuShiStore((s) => s.kuaiJinShiJieNian);
   const [tiShi, setTiShi] = useState("");
-  const [shiJianFanKui, setShiJianFanKui] = useState<{
-    ok: boolean;
-    msg: string;
-  } | null>(null);
   const [zhanBao, setZhanBao] = useState<YingJieZhanBao | null>(null);
-  const [ziDingYiNian, setZiDingYiNian] = useState("");
   const yingJieLock = useRef(false);
 
   const shiGuXian = xiuShi.zhuanShu >= 6 && Boolean(xiuShi.xianQiaoLeiXing);
@@ -63,7 +198,6 @@ export default function DuJiePage() {
     if (yingJieLock.current) return;
     yingJieLock.current = true;
     setTiShi("");
-    setShiJianFanKui(null);
     const jieGuo = yingJie();
     if (
       !jieGuo.ok ||
@@ -82,22 +216,6 @@ export default function DuJiePage() {
         ],
     });
     yingJieLock.current = false;
-  };
-
-  const handleKuaiJin = (nian: number) => {
-    setTiShi("");
-    setShiJianFanKui(kuaiJinShiJieNian(nian));
-  };
-
-  const handleZiDingYiKuaiJin = () => {
-    const nian = Math.trunc(Number(ziDingYiNian));
-    if (!Number.isFinite(nian) || nian <= 0) {
-      setTiShi("");
-      setShiJianFanKui({ ok: false, msg: "请输入大于零的整数年数。" });
-      return;
-    }
-    handleKuaiJin(nian);
-    setZiDingYiNian("");
   };
 
   return (
@@ -120,6 +238,8 @@ export default function DuJiePage() {
       </motion.div>
 
       <div className="flex-1 px-4 py-4 max-w-md mx-auto w-full space-y-4">
+        <KuaiJinKa shiGuXian={shiGuXian} />
+
         {!shiGuXian ? (
           <GuCard className="p-5 text-center">
             <div className="title-serif text-lg text-[var(--xian-muted)] mb-2">
@@ -137,76 +257,6 @@ export default function DuJiePage() {
           </GuCard>
         ) : (
           <>
-            <GuCard variant="gold" className="p-4">
-              <div className="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-[var(--xian-line)]">
-                <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider">
-                  时间快进
-                </h3>
-                <span className="font-mono text-[10px] text-[var(--xian-muted)]">
-                  距灾劫 {daoJiShi} 年
-                </span>
-              </div>
-              <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mb-3">
-                不想等现实时间，可直接快进蛊界年数：每快进一年扣一年寿元（至少保留一年），灾劫倒计时同步推进。
-              </p>
-              <div className="grid grid-cols-5 gap-1.5 mb-3">
-                {KUAI_JIN_XUAN_XIANG.map((nian) => (
-                  <button
-                    key={nian}
-                    type="button"
-                    onClick={() => handleKuaiJin(nian)}
-                    disabled={daoJiShi <= 0}
-                    className="min-h-[36px] border border-[var(--xian-gold)] px-1 py-1.5 font-mono text-[11px] text-[var(--xian-gold)] disabled:opacity-40"
-                  >
-                    {nian} 年
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-stretch gap-2">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  value={ziDingYiNian}
-                  onChange={(e) => setZiDingYiNian(e.target.value)}
-                  placeholder="自定义年数"
-                  className="min-w-0 flex-1 border border-[var(--xian-line)] bg-[var(--xian-paper)] px-3 py-2 font-mono text-xs text-[var(--xian-primary)] outline-none focus:border-[var(--xian-gold)]"
-                />
-                <button
-                  type="button"
-                  onClick={handleZiDingYiKuaiJin}
-                  disabled={daoJiShi <= 0}
-                  className="px-4 py-2 border border-[var(--xian-gold)] text-[var(--xian-gold)] font-mono text-xs tracking-widest disabled:opacity-40"
-                >
-                  快进
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleKuaiJin(daoJiShi)}
-                disabled={daoJiShi <= 0}
-                className="w-full mt-2 py-2 border border-[var(--xian-gold)] bg-[var(--xian-gold)]/10 text-[var(--xian-gold)] font-mono text-xs tracking-[0.2em] disabled:opacity-40"
-              >
-                一键快进至灾劫降临
-              </button>
-              <div className="mt-3 flex items-center justify-between font-mono text-[10px] text-[var(--xian-muted)]">
-                <span>剩余寿元 {xiuShi.shouYuanShengYu} 年</span>
-                <span>累计快进 {xiuShi.shiJieKuaiJinNian ?? 0} 年</span>
-              </div>
-              {shiJianFanKui && (
-                <p
-                  className="font-mono text-[11px] text-center mt-3 leading-relaxed text-balance"
-                  style={{
-                    color: shiJianFanKui.ok
-                      ? "var(--xian-gold)"
-                      : "var(--xian-danger)",
-                  }}
-                >
-                  {shiJianFanKui.msg}
-                </p>
-              )}
-            </GuCard>
-
             <GuCard variant="gold" className="p-4">
               <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-[var(--xian-line)]">
                 <div>
@@ -259,7 +309,7 @@ export default function DuJiePage() {
                         daoJiShi <= 0 ? "var(--xian-danger)" : "var(--xian-primary)",
                     }}
                   >
-                    {daoJiShi <= 0 ? "灾劫已至" : `${daoJiShi} 年`}
+                    {daoJiShi <= 0 ? "灾劫已至" : formatNianYue(daoJiShi)}
                   </div>
                 </div>
                 <div className="p-3 border border-[var(--xian-line)]/60">

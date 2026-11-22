@@ -11,6 +11,7 @@ import QuYuZhuTiGuanLi from "@/components/QuYuZhuTiGuanLi";
 import QuYuBeiJing from "@/components/QuYuBeiJing";
 import QuanJuSouSuo from "@/components/QuanJuSouSuo";
 import { useXiuShiStore, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
+import { formatNianYue } from "@/lib/shiJieShiJian";
 import type { TianYiGongGao } from "@/types";
 import { getChengHu } from "@/constants/chengHu";
 import { jieXiQuYuZhuTi } from "@/constants/regionTheme";
@@ -328,7 +329,7 @@ function RuKouKaPian() {
         xiuShi.zhuanShu < 6
           ? "开辟仙窍后开启"
           : (xiuShi.zaiJieDaoJiShi ?? 0) > 0
-            ? `灾劫尚余 ${xiuShi.zaiJieDaoJiShi} 年`
+            ? `灾劫尚余 ${formatNianYue(xiuShi.zaiJieDaoJiShi ?? 0)}`
             : "灾劫已至，可前往应劫",
       icon: "劫",
       path: "/du-jie",
