@@ -119,7 +119,7 @@ export default function ShengLianPage() {
       <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
         <GuCard className="p-4">
           <p className="font-mono text-[11px] text-[var(--xian-primary)]/80 leading-relaxed">
-            蛊有十转，凡蛊五转。以同名同转之蛊为材，可升炼出更高一转的蛊虫；
+            蛊有九转，凡蛊一至五转，仙蛊六至九转。以同名同转之蛊为材，可升炼出更高一转的蛊虫；
             升炼凶险，蛊材尽毁亦是常事。此处只列汝已备齐蛊材的路线。
           </p>
           <Link

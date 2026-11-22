@@ -391,7 +391,7 @@ function TianDaoChiLingPageContent() {
   const [bhtJinRu, setBhtJinRu] = useState(false);
   const bhtKeRu = xiuShi.zhuanShu >= 6 || isLiangTianShengLing(chuShengQuYu);
 
-  // ===== 颁布仙令弹层 =====
+  // ===== 颁布敕令弹层 =====
   const [showFaBu, setShowFaBu] = useState(false);
   const [biaoTi, setBiaoTi] = useState("");
   const [miaoShu, setMiaoShu] = useState("");
@@ -451,7 +451,7 @@ function TianDaoChiLingPageContent() {
     router.push("/bao-huang-tian");
   };
 
-  // ===== 颁布仙令：打开弹层（重置表单） =====
+  // ===== 颁布敕令：打开弹层（重置表单） =====
   const openFaBu = () => {
     setBiaoTi("");
     setMiaoShu("");
@@ -462,7 +462,7 @@ function TianDaoChiLingPageContent() {
     setShowFaBu(true);
   };
 
-  // ===== 颁布仙令：提交（走全服真实颁布链路） =====
+  // ===== 颁布敕令：提交（走全服真实颁布链路） =====
   const handleFaBu = () => {
     if (zhengZaiFaBu) return;
     // 字段校验
@@ -719,7 +719,7 @@ function TianDaoChiLingPageContent() {
         </div>
       )}
 
-      {/* ===== 颁布仙令 FAB 按钮 ===== */}
+      {/* ===== 颁布敕令 FAB 按钮 ===== */}
       <motion.button
         type="button"
         onClick={openFaBu}
@@ -739,11 +739,11 @@ function TianDaoChiLingPageContent() {
       >
         <span className="text-[var(--xian-paper)] text-2xl font-bold leading-none">+</span>
         <span className="text-[var(--xian-paper)] font-mono text-[9px] tracking-wider mt-0.5">
-          颁布仙令
+          颁布敕令
         </span>
       </motion.button>
 
-      {/* ===== 颁布仙令全屏弹层 ===== */}
+      {/* ===== 颁布敕令全屏弹层 ===== */}
       <AnimatePresence>
         {showFaBu && (
           <>
@@ -786,7 +786,7 @@ function TianDaoChiLingPageContent() {
                     className="title-serif text-xl tracking-widest mb-1"
                     style={{ color: "var(--xian-gold)" }}
                   >
-                    颁布仙令
+                    颁布敕令
                   </h2>
                   <p className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider">
                     天庭敕令发布系统 · 押金托管
@@ -999,7 +999,7 @@ function TianDaoChiLingPageContent() {
         )}
       </AnimatePresence>
 
-      {/* 5. 底部导航栏（仙令tab激活） */}
+      {/* 5. 底部导航栏（敕令tab激活） */}
       <DiBuDaoHang />
     </div>
   );

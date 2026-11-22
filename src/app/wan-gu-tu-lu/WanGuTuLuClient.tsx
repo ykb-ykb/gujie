@@ -29,7 +29,6 @@ const ZHUAN_SHU_OPTIONS = [
   { key: "7", label: "七转" },
   { key: "8", label: "八转" },
   { key: "9", label: "九转" },
-  { key: "10", label: "十转" },
 ];
 
 // ========== 类型选项 ==========
@@ -96,7 +95,7 @@ function GuChongCard({
           glow={hasGlow}
           className="p-3 cursor-pointer h-full flex flex-col"
         >
-        {/* 九转/十转额外发光效果 */}
+        {/* 九转额外发光效果 */}
         {isJiuZhuanPlus && (
           <div className="absolute inset-0 pointer-events-none">
             <div

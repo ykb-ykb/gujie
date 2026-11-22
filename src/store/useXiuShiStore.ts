@@ -1123,7 +1123,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       }));
       return {
         ok: true,
-        msg: `仙令已颁布，托管 ${canShu.baoChouShuLiang} 块${canShu.huoBiLeiXing}，手续费 ${shouXuFei} 块${canShu.huoBiLeiXing}。`,
+        msg: `敕令已颁布，托管 ${canShu.baoChouShuLiang} 块${canShu.huoBiLeiXing}，手续费 ${shouXuFei} 块${canShu.huoBiLeiXing}。`,
       };
     };
 

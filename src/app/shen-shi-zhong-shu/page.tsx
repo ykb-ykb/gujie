@@ -591,6 +591,170 @@ function XiangHuoMingLuRuKou() {
   );
 }
 
+// ========== 入门课业（按出生地与境界择定的初始任务） ==========
+const QU_YU_KE_YE: Record<string, string> = {
+  中洲: "中洲圣贤之地，古派林立。先在城郊听一场讲道，再定本命流派。",
+  南疆: "南疆瘴疠，部族山寨各自为政。先在青茅山下开窍，才谈得上立足。",
+  北原: "北原苦寒，黄金家族牧骑为王。先熬过一场白灾，再论开窍。",
+  西漠: "西漠黄沙，商队与家族把持水眼。先寻一处绿洲落脚，依商规开窍。",
+  东海: "东海潮急，海岛散修如沙。先随蜃船出一趟海，在风浪里开窍。",
+  白天: "白天灵气最盛，天庭法度森严。开窍亦须记名，莫要犯了天规。",
+  黑天: "黑天无光，影宗窥伺。开窍须避人耳目，行事务必谨慎。",
+};
+
+interface RuMenKeYeHang {
+  key: string;
+  biaoTi: string;
+  miaoShu: string;
+  yiWanCheng: boolean;
+  path: string;
+}
+
+function RuMenKeYe() {
+  const router = useRouter();
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
+  const shiXian = xiuShi.zhuanShu >= 6;
+  const quYuKeYe = QU_YU_KE_YE[chuShengQuYu] ?? "仙网未录此地详情，一切须自行摸索。";
+
+  const keYeList: RuMenKeYeHang[] = [];
+
+  if (shiXian) {
+    keYeList.push({
+      key: "xian-qiao",
+      biaoTi: "立仙窍",
+      miaoShu: `${chuShengQuYu}出身，既入仙道，先定仙窍为福地或洞天。`,
+      yiWanCheng: Boolean(xiuShi.xianQiaoLeiXing),
+      path: "/du-jie",
+    });
+    keYeList.push({
+      key: "du-jie",
+      biaoTi: "应第一次灾劫",
+      miaoShu: "仙窍既成，灾劫必至。渡过一次，方算真正的蛊仙。",
+      yiWanCheng: (xiuShi.duJieCiShu ?? 0) > 0,
+      path: "/du-jie",
+    });
+    keYeList.push({
+      key: "xian-gu",
+      biaoTi: "纳仙蛊",
+      miaoShu: `以${xiuShi.zhuXiuLiuPai}为本，仙窍之中当有一只合道仙蛊。`,
+      yiWanCheng: xiuShi.xianQiaoXianGu.length > 0,
+      path: "/bao-huang-tian",
+    });
+  } else {
+    keYeList.push({
+      key: "kai-qiao",
+      biaoTi: "定籍开窍",
+      miaoShu: `${quYuKeYe}（${xiuShi.zhuXiuLiuPai}·${xiuShi.ziZhi}资质）`,
+      yiWanCheng: xiuShi.kaiQiao !== false,
+      path: "/chu-sheng-dian",
+    });
+    keYeList.push({
+      key: "fan-gu",
+      biaoTi: "炼首只凡蛊",
+      miaoShu: `空窍既开，先以一只凡蛊立本；${xiuShi.zhuXiuLiuPai}一路，尤为要紧。`,
+      yiWanCheng: xiuShi.kongQiaoFanGu.length > 0,
+      path: "/lian-gu-pu",
+    });
+    keYeList.push({
+      key: "sha-zhao",
+      biaoTi: "悟第一式杀招",
+      miaoShu: `以${xiuShi.zhuXiuLiuPai}为根，悟出一式属于自己的杀招。`,
+      yiWanCheng: (xiuShi.yiZhiShaZhao?.length ?? 0) > 0,
+      path: "/sha-zhao",
+    });
+  }
+
+  keYeList.push({
+    key: "chi-ling",
+    biaoTi: "接第一道敕令",
+    miaoShu:
+      "天道敕令殿常年悬榜，接一道力所能及的差事，换些修行资粮；资财有余，亦可自费悬赏，托他人办事。",
+    yiWanCheng: xiuShi.zaiBanChiLing.length > 0,
+    path: "/tian-dao-chi-ling",
+  });
+
+  const yiWanShu = keYeList.filter((k) => k.yiWanCheng).length;
+  const jinDu = Math.round((yiWanShu / keYeList.length) * 100);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.15 }}
+    >
+      <GuCard className="p-4">
+        <div className="flex items-start justify-between mb-1">
+          <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider">
+            入门课业
+          </h3>
+          <span className="font-mono text-[10px] text-[var(--xian-gold)]">
+            {yiWanShu}/{keYeList.length}
+          </span>
+        </div>
+        <p className="font-mono text-[10px] text-[var(--xian-muted)] mb-3">
+          {chuShengQuYu} · {xiuShi.zhuanShu}转 · 仙网依你的出身与境界所拟
+        </p>
+
+        <div className="w-full h-1 bg-[var(--xian-line)] mb-3 overflow-hidden">
+          <div
+            className="h-full bg-[var(--xian-gold)] transition-all duration-500"
+            style={{ width: `${jinDu}%` }}
+          />
+        </div>
+
+        <div className="space-y-2">
+          {keYeList.map((keYe) => (
+            <button
+              key={keYe.key}
+              type="button"
+              onClick={() => router.push(keYe.path)}
+              className={`w-full text-left flex items-start gap-2.5 p-2 border transition-colors ${
+                keYe.yiWanCheng
+                  ? "border-[var(--xian-line)]/50 opacity-55"
+                  : "border-[var(--xian-line)] hover:border-[var(--xian-gold)]/60"
+              }`}
+            >
+              <span
+                className={`flex-shrink-0 w-4 h-4 mt-0.5 flex items-center justify-center border font-mono text-[9px] ${
+                  keYe.yiWanCheng
+                    ? "border-[var(--xian-primary)] text-[var(--xian-primary)]"
+                    : "border-[var(--xian-muted)] text-transparent"
+                }`}
+              >
+                ✓
+              </span>
+              <span className="flex-1 min-w-0">
+                <span
+                  className={`block font-mono text-[11px] tracking-wider ${
+                    keYe.yiWanCheng
+                      ? "text-[var(--xian-muted)]"
+                      : "text-[var(--xian-primary)]"
+                  }`}
+                >
+                  {keYe.biaoTi}
+                </span>
+                <span className="block font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mt-0.5">
+                  {keYe.miaoShu}
+                </span>
+              </span>
+              <span className="flex-shrink-0 font-mono text-[10px] text-[var(--xian-gold)]/70 mt-0.5">
+                ›
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <p className="font-mono text-[9px] text-[var(--xian-muted)]/70 mt-3 leading-relaxed">
+          {yiWanShu === keYeList.length
+            ? "课业已了。此后仙途，全凭自择。"
+            : "课业只作引路，不另发赏；资粮须自去挣。"}
+        </p>
+      </GuCard>
+    </motion.div>
+  );
+}
+
 // ========== 主页面 ==========
 export default function ShenShiZhongShuPage() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
@@ -651,6 +815,9 @@ export default function ShenShiZhongShuPage() {
 
         {/* 3.5 修士核心面板 */}
         <XiuShiPanel />
+
+        {/* 3.6 入门课业：依出生地与境界择定的初始任务 */}
+        <RuMenKeYe />
 
         {/* 4. 三大入口卡片 */}
         <RuKouKaPian />

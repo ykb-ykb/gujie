@@ -241,7 +241,7 @@ export async function POST(request: Request) {
 
       return {
         ok: true as const,
-        msg: `仙令已颁布，托管 ${baoChouShuLiang} 块${huoBiLeiXing}，手续费 ${shouXuFei} 块${huoBiLeiXing}。`,
+        msg: `敕令已颁布，托管 ${baoChouShuLiang} 块${huoBiLeiXing}，手续费 ${shouXuFei} 块${huoBiLeiXing}。`,
         xinYuE: Number(cunDang[zhi]),
         renWu: yingSheRenWu(xinRenWu),
       };

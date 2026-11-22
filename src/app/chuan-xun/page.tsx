@@ -11,12 +11,12 @@ import { guoLvMinGanCi } from "@/lib/minGanCiGuoLv";
 /**
  * 传讯页
  * 仙网消息/情报系统页面
- * 系统公告、仙令通知、私人传讯、情报交易
+ * 系统公告、敕令通知、私人传讯、情报交易
  * 扩展包六·第五十三章：新增「仙网论道」入口、传讯蛊敏感词过滤、好友/记录搜索
  */
 
 // ========== 消息类型 ==========
-type XiaoXiLeiXing = "系统公告" | "仙令通知" | "私人传讯" | "情报交易";
+type XiaoXiLeiXing = "系统公告" | "敕令通知" | "私人传讯" | "情报交易";
 
 interface ChuanXunXiaoXi {
   id: string;
@@ -68,7 +68,7 @@ function yingSheXiaoXi(hang: FuWuQiXiaoXiHang): ChuanXunXiaoXi {
 // ========== Tab 配置 ==========
 const TAB_LIST: { key: XiaoXiLeiXing; label: string; icon: string }[] = [
   { key: "系统公告", label: "系统公告", icon: "⚑" },
-  { key: "仙令通知", label: "仙令通知", icon: "◎" },
+  { key: "敕令通知", label: "敕令通知", icon: "◎" },
   { key: "私人传讯", label: "私人传讯", icon: "✉" },
   { key: "情报交易", label: "情报交易", icon: "◈" },
 ];
@@ -76,7 +76,7 @@ const TAB_LIST: { key: XiaoXiLeiXing; label: string; icon: string }[] = [
 // ========== 消息类型图标颜色 ==========
 const LEI_XING_STYLE: Record<XiaoXiLeiXing, { color: string; icon: string }> = {
   系统公告: { color: "var(--xian-danger)", icon: "⚑" },
-  仙令通知: { color: "var(--xian-gold)", icon: "◎" },
+  敕令通知: { color: "var(--xian-gold)", icon: "◎" },
   私人传讯: { color: "var(--xian-primary)", icon: "✉" },
   情报交易: { color: "#A855F7", icon: "◈" },
 };
@@ -101,7 +101,7 @@ const MOCK_XIAO_XI: ChuanXunXiaoXi[] = [
   },
   {
     id: "3",
-    leiXing: "仙令通知",
+    leiXing: "敕令通知",
     biaoTi: "你接取的敕令即将到期",
     zhaiYao: "敕令【清剿青茅山兽潮】将于三日后到期，请尽快完成。逾期未完成者，将扣除声望值，并影响后续敕令接取权限。",
     shiJian: "两个时辰前",
@@ -109,7 +109,7 @@ const MOCK_XIAO_XI: ChuanXunXiaoXi[] = [
   },
   {
     id: "4",
-    leiXing: "仙令通知",
+    leiXing: "敕令通知",
     biaoTi: "敕令审核通过",
     zhaiYao: "你提交的敕令【采集太阴河月华莲】已通过审核，奖励仙元石二块、元石千枚已发放至仙窍。声望值+5。",
     shiJian: "昨日申时",
@@ -159,7 +159,7 @@ const MOCK_XIAO_XI: ChuanXunXiaoXi[] = [
   },
   {
     id: "10",
-    leiXing: "仙令通知",
+    leiXing: "敕令通知",
     biaoTi: "新敕令发布",
     zhaiYao: "天道敕令榜更新，新增三道六转敕令、五道五转敕令。有兴趣者可前往天道敕令殿查看详情并接取。",
     shiJian: "七日前",
@@ -388,6 +388,8 @@ export default function ChuanXunPage() {
   }, []);
 
   useEffect(() => {
+    // 拉取属外部同步；状态在异步回调中回填
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void laQuXiaoXi();
   }, [laQuXiaoXi]);
 

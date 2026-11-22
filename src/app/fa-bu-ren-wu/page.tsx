@@ -331,7 +331,7 @@ function QueRenModal({
                 确认颁布
               </h3>
               <p className="font-mono text-xs text-[var(--xian-muted)] text-center mb-4">
-                确认发布此仙令？报酬将立即扣除托管。
+                确认发布此敕令？报酬将立即扣除托管。
               </p>
 
               {/* 费用明细 */}
@@ -572,7 +572,7 @@ export default function FaBuRenWuPage() {
         className="px-4 py-5 text-center border-b border-[var(--xian-line)]"
       >
         <h1 className="title-serif text-3xl text-[var(--xian-gold)] tracking-[0.2em] mb-1">
-          颁布仙令
+          颁布敕令
         </h1>
         <p className="font-mono text-xs text-[var(--xian-muted)] tracking-wider">
           悬赏招募，代价而沽
@@ -1007,7 +1007,7 @@ export default function FaBuRenWuPage() {
             disabled={!canFaBu || !yuZuGou || !biaoTi.trim() || !miaoShu.trim() || baoChouShuLiang <= 0}
             onClick={handleSubmit}
           >
-            发布仙令
+            发布敕令
           </GuButton>
           {(!canFaBu || !yuZuGou) && (
             <p className="font-mono text-[10px] text-[var(--xian-danger)] text-center mt-2">

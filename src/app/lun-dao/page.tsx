@@ -66,6 +66,15 @@ interface FuWuQiTieHang {
 
 const BAN_KUAI_HE_FA = new Set<string>(Object.values(LunDaoBanKuai));
 
+/** 论道回复（盖楼） */
+interface HuiFuHang {
+  id: string;
+  tieId: string;
+  daoHao: string;
+  neiRong: string;
+  chuangJianShiJian: string;
+}
+
 /** 时间戳格式化（仅在 effect / 事件回调中调用，避免预渲染取当前时间） */
 function geShiShiJian(iso: string): string {
   const d = new Date(iso);
@@ -174,11 +183,79 @@ function TieZiKaPian({
 // ========== 帖子详情弹窗 ==========
 function TieZiXiangQing({
   tieZi,
+  keHuiFu,
   onClose,
 }: {
   tieZi: LunDaoTieZi | null;
+  /** 该帖是否存于仙网（服务端），否则只能阅览 */
+  keHuiFu: boolean;
   onClose: () => void;
 }) {
+  const [huiFuList, setHuiFuList] = useState<HuiFuHang[]>([]);
+  const [huiFuJiaZai, setHuiFuJiaZai] = useState(true);
+  const [huiFuNeiRong, setHuiFuNeiRong] = useState("");
+  const [huiFuTiJiao, setHuiFuTiJiao] = useState(false);
+  const [huiFuCuoWu, setHuiFuCuoWu] = useState<string | null>(null);
+  const [huiFuShu, setHuiFuShu] = useState(tieZi?.pingLunShu ?? 0);
+
+  const tieZiId = tieZi?.id;
+
+  // 组件以帖子 id 作 key：换帖即重挂，状态天然归零；effect 内只做异步回填
+  useEffect(() => {
+    if (!tieZiId || !keHuiFu) return;
+    let yiQuXiao = false;
+    fetch(`/api/lun-dao/${tieZiId}/hui-fu`)
+      .then(async (r) => {
+        const data = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(data?.error ?? "回复拉取失败。");
+        return data;
+      })
+      .then((data) => {
+        if (!yiQuXiao) setHuiFuList(Array.isArray(data) ? data : []);
+      })
+      .catch((e) => {
+        if (!yiQuXiao) {
+          setHuiFuCuoWu(e instanceof Error ? e.message : "回复拉取失败。");
+        }
+      })
+      .finally(() => {
+        if (!yiQuXiao) setHuiFuJiaZai(false);
+      });
+    return () => {
+      yiQuXiao = true;
+    };
+  }, [tieZiId, keHuiFu]);
+
+  const tiJiaoHuiFu = async () => {
+    if (!tieZiId || huiFuTiJiao) return;
+    const neiRong = huiFuNeiRong.trim();
+    if (!neiRong) {
+      setHuiFuCuoWu("回复内容不得为空。");
+      return;
+    }
+    setHuiFuTiJiao(true);
+    setHuiFuCuoWu(null);
+    try {
+      const r = await fetch(`/api/lun-dao/${tieZiId}/hui-fu`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ neiRong }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error ?? "回复失败。");
+      setHuiFuList((prev) => [...prev, data.huiFu]);
+      if (typeof data.huiFuShu === "number") {
+        setHuiFuShu(data.huiFuShu);
+      } else {
+        setHuiFuShu((n) => n + 1);
+      }
+      setHuiFuNeiRong("");
+    } catch (e) {
+      setHuiFuCuoWu(e instanceof Error ? e.message : "回复失败。");
+    } finally {
+      setHuiFuTiJiao(false);
+    }
+  };
   return (
     <AnimatePresence>
       {tieZi && (
@@ -269,7 +346,7 @@ function TieZiXiangQing({
                     ◇ 点赞 {tieZi.dianZanShu}
                   </span>
                   <span className="font-mono text-[11px] text-[var(--xian-muted)]">
-                    ✎ 评论 {tieZi.pingLunShu}
+                    ✎ 评论 {huiFuShu}
                   </span>
                 </div>
 
@@ -280,6 +357,93 @@ function TieZiXiangQing({
                     </p>
                   </div>
                 )}
+
+                {/* 盖楼区 */}
+                <div className="mt-4 pt-3 border-t border-[var(--xian-line)]/60">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-mono text-[11px] tracking-wider text-[var(--xian-primary)]">
+                      ◇ 回复 · {huiFuShu} 楼
+                    </h3>
+                    {keHuiFu && huiFuJiaZai && (
+                      <span className="font-mono text-[9px] text-[var(--xian-muted)]">
+                        读取中……
+                      </span>
+                    )}
+                  </div>
+
+                  {!keHuiFu ? (
+                    <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+                      此帖为仙网旧档残卷，仙网未留信标，无从落笔回复。
+                    </p>
+                  ) : (
+                    <>
+                      {huiFuList.length === 0 && !huiFuJiaZai ? (
+                        <p className="font-mono text-[10px] text-[var(--xian-muted)] mb-3">
+                          尚无回复，来盖第一楼。
+                        </p>
+                      ) : (
+                        <div className="space-y-2 max-h-56 overflow-y-auto pr-1 mb-3">
+                          {huiFuList.map((huiFu, i) => (
+                            <div
+                              key={huiFu.id}
+                              className="border border-[var(--xian-line)] bg-[var(--xian-paper)]/60 p-2"
+                            >
+                              <div className="flex items-center justify-between mb-1 gap-2">
+                                <span className="font-mono text-[10px] text-[var(--xian-gold)] truncate">
+                                  #{i + 1} {huiFu.daoHao}
+                                </span>
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <span className="font-mono text-[9px] text-[var(--xian-muted)]">
+                                    {geShiShiJian(huiFu.chuangJianShiJian)}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setHuiFuNeiRong(`回复 #${i + 1} ${huiFu.daoHao}：`)
+                                    }
+                                    className="font-mono text-[9px] text-[var(--xian-muted)] hover:text-[var(--xian-gold)]"
+                                  >
+                                    引用
+                                  </button>
+                                </div>
+                              </div>
+                              <p className="font-mono text-[11px] text-[var(--xian-primary)]/85 leading-relaxed whitespace-pre-wrap">
+                                {huiFu.neiRong}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <textarea
+                        value={huiFuNeiRong}
+                        onChange={(e) => setHuiFuNeiRong(e.target.value)}
+                        rows={3}
+                        maxLength={2000}
+                        placeholder="以道号落笔，回复此帖……"
+                        className="w-full px-3 py-2 font-mono text-[11px] leading-relaxed bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-primary)] outline-none resize-none focus:border-[var(--xian-gold)]"
+                      />
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="font-mono text-[9px] text-[var(--xian-muted)]">
+                          {huiFuNeiRong.length}/2000
+                        </span>
+                        <button
+                          type="button"
+                          onClick={tiJiaoHuiFu}
+                          disabled={huiFuTiJiao}
+                          className="px-4 py-1.5 border border-[var(--xian-gold)] font-mono text-[11px] tracking-wider text-[var(--xian-gold)] disabled:opacity-40"
+                        >
+                          {huiFuTiJiao ? "落笔中……" : "回复"}
+                        </button>
+                      </div>
+                      {huiFuCuoWu && (
+                        <p className="font-mono text-[10px] text-[var(--xian-danger)] mt-1">
+                          {huiFuCuoWu}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
               </GuCard>
             </div>
           </motion.div>
@@ -549,8 +713,16 @@ export default function LunDaoPage() {
   }, []);
 
   useEffect(() => {
+    // 拉取属外部同步；状态在异步回调中回填
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void laQuTieZi();
   }, [laQuTieZi]);
+
+  // 服务端帖 id 集合：只有落在仙网的帖子才可盖楼
+  const keHuiFuIdSet = useMemo(
+    () => new Set((fuWuQiTieZi ?? []).map((t) => t.id)),
+    [fuWuQiTieZi],
+  );
 
   // 合并数据：服务端可用时以服务端为准并保留本地待同步帖，否则本地自发帖在前
   const quanBuTieZi = useMemo(
@@ -763,7 +935,9 @@ export default function LunDaoPage() {
 
       {/* 帖子详情 */}
       <TieZiXiangQing
+        key={selectedTieZi?.id ?? "wu"}
         tieZi={selectedTieZi}
+        keHuiFu={selectedTieZi ? keHuiFuIdSet.has(selectedTieZi.id) : false}
         onClose={() => setSelectedTieZi(null)}
       />
 

@@ -8,7 +8,7 @@ import { getChengHu } from "@/constants/chengHu";
 
 /**
  * 底部导航栏组件
- * 五个Tab：洞天 / 仙令 / 图鉴 / 传讯 / 仙籍
+ * 五个Tab：洞天 / 敕令 / 图鉴 / 传讯 / 仙籍
  */
 
 const NAV_ITEMS = [
@@ -20,7 +20,7 @@ const NAV_ITEMS = [
   },
   {
     key: "xian-ling",
-    name: "仙令",
+    name: "敕令",
     path: "/tian-dao-chi-ling",
     icon: "⚑",
   },
