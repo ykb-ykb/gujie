@@ -15,6 +15,8 @@ import {
   getShouYuanColor,
   getMaxShouYuan,
   getZhuangTaiStyle,
+  selectFengXian,
+  selectKongQiaoYaLi,
 } from "@/store/useXiuShiStore";
 import { LiuPaiJingJie, jianCeLiuPaiZuHuChi, jianCeBaoTiFengXian } from "@/types/liuPai";
 import type { DaoHenHuChiDui } from "@/types/liuPai";
@@ -231,7 +233,8 @@ function XiuShiTouBu({ onTuPoClick }: { onTuPoClick: () => void }) {
 // ========== 属性面板（真元/空窍 + 寿元 + 货币） ==========
 function ShuXingMianBan() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
-  const kongQiaoYaLi = useXiuShiStore((s) => s.kongQiaoYaLi);
+  const kongQiaoYaLi = useXiuShiStore(selectKongQiaoYaLi);
+  const kongQiaoFengXian = useXiuShiStore(selectFengXian);
   const maxShouYuan = getMaxShouYuan(xiuShi.zhuanShu);
   const shouYuanColor = getShouYuanColor(xiuShi.shouYuanShengYu, maxShouYuan);
 
@@ -341,15 +344,15 @@ function ShuXingMianBan() {
           </div>
         </div>
 
-        {/* 空窍压力（仅凡境显示） */}
-        {!shiXianJing && kongQiaoYaLi > 0 && (
+        {/* 空窍压力（游戏化补全，仅十绝体凡境显示） */}
+        {!shiXianJing && xiuShi.shiJueTi !== "无" && (
           <div className="mb-4">
             <div className="flex items-center justify-between mb-1.5">
               <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
-                空窍压力
+                空窍压力 · 游戏化补全
               </span>
               <span className="font-mono text-xs text-[var(--xian-danger)] font-bold">
-                {kongQiaoYaLi}%
+                {kongQiaoYaLi} / {kongQiaoMaxYaLi} · {kongQiaoFengXian === "无" ? "稳定" : kongQiaoFengXian}
               </span>
             </div>
             <div className="w-full h-2 bg-[var(--xian-line)] skew-progress overflow-hidden">

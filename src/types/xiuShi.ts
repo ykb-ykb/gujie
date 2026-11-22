@@ -74,6 +74,10 @@ export interface XiuShi {
   ziZhi: ZiZhiDengJi;
   /** 十绝体 */
   shiJueTi: ShiJueTi;
+  /** 空窍压力（游戏化补全；仅十绝体凡境，旧档缺省按 0） */
+  kongQiaoYaLi?: number;
+  /** 空窍风险结算状态（游戏化补全；旧档缺省按“无”） */
+  kongQiaoFengXianZhuangTai?: "无" | "走火" | "爆体";
   /** 主修流派 */
   zhuXiuLiuPai: string;
   /** 辅修流派列表 */

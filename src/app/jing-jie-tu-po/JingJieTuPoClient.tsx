@@ -6,8 +6,20 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
-import { useXiuShiStore, getShouYuanColor, getMaxShouYuan } from "@/store/useXiuShiStore";
-import { ShengXianJieDuan, SHI_JUE_TI_KONG_QIAO_YA_LI, type QianZhiTiaoJian } from "@/types/jingJieTuPo";
+import {
+  useXiuShiStore,
+  getShouYuanColor,
+  getMaxShouYuan,
+  selectKongQiaoYaLi,
+  selectYiBaoTi,
+} from "@/store/useXiuShiStore";
+import {
+  ShengXianJieDuan,
+  SHI_JUE_TI_HUAN_JIE_PEI_ZHI,
+  SHI_JUE_TI_KONG_QIAO_YA_LI,
+  SHI_JUE_TI_ZOU_HUO_RU_MO,
+  type QianZhiTiaoJian,
+} from "@/types/jingJieTuPo";
 import {
   getNengLiangMingCheng,
   getNengLiangShangXian,
@@ -91,12 +103,10 @@ const FA_ZE_SUIPIAN_CHI = [
   "谷神不死，是谓玄牝……",
 ];
 
-// ========== 十绝体缓解手段 ==========
+// ========== 十绝体缓解手段（游戏化补全，只使用现有资源） ==========
 const SHI_JUE_TI_HUAN_JIE = [
-  { name: "服用镇心丹", effect: "降低压力 10 点" },
-  { name: "运转静心诀", effect: "降低压力 5 点/刻钟" },
-  { name: "寒玉床修炼", effect: "持续压制压力增长" },
-  { name: "冰魄蛊镇压", effect: "临时冻结压力 1 时辰" },
+  { fangShi: "元石" as const, name: "元石温养空窍" },
+  { fangShi: "真元" as const, name: "真元稳固空窍" },
 ];
 
 // ========== 凡境突破数据生成 ==========
@@ -896,27 +906,19 @@ function XiaCiTuPoCard({
 
 // ========== 十绝体压力面板 ==========
 function ShiJueTiPanel() {
-  // 选择器精准订阅：各字段独立订阅，避免无关状态变动触发重渲染
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
-  const kongQiaoYaLi = useXiuShiStore((s) => s.kongQiaoYaLi);
+  const kongQiaoYaLi = useXiuShiStore(selectKongQiaoYaLi);
   const baoTiJingGao = useXiuShiStore((s) => s.baoTiJingGao);
-  const yiBaoTi = useXiuShiStore((s) => s.yiBaoTi);
-  const updateKongQiaoYaLi = useXiuShiStore((s) => s.updateKongQiaoYaLi);
+  const yiBaoTi = useXiuShiStore(selectYiBaoTi);
+  const huanJieKongQiaoYaLi = useXiuShiStore(
+    (s) => s.huanJieKongQiaoYaLi
+  );
   const guanBiBaoTiJingGao = useXiuShiStore((s) => s.guanBiBaoTiJingGao);
   const getZhenYuanHuiFuBeiLv = useXiuShiStore((s) => s.getZhenYuanHuiFuBeiLv);
-
-  // 压力随时间模拟增长（十绝体特性）
-  useEffect(() => {
-    if (xiuShi.shiJueTi === "无") return;
-    if (yiBaoTi) return; // 已爆体则停止增长
-
-    // 每2秒增加1点压力（模拟真元快速产生带来的压力）
-    const timer = setInterval(() => {
-      updateKongQiaoYaLi(1);
-    }, 2000);
-
-    return () => clearInterval(timer);
-  }, [xiuShi.shiJueTi, yiBaoTi, updateKongQiaoYaLi]);
+  const [huanJieFanKui, setHuanJieFanKui] = useState<{
+    ok: boolean;
+    msg: string;
+  } | null>(null);
 
   // 压力等级判断
   const isJingGao = kongQiaoYaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.JING_BAO_YU_ZHI;
@@ -933,12 +935,11 @@ function ShiJueTiPanel() {
   // 真元恢复倍率
   const huiFuBeiLv = getZhenYuanHuiFuBeiLv();
 
-  // 缓解压力
-  const huanJieYaLi = (amount: number) => {
-    updateKongQiaoYaLi(-amount);
+  const huanJieYaLi = (fangShi: "元石" | "真元") => {
+    setHuanJieFanKui(huanJieKongQiaoYaLi(fangShi));
   };
 
-  if (xiuShi.shiJueTi === "无") return null;
+  if (xiuShi.shiJueTi === "无" || xiuShi.zhuanShu >= 6) return null;
 
   return (
     <>
@@ -1076,31 +1077,52 @@ function ShiJueTiPanel() {
           {/* 缓解手段 */}
           <div>
             <span className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider block mb-2">
-              缓解手段
+              缓解手段 · 游戏化补全
             </span>
             <div className="space-y-1.5">
-              {SHI_JUE_TI_HUAN_JIE.map((item, index) => (
-                <div
-                  key={index}
-                  onClick={() => {
-                    // 根据效果名称计算缓解量
-                    let amount = 5;
-                    if (item.effect.includes("10")) amount = 10;
-                    else if (item.effect.includes("镇压")) amount = 15;
-                    else if (item.effect.includes("冻结")) amount = 20;
-                    huanJieYaLi(amount);
-                  }}
-                  className="flex items-center justify-between py-1 px-2 bg-[var(--xian-base)]/50 cursor-pointer hover:bg-[#1a2522] transition-colors"
-                >
-                  <span className="font-mono text-xs text-[var(--xian-primary)]/80">
-                    {item.name}
-                  </span>
-                  <span className="font-mono text-[10px] text-[var(--xian-muted)]">
-                    {item.effect}
-                  </span>
-                </div>
-              ))}
+              {SHI_JUE_TI_HUAN_JIE.map((item) => {
+                const peiZhi = SHI_JUE_TI_HUAN_JIE_PEI_ZHI[item.fangShi];
+                const ziYuanBuZu =
+                  item.fangShi === "元石"
+                    ? xiuShi.yuanShi < peiZhi.XIAO_HAO
+                    : getNengLiangYuLiang(xiuShi) < peiZhi.XIAO_HAO;
+                const disabled = kongQiaoYaLi <= 0 || ziYuanBuZu;
+                return (
+                  <button
+                    key={item.fangShi}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => huanJieYaLi(item.fangShi)}
+                    className="w-full flex items-center justify-between gap-2 py-2 px-2 bg-[var(--xian-base)]/50 text-left hover:bg-[#1a2522] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span className="font-mono text-xs text-[var(--xian-primary)]/80">
+                      {item.name}
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--xian-muted)] text-right">
+                      {item.fangShi} -{peiZhi.XIAO_HAO}
+                      {item.fangShi === "元石" ? " 块" : " 点"} · 压力 -{peiZhi.YA_LI}
+                      {kongQiaoYaLi <= 0
+                        ? "（无需缓解）"
+                        : ziYuanBuZu
+                          ? "（资源不足）"
+                          : ""}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+            {huanJieFanKui && (
+              <p
+                className="font-mono text-[10px] mt-2 leading-relaxed"
+                style={{
+                  color: huanJieFanKui.ok
+                    ? "var(--xian-primary)"
+                    : "var(--xian-danger)",
+                }}
+              >
+                {huanJieFanKui.msg}
+              </p>
+            )}
           </div>
         </GuCard>
       </motion.div>
@@ -1136,18 +1158,19 @@ function ShiJueTiPanel() {
                 </motion.div>
 
                 <h3 className="title-serif text-2xl text-[var(--xian-danger)] tracking-[0.2em] mb-3">
-                  爆 体 警 告
+                  {yiBaoTi ? "爆 体 警 告" : "走 火 警 告"}
                 </h3>
 
                 <div className="w-full h-0.5 bg-[var(--xian-danger)]/40 mb-4" />
 
                 <p className="font-mono text-sm text-[var(--xian-danger)]/90 leading-relaxed mb-2">
-                  空窍压力已突破危险阈值！
+                  空窍压力已突破危险阈值，{yiBaoTi ? "爆体" : "走火入魔"}已自动结算。
                 </p>
                 <p className="font-mono text-xs text-[var(--xian-primary)]/60 leading-relaxed mb-6">
-                  {xiuShi.shiJueTi}真元运转过速，空窍不堪重负，
+                  游戏化补全：寿元 -{SHI_JUE_TI_ZOU_HUO_RU_MO.SHOU_YUAN_KOU_CHU} 年，
+                  道痕损耗 {SHI_JUE_TI_ZOU_HUO_RU_MO.DAO_HEN_SUN_HAI * 100}%。
                   <br />
-                  若不及时镇压，将有爆体而亡之危！
+                  同一风险状态不会重复扣减，请以元石或真元缓解压力。
                 </p>
 
                 <div className="space-y-2">
@@ -2626,6 +2649,7 @@ export default function JingJieTuPoPage({
   onBack?: () => void;
 }) {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
+  const yiBaoTi = useXiuShiStore(selectYiBaoTi);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
   const [showShengXian, setShowShengXian] = useState(false);
   const [isTuPoing, setIsTuPoing] = useState(false);
@@ -2649,6 +2673,12 @@ export default function JingJieTuPoPage({
   const { canTuPo, disabledReason } = useMemo(() => {
     if (xiuShi.zhuanShu >= 9) {
       return { canTuPo: false, disabledReason: "已至巅峰" };
+    }
+    if (yiBaoTi) {
+      return {
+        canTuPo: false,
+        disabledReason: "爆体重创，先将压力降至 60 以下",
+      };
     }
 
     const isFanJing = xiuShi.zhuanShu <= 5;
@@ -2683,7 +2713,7 @@ export default function JingJieTuPoPage({
       canTuPo: allMet,
       disabledReason: allMet ? "" : `条件未满足（${unmetCount}项）`,
     };
-  }, [xiuShi, daoHenShuLiang]);
+  }, [xiuShi, daoHenShuLiang, yiBaoTi]);
 
   // 点击突破按钮
   const handleTuPo = () => {
@@ -2702,6 +2732,16 @@ export default function JingJieTuPoPage({
     if (isFanJing) {
       // 凡境突破：按资质成功率判定（第四十七章 47.1）
       setTimeout(() => {
+        if (selectYiBaoTi(useXiuShiStore.getState())) {
+          setTuPoJieGuo({
+            chengGong: false,
+            wuDaoHen: false,
+            wenAn: "突破期间空窍爆体，本次突破中止。先将压力降至 60 以下。",
+            baoTi: true,
+          });
+          setIsTuPoing(false);
+          return;
+        }
         const data = getFanJingTuPoData(
           xiuShi.zhuanShu,
           xiuShi.ziZhi,
@@ -2751,6 +2791,8 @@ export default function JingJieTuPoPage({
             zhuanShu: newZhuanShu,
             xiaoJingJie: "初阶",
           });
+          // 先重置新境界基压，再处理稀有道痕，避免误清其可能触发的爆体。
+          useXiuShiStore.getState().gengXinJiChuYaLi();
 
           // 凡境道痕判定（第四十九章 49.1：概率 1/100000）
           const wuDaoHen = Math.random() < FAN_JING_DAO_HEN_GAI_LV;
@@ -2787,13 +2829,15 @@ export default function JingJieTuPoPage({
 
           // 道痕冲突导致爆体
           if (faBaoTi) {
-            useXiuShiStore.getState().updateKongQiaoYaLi(
-              SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI
-            );
+            const yaLiJieGuo = useXiuShiStore
+              .getState()
+              .updateKongQiaoYaLi(
+                SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI
+              );
             setTuPoJieGuo({
               chengGong: false,
               wuDaoHen: false,
-              wenAn: `道痕相冲，真元逆乱，空窍不堪重负而破裂！${baoTiJianCe.shuoMing}${ziYuanBuZu ? "元石不足以偿付损耗。" : `消耗元石 ${xiaoHao} 块。`}`,
+              wenAn: `道痕相冲，真元逆乱，空窍不堪重负而破裂！${baoTiJianCe.shuoMing}${ziYuanBuZu ? "元石不足以偿付损耗。" : `消耗元石 ${xiaoHao} 块。`}${yaLiJieGuo.msg}`,
               baoTi: true,
             });
           } else {
@@ -2869,6 +2913,7 @@ export default function JingJieTuPoPage({
           updateData.shouYuanShengYu = xiuShi.shouYuanShengYu + shouYuanZengJia;
 
           updateXiuShi(updateData);
+          useXiuShiStore.getState().gengXinJiChuYaLi();
 
           setTuPoJieGuo({
             chengGong: true,
@@ -2918,6 +2963,15 @@ export default function JingJieTuPoPage({
     setShowShengXian(false);
     setIsTuPoing(false);
     if (success) {
+      if (selectYiBaoTi(useXiuShiStore.getState())) {
+        setTuPoJieGuo({
+          chengGong: false,
+          wuDaoHen: false,
+          wenAn: "升仙期间空窍爆体，本次突破中止。先将压力降至 60 以下。",
+          baoTi: true,
+        });
+        return;
+      }
       // 升仙成功：生命本质蜕变，寿元大幅增长
       const newMaxShouYuan = getMaxShouYuan(6);
       updateXiuShi({
@@ -2929,6 +2983,7 @@ export default function JingJieTuPoPage({
         duJieCiShu: 0,
         shouYuanShengYu: newMaxShouYuan, // 升仙即满寿
       });
+      useXiuShiStore.getState().chongZhiKongQiaoYaLi();
     }
   };
 

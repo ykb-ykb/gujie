@@ -35,7 +35,7 @@ import {
   jiaoYanFaBuDengJi,
   jieXiHuoBiBaoChou,
 } from "@/lib/renWuGuiZe";
-import { SHI_JUE_TI_KONG_QIAO_YA_LI, SHI_JUE_TI_JI_CHU_YA_LI, SHI_JUE_TI_ZOU_HUO_RU_MO } from "@/types/jingJieTuPo";
+import { SHI_JUE_TI_KONG_QIAO_YA_LI, SHI_JUE_TI_JI_CHU_YA_LI } from "@/types/jingJieTuPo";
 import type { ChiYouGuChong, GuChongZhuangTai } from "@/types/guChong";
 import {
   jianCeDaoHenHuChi,
@@ -55,6 +55,16 @@ import {
 } from "@/lib/duJieGuiZe";
 import { LU_XIAN_BY_ID, tuiYanLianGuFangDaiJia } from "@/lib/lianGuFanCha";
 import { tuiYanShaZhaoDaiJia } from "@/lib/shaZhaoTuiYan";
+import {
+  duQuKongQiaoFengXian,
+  duQuKongQiaoYaLi,
+  getKongQiaoFengXianWenAn,
+  jiSuanKongQiaoHuanJie,
+  jieSuanDangQianKongQiaoFengXian,
+  shiFouShiJueTiFanJing,
+  tuiJinKongQiaoYaLi,
+  type KongQiaoHuanJieFangShi,
+} from "@/lib/kongQiaoYaLi";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
 function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
@@ -144,30 +154,30 @@ interface XiuShiState {
   /** 设置福地名称 */
   setFuDiMingCheng: (mingCheng: string) => void;
 
-  // ===== 空窍压力（十绝体用） =====
-  /** 空窍压力 */
-  kongQiaoYaLi: number;
-  /** 是否触发爆体警告 */
+  // ===== 空窍压力（十绝体凡境，数值均为游戏化补全） =====
+  /** 是否显示风险警告弹窗（仅临时 UI 状态） */
   baoTiJingGao: boolean;
-  /** 是否已爆体 */
-  yiBaoTi: boolean;
-  /** 是否走火入魔（压力超过60触发） */
-  zouHuoRuMo: boolean;
-  /** 更新空窍压力（自动检测爆体阈值、走火入魔） */
-  updateKongQiaoYaLi: (delta: number) => void;
+  /** 单项更新空窍压力并自动结算最高风险 */
+  updateKongQiaoYaLi: (delta: number) => { ok: boolean; msg: string };
+  /** 按实际年/月逐项更新压力，保留全部风险事件 */
+  tuiJinKongQiaoYaLi: (deltas: number[]) => { ok: boolean; msg: string };
+  /** 使用现有资源原子扣费并缓解压力 */
+  huanJieKongQiaoYaLi: (
+    fangShi: KongQiaoHuanJieFangShi
+  ) => { ok: boolean; msg: string };
   /** 触发爆体警告弹窗 */
   chuFaBaoTiJingGao: () => void;
   /** 关闭爆体警告 */
   guanBiBaoTiJingGao: () => void;
-  /** 重置空窍压力（缓解后） */
+  /** 升仙时重置凡境空窍压力 */
   chongZhiKongQiaoYaLi: () => void;
   /** 获取真元恢复倍率（十绝体2倍） */
   getZhenYuanHuiFuBeiLv: () => number;
-  /** 获取十绝体当前境界基础压力（修为越高压力越大） */
+  /** 获取十绝体当前境界基础压力（游戏化补全） */
   getJiChuYaLi: () => number;
   /** 境界突破时重新计算十绝体基础压力 */
   gengXinJiChuYaLi: () => void;
-  /** 触发走火入魔（道痕损耗、寿元减少等） */
+  /** 手动结算当前风险；同状态重复调用不重复扣减 */
   chuFaZouHuoRuMo: () => { ok: boolean; msg: string };
 
   // ===== 天庭功勋 =====
@@ -402,6 +412,15 @@ interface XiuShiState {
   getDaoHenChongTuJianYi: () => number;
 }
 
+export const selectKongQiaoYaLi = (state: XiuShiState): number =>
+  duQuKongQiaoYaLi(state.xiuShi);
+export const selectFengXian = (state: XiuShiState) =>
+  duQuKongQiaoFengXian(state.xiuShi);
+export const selectZouHuoRuMo = (state: XiuShiState): boolean =>
+  selectFengXian(state) !== "无";
+export const selectYiBaoTi = (state: XiuShiState): boolean =>
+  selectFengXian(state) === "爆体";
+
 /** 默认修士数据（一转初阶凡境修士，散修，南疆青茅山） */
 const defaultXiuShi: XiuShi = {
   xianJiBianHao: "NJ-LD-047291",
@@ -591,84 +610,94 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   setFuDiYiMin: (value) => set({ fuDiYiMin: value }),
   setFuDiMingCheng: (mingCheng) => set({ fuDiMingCheng: mingCheng }),
 
-  // ===== 空窍压力（十绝体用） =====
-  kongQiaoYaLi: 0,
+  // ===== 空窍压力（十绝体凡境，数值均为游戏化补全） =====
   baoTiJingGao: false,
-  yiBaoTi: false,
-  zouHuoRuMo: false,
-  updateKongQiaoYaLi: (delta) =>
-    set((state) => {
-      const newYaLi = Math.max(
-        0,
-        Math.min(SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI, state.kongQiaoYaLi + delta),
-      );
-      // 压力达到危险阈值（60），触发爆体警告 + 走火入魔
-      const shouldTrigger =
-        newYaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.WEI_XIAN_YU_ZHI &&
-        state.kongQiaoYaLi < SHI_JUE_TI_KONG_QIAO_YA_LI.WEI_XIAN_YU_ZHI;
-      // 压力达到爆体阈值（100），标记已爆体
-      const isBaoTi = newYaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI;
-      // 压力超过60即进入走火入魔状态
-      const isZouHuo = newYaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.WEI_XIAN_YU_ZHI;
-      return {
-        kongQiaoYaLi: newYaLi,
-        baoTiJingGao: shouldTrigger ? true : state.baoTiJingGao,
-        yiBaoTi: isBaoTi ? true : state.yiBaoTi,
-        zouHuoRuMo: isZouHuo,
-      };
-    }),
+  updateKongQiaoYaLi: (delta) => get().tuiJinKongQiaoYaLi([delta]),
+  tuiJinKongQiaoYaLi: (deltas) => {
+    const xiuShi = get().xiuShi;
+    if (!shiFouShiJueTiFanJing(xiuShi)) return { ok: false, msg: "" };
+    const jieGuo = tuiJinKongQiaoYaLi(xiuShi, deltas);
+    if (!jieGuo.bianHua) return { ok: false, msg: "" };
+    set((state) => ({
+      xiuShi: jieGuo.xiuShi,
+      baoTiJingGao:
+        jieGuo.shiJian.length > 0 ? true : state.baoTiJingGao,
+    }));
+    return { ok: true, msg: getKongQiaoFengXianWenAn(jieGuo.shiJian) };
+  },
+  huanJieKongQiaoYaLi: (fangShi) => {
+    const jieGuo = jiSuanKongQiaoHuanJie(get().xiuShi, fangShi);
+    if (!jieGuo.ok || !jieGuo.bianHua) {
+      return { ok: false, msg: jieGuo.msg };
+    }
+    set({ xiuShi: jieGuo.xiuShi });
+    return { ok: true, msg: jieGuo.msg };
+  },
   chuFaBaoTiJingGao: () => set({ baoTiJingGao: true }),
   guanBiBaoTiJingGao: () => set({ baoTiJingGao: false }),
-  chongZhiKongQiaoYaLi: () =>
-    set({ kongQiaoYaLi: 0, yiBaoTi: false, baoTiJingGao: false, zouHuoRuMo: false }),
+  chongZhiKongQiaoYaLi: () => {
+    const { xiuShi, baoTiJingGao } = get();
+    if (
+      xiuShi.shiJueTi === "无" ||
+      ((xiuShi.kongQiaoYaLi ?? 0) === 0 &&
+        (xiuShi.kongQiaoFengXianZhuangTai ?? "无") === "无")
+    ) {
+      if (baoTiJingGao) set({ baoTiJingGao: false });
+      return;
+    }
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        kongQiaoYaLi: 0,
+        kongQiaoFengXianZhuangTai: "无",
+      },
+      baoTiJingGao: false,
+    }));
+  },
   getZhenYuanHuiFuBeiLv: () => {
     const { xiuShi } = get();
     // 十绝体真元产生速度为2倍
     return xiuShi.shiJueTi !== "无" ? 2 : 1;
   },
-  /** 获取十绝体当前境界对应的基础压力（修为越高，压力越大） */
   getJiChuYaLi: () => {
     const { xiuShi } = get();
-    if (xiuShi.shiJueTi === "无") return 0;
+    if (!shiFouShiJueTiFanJing(xiuShi)) return 0;
     return SHI_JUE_TI_JI_CHU_YA_LI[xiuShi.zhuanShu] ?? 0;
   },
-  /** 境界突破后重新计算十绝体基础压力 */
-  gengXinJiChuYaLi: () =>
-    set((state) => {
-      if (state.xiuShi.shiJueTi === "无") return state;
-      const jiChuYaLi = SHI_JUE_TI_JI_CHU_YA_LI[state.xiuShi.zhuanShu] ?? 0;
-      // 突破后压力重置为新境界的基础压力
-      const newYaLi = Math.min(jiChuYaLi, SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI);
-      return {
-        kongQiaoYaLi: newYaLi,
-        zouHuoRuMo: newYaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.WEI_XIAN_YU_ZHI,
-        yiBaoTi: newYaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI,
-      };
-    }),
-  /** 触发走火入魔：道痕损耗、寿元减少、仙窍缩水 */
+  gengXinJiChuYaLi: () => {
+    const { xiuShi, getJiChuYaLi, chongZhiKongQiaoYaLi } = get();
+    if (xiuShi.shiJueTi === "无") return;
+    if (xiuShi.zhuanShu >= 6) {
+      chongZhiKongQiaoYaLi();
+      return;
+    }
+    const jiChuYaLi = getJiChuYaLi();
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        kongQiaoYaLi: jiChuYaLi,
+        kongQiaoFengXianZhuangTai: "无",
+      },
+      baoTiJingGao: false,
+    }));
+  },
   chuFaZouHuoRuMo: () => {
-    const { xiuShi, zouHuoRuMo } = get();
-    if (xiuShi.shiJueTi === "无") return { ok: false, msg: "非十绝体，无走火入魔之虞。" };
-    if (!zouHuoRuMo) return { ok: false, msg: "空窍压力未达危险阈值，暂无走火入魔之险。" };
-
-    set((state) => {
-      const nextXiuShi = { ...state.xiuShi };
-      // 寿元扣除
-      nextXiuShi.shouYuanShengYu = Math.max(
-        0,
-        nextXiuShi.shouYuanShengYu - SHI_JUE_TI_ZOU_HUO_RU_MO.SHOU_YUAN_KOU_CHU,
-      );
-      // 道痕损耗
-      nextXiuShi.daoHenLieBiao = nextXiuShi.daoHenLieBiao.map((d) => ({
-        ...d,
-        shuLiang: Math.floor(d.shuLiang * (1 - SHI_JUE_TI_ZOU_HUO_RU_MO.DAO_HEN_SUN_HAI)),
-      }));
-      return { xiuShi: nextXiuShi };
-    });
-
+    const xiuShi = get().xiuShi;
+    if (!shiFouShiJueTiFanJing(xiuShi)) {
+      return { ok: false, msg: "仅十绝体凡境有空窍压力风险。" };
+    }
+    if (duQuKongQiaoYaLi(xiuShi) < SHI_JUE_TI_KONG_QIAO_YA_LI.WEI_XIAN_YU_ZHI) {
+      return { ok: false, msg: "空窍压力未达危险阈值，暂无走火入魔之险。" };
+    }
+    if (duQuKongQiaoFengXian(xiuShi) !== "无") {
+      return { ok: true, msg: "本轮空窍风险已经结算，不会重复扣减。" };
+    }
+    const jieGuo = jieSuanDangQianKongQiaoFengXian(xiuShi);
+    if (!jieGuo.bianHua) return { ok: false, msg: "当前无需结算空窍风险。" };
+    set({ xiuShi: jieGuo.xiuShi, baoTiJingGao: true });
     return {
       ok: true,
-      msg: `走火入魔！道痕损耗${SHI_JUE_TI_ZOU_HUO_RU_MO.DAO_HEN_SUN_HAI * 100}%，寿元 -${SHI_JUE_TI_ZOU_HUO_RU_MO.SHOU_YUAN_KOU_CHU} 年。速以镇心丹、静心诀压制。`,
+      msg: `${getKongQiaoFengXianWenAn(jieGuo.shiJian)}可以元石温养或真元稳固空窍。`,
     };
   },
 
@@ -729,6 +758,9 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         },
       };
     });
+    if (kouNian > 0) {
+      get().tuiJinKongQiaoYaLi(Array(kouNian).fill(12));
+    }
     return kouNian;
   },
 
@@ -792,6 +824,9 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }));
 
     const shengYuYue = shiGuXian ? Math.max(0, daoJiShiYue - shiJiYue) : 0;
+    const yaLiJieGuo = get().tuiJinKongQiaoYaLi(
+      Array(shiJiYue).fill(1)
+    );
     const shengYuWen = shiGuXian
       ? shengYuYue === 0
         ? "灾劫已经降临。"
@@ -800,7 +835,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     return {
       ok: true,
       shiJiYue,
-      msg: `已快进 ${formatNianYue(shiJiYue / 12)}，寿元 -${kouNian} 年；${shengYuWen}`,
+      msg: `已快进 ${formatNianYue(shiJiYue / 12)}，寿元 -${kouNian} 年；${shengYuWen}${yaLiJieGuo.msg ? ` ${yaLiJieGuo.msg}` : ""}`,
     };
   },
 
@@ -1899,7 +1934,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
    * 重度冲突双方道痕均超过 1000 道时，触发爆体
    */
   zengJiaDaoHen: (liuPai: string, shuLiang: number) => {
-    const { xiuShi, updateKongQiaoYaLi } = get();
+    const { xiuShi } = get();
     if (shuLiang <= 0) {
       return { ok: false, msg: "道痕数量必须大于零。" };
     }
@@ -1922,15 +1957,19 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     // 检测爆体风险
     const baoTiJianCe = jianCeBaoTiFengXian(xinDaoHenLieBiao);
     if (baoTiJianCe.youFengXian) {
-      // 重度冲突+道痕过千 → 爆体！
+      // 新道痕与压力风险在同一次写入中结算，避免中间存档。
+      const yaLiJieGuo = tuiJinKongQiaoYaLi(
+        { ...xiuShi, daoHenLieBiao: xinDaoHenLieBiao },
+        [SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI]
+      );
       set((state) => ({
-        xiuShi: { ...state.xiuShi, daoHenLieBiao: xinDaoHenLieBiao },
+        xiuShi: yaLiJieGuo.xiuShi,
+        baoTiJingGao:
+          yaLiJieGuo.shiJian.length > 0 ? true : state.baoTiJingGao,
       }));
-      // 触发爆体警告
-      updateKongQiaoYaLi(SHI_JUE_TI_KONG_QIAO_YA_LI.BAO_TI_YU_ZHI);
       return {
         ok: false,
-        msg: baoTiJianCe.shuoMing,
+        msg: `${baoTiJianCe.shuoMing}${getKongQiaoFengXianWenAn(yaLiJieGuo.shiJian)}`,
         baoTi: true,
       };
     }
