@@ -8,6 +8,7 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import ShiJianKuaiJinKa from "@/components/ShiJianKuaiJinKa";
+import XiuXingKa from "@/components/XiuXingKa";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
 import {
   useXiuShiStore,
@@ -1712,6 +1713,9 @@ export default function XianJiPage() {
 
         {/* 凡俗时间跳过：未辟仙窍时置于仙籍前部 */}
         {!shiGuXian && <ShiJianKuaiJinKa shiGuXian={false} />}
+
+        {/* 打坐修行：仅凡境一至五转显示（组件内部守卫） */}
+        <XiuXingKa />
 
         {/* 属性面板（修为状态） */}
         <ShuXingMianBan />

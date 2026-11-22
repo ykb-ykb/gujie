@@ -65,6 +65,7 @@ import {
   tuiJinKongQiaoYaLi,
   type KongQiaoHuanJieFangShi,
 } from "@/lib/kongQiaoYaLi";
+import { daZuoXiuXingGuiZe } from "@/lib/xiuXing";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
 function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
@@ -179,6 +180,8 @@ interface XiuShiState {
   gengXinJiChuYaLi: () => void;
   /** 手动结算当前风险；同状态重复调用不重复扣减 */
   chuFaZouHuoRuMo: () => { ok: boolean; msg: string };
+  /** 打坐修行一轮：凡境 1-5 推进小境界（游戏化补全）；单次结算时间/压力/进度/真元 */
+  daZuoXiuXing: (yongZhenYuan?: boolean) => { ok: boolean; msg: string };
 
   // ===== 天庭功勋 =====
   /** 天庭功勋值 */
@@ -699,6 +702,16 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       ok: true,
       msg: `${getKongQiaoFengXianWenAn(jieGuo.shiJian)}可以元石温养或真元稳固空窍。`,
     };
+  },
+  daZuoXiuXing: (yongZhenYuan) => {
+    const r = daZuoXiuXingGuiZe(get().xiuShi, yongZhenYuan ?? false);
+    if (!r.ok) return { ok: false, msg: r.msg };
+    // 单次 set：纯编排已各结算一次，禁止再调 kuaiJinShiJieYue / 压力 action 避免重复扣减
+    set((state) => ({
+      xiuShi: r.xiuShi,
+      baoTiJingGao: r.yaLiShiJian.length > 0 ? true : state.baoTiJingGao,
+    }));
+    return { ok: true, msg: r.msg };
   },
 
   // ===== 天庭功勋 =====

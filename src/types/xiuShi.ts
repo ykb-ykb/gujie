@@ -78,6 +78,8 @@ export interface XiuShi {
   kongQiaoYaLi?: number;
   /** 空窍风险结算状态（游戏化补全；旧档缺省按“无”） */
   kongQiaoFengXianZhuangTai?: "无" | "走火" | "爆体";
+  /** 当前转内修行进度（游戏化补全；满则升一档小境界；旧档缺省按 0） */
+  xiuXingJinDu?: number;
   /** 主修流派 */
   zhuXiuLiuPai: string;
   /** 辅修流派列表 */

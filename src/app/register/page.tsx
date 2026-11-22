@@ -14,6 +14,7 @@ import { useAuthStore } from "@/store/authStore";
 import type { XiuShi } from "@/types/xiuShi";
 import { ZiZhiDengJi } from "@/types";
 import { getNengLiangShangXian } from "@/constants/zhenYuan";
+import { SHI_JUE_TI_JI_CHU_YA_LI } from "@/types/jingJieTuPo";
 
 /* ========== 类型定义 ========== */
 
@@ -460,10 +461,11 @@ export default function RegisterPage() {
       kaiQiao: false,
     };
 
-    // 十绝体：气运为0
+    // 十绝体：气运为0；初始化空窍基础压力（仅新档，不回填旧档）
     if (shiJueTiMingCheng !== "无") {
       xiuShiData.qiYun = 0;
       xiuShiData.qiYunShangXian = 0;
+      xiuShiData.kongQiaoYaLi = SHI_JUE_TI_JI_CHU_YA_LI[xiuShiData.zhuanShu] ?? 0;
     }
 
     // 调用注册（服务端可用则走服务端，否则本地存档）

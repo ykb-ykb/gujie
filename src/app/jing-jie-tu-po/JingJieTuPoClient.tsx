@@ -31,6 +31,8 @@ import {
   jiSuanDaoHenChongTuJianYi,
   jianCeBaoTiFengXian,
 } from "@/types/liuPai";
+import Link from "next/link";
+import { qingLingXiuXingJinDu } from "@/lib/xiuXing";
 
 /**
  * 境界突破页面
@@ -235,14 +237,25 @@ function getFanJingTuPoData(
           },
           {
             leiXing: "流派境界",
-            miaoShu: "主修流派境界达到「大师」",
-            shiFouManZu: false,
-            jinDu: "精通",
+            miaoShu: "本阶段不校验流派境界门槛（游戏化补全），以元石与蛊虫为准",
+            shiFouManZu: true,
+            jinDu: "暂不校验",
           },
         ],
         fangShi: "以四转蛊虫为引，凝聚毕生真元冲击五转关隘。",
         chengGongLv: baseLv - 30,
         shiBaiHouGuo: "空窍产生裂痕，再次失败则倒退至三转。",
+      };
+    case 5:
+      // 仅修展示：升仙流程不变（仍受爆体拦截），成功率沿用既有资质升仙率（游戏化补全）
+      return {
+        target: "六转·蛊仙",
+        conditions: [],
+        fangShi:
+          "凝聚毕生真元与道痕，举办升仙仪式，冲破凡仙之隔。（游戏化补全：原著升仙需渡劫，此处仅展示成功率与门槛，实际流程以升仙弹窗为准）",
+        chengGongLv: ZI_ZHI_SHENG_XIAN_LV[ziZhi] ?? 0.1,
+        shiBaiHouGuo:
+          "升仙失败，仪式中断，道基受损，需重整后再次举办升仙仪式。（游戏化补全：具体失败后果以升仙流程为准，此处不额外扣减寿元）",
       };
     default:
       return {
@@ -882,6 +895,17 @@ function XiaCiTuPoCard({
             {tuPoData.shiBaiHouGuo}
           </p>
         </div>
+
+        {/* 修为未满时引导打坐（仅四转及以下；五转直接走升仙，不显示） */}
+        {xiuShi.zhuanShu <= 4 &&
+          xiuShi.xiaoJingJie !== GuShiXiaoJingJie.DIAN_FENG && (
+            <Link
+              href="/xian-ji"
+              className="block mb-3 text-center font-mono text-[11px] text-[var(--xian-gold)] underline tracking-wider"
+            >
+              前往仙籍打坐修行 →
+            </Link>
+          )}
 
         {/* 突破按钮 */}
         <GuButton
@@ -2789,7 +2813,7 @@ export default function JingJieTuPoPage({
           const newZhuanShu = xiuShi.zhuanShu + 1;
           updateXiuShi({
             zhuanShu: newZhuanShu,
-            xiaoJingJie: "初阶",
+            ...qingLingXiuXingJinDu(),
           });
           // 先重置新境界基压，再处理稀有道痕，避免误清其可能触发的爆体。
           useXiuShiStore.getState().gengXinJiChuYaLi();
@@ -2897,7 +2921,7 @@ export default function JingJieTuPoPage({
           const newZhuanShu = xiuShi.zhuanShu + 1;
           const updateData: Partial<typeof xiuShi> = {
             zhuanShu: newZhuanShu,
-            xiaoJingJie: "初阶",
+            ...qingLingXiuXingJinDu(),
           };
 
           // 七转→八转：福地升华为洞天
@@ -2976,7 +3000,7 @@ export default function JingJieTuPoPage({
       const newMaxShouYuan = getMaxShouYuan(6);
       updateXiuShi({
         zhuanShu: 6,
-        xiaoJingJie: "初阶",
+        ...qingLingXiuXingJinDu(),
         xianQiaoLeiXing: "福地",
         fuDiDengJi: "下等福地",
         zaiJieDaoJiShi: 0,

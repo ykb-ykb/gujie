@@ -8,6 +8,8 @@
  * 不足一年的零头留到下次，避免每次刷新都抖动。
  */
 
+import type { XiuShi } from "@/types";
+
 /** 蛊界年 / 现实毫秒（1 年 : 1 天） */
 export const HAO_MIAO_PER_NIAN = 24 * 60 * 60 * 1000;
 
@@ -100,3 +102,59 @@ export function formatNianYue(nian: number): string {
 
 /** 流速说明（展示用） */
 export const SHI_JIE_SU_LV_SHUO_MING = "现实一日，蛊界一年";
+
+export interface TuiJinFanJingShiJianJieGuo {
+  ok: boolean;
+  xiuShi: XiuShi;
+  /** 本次扣掉的整年数（累计满十二个月才扣一年） */
+  kouNian: number;
+  /** 实际推进的月数 */
+  shiJiYue: number;
+  msg: string;
+}
+
+/**
+ * 凡境蛊界时间纯内核：推进指定月数，累计满十二个月扣一年寿元，至少保留一年。
+ *
+ * 复刻 `useXiuShiStore.kuaiJinShiJieYue` 的凡境累加部分（:799-824），
+ * 但不含灾劫倒计时、不结算现实掠过时间、不触碰空窍压力——供「打坐修行」
+ * 等纯动作复用，避免与 store action 重复结算。
+ *
+ * 旧档缺 `shiJieKuaiJinNian` / `shiJieKuaiJinYue` 时按 0 读，不回填、不 materialize。
+ * 所有数值均为游戏化补全。
+ */
+export function tuiJinFanJingShiJian(
+  xiuShi: XiuShi,
+  yueShu: number
+): TuiJinFanJingShiJianJieGuo {
+  const shiJiYue = Number.isFinite(yueShu) ? Math.max(0, Math.trunc(yueShu)) : 0;
+  if (shiJiYue <= 0) {
+    return { ok: false, xiuShi, kouNian: 0, shiJiYue: 0, msg: "推进月数必须大于零。" };
+  }
+
+  // 寿元以整年计：累计满十二个月才扣一年，且至少保留一年。
+  const jiLeiYue = (xiuShi.shiJieKuaiJinYue ?? 0) + shiJiYue;
+  const kouNian = Math.floor(jiLeiYue / 12);
+  if (xiuShi.shouYuanShengYu - kouNian < 1) {
+    return {
+      ok: false,
+      xiuShi,
+      kouNian: 0,
+      shiJiYue,
+      msg: `剩余寿元 ${xiuShi.shouYuanShengYu} 年，打坐 ${shiJiYue} 个月需扣 ${kouNian} 年，须至少保留一年。`,
+    };
+  }
+
+  return {
+    ok: true,
+    xiuShi: {
+      ...xiuShi,
+      shouYuanShengYu: xiuShi.shouYuanShengYu - kouNian,
+      shiJieKuaiJinNian: (xiuShi.shiJieKuaiJinNian ?? 0) + kouNian,
+      shiJieKuaiJinYue: jiLeiYue % 12,
+    },
+    kouNian,
+    shiJiYue,
+    msg: `已推进蛊界 ${shiJiYue} 个月，寿元 -${kouNian} 年。`,
+  };
+}
