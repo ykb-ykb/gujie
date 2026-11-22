@@ -7,20 +7,25 @@ import { cookies, headers } from "next/headers";
  * 无状态方案：把道号与过期时间放进 payload，用 HMAC-SHA256 签名，
  * 整体塞进 httpOnly cookie。服务端不存 session 表，验签即认人。
  *
- * 密钥取 SESSION_SECRET；未配置时用开发默认值并在控制台告警，
- * 生产环境必须配置，否则换机器后旧 cookie 会全部失效。
+ * 密钥取 SESSION_SECRET；生产环境缺失或过短时直接拒绝签发/校验，
+ * 绝不回落到公开的默认值——否则任何人都能伪造天意会话。
  */
 
 const COOKIE_MING = "gu-jie-hui-hua";
 const YOU_XIAO_MIAO = 60 * 60 * 24 * 30; // 30 天
+const MI_YAO_ZUI_DUAN_CHANG_DU = 32;
+const KAI_FA_MO_REN_MI_YAO = "gu-jie-dev-secret-please-change-me";
 
 function miYao(): string {
-  const s = process.env.SESSION_SECRET;
-  if (s && s.trim()) return s;
+  const s = process.env.SESSION_SECRET?.trim();
+  if (s && s.length >= MI_YAO_ZUI_DUAN_CHANG_DU) return s;
   if (process.env.NODE_ENV === "production") {
-    console.warn("[session] 未配置 SESSION_SECRET，正在使用不安全的默认值。");
+    throw new Error(
+      "SESSION_SECRET 未配置或短于 32 字符：生产环境拒绝签发/校验会话。"
+    );
   }
-  return "gu-jie-dev-secret-please-change-me";
+  console.warn("[session] 未配置 SESSION_SECRET，开发环境暂用默认值。");
+  return KAI_FA_MO_REN_MI_YAO;
 }
 
 interface HuiHuaZaiHe {
