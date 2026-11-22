@@ -8,6 +8,7 @@ import { ZHAN_DIAN_GEN, jueDuiUrl } from "@/lib/siteUrl";
  */
 const BU_KE_SUO_YIN = [
   "/api/",
+  "/tian-yi",
   "/payment/",
   "/xian-ji",
   "/shen-shi-zhong-shu",

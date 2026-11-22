@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { quPrisma, shuJuKuJiuXu } from "@/lib/db";
 import { duHuiHua } from "@/lib/huiHua";
+import { jieXiGuanLiYuan } from "@/lib/guanLiYuan";
 
 /**
  * 当前登录者
@@ -29,12 +30,16 @@ export async function GET() {
     if (!yongHu) {
       return NextResponse.json({ error: "仙籍已注销。" }, { status: 401 });
     }
+    const shenFen = await jieXiGuanLiYuan(yongHu.daoHao);
+
     return NextResponse.json({
       ok: true,
       daoHao: yongHu.daoHao,
       cunDang: yongHu.cunDang,
       gongXun: yongHu.gongXun,
       banBen: yongHu.banBen,
+      shiGuanLiYuan: shenFen.shiGuanLiYuan,
+      quanXian: shenFen.quanXian,
     });
   } catch (e) {
     console.error("[auth/me]", e);

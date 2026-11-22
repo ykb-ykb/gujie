@@ -61,6 +61,10 @@ export interface AuthState {
   cunDangBanBen: number;
   /** 非空时说明存在未决冲突，自动同步暂停并弹框 */
   cunDangChongTu: CunDangChongTu | null;
+  /** 是否天意（管理员）；由服务端下发，前端仅用于入口展示，真正鉴权在接口层 */
+  shiGuanLiYuan: boolean;
+  /** 天意权限清单（只读） */
+  quanXian: string[];
 
   zhuCe: (
     daoHao: string,
@@ -136,6 +140,8 @@ export const useAuthStore = create<AuthState>()(
       huiFuZhuangTai: "idle",
       cunDangBanBen: 0,
       cunDangChongTu: null,
+      shiGuanLiYuan: false,
+      quanXian: [],
 
       daoHaoYiZhanYong: (daoHao: string): boolean => {
         const users = readAllUsers();
@@ -159,12 +165,15 @@ export const useAuthStore = create<AuthState>()(
 
         if (fu.keYong) {
           if (fu.cuoWu) return { ok: false, msg: fu.cuoWu };
+          const jieGuo = fu.jieGuo ?? {};
           set({
             isLoggedIn: true,
             currentDaoHao: ming,
             moShi: "server",
             huiFuZhuangTai: "yiJiuXu",
-            cunDangBanBen: 0,
+            cunDangBanBen: Number(jieGuo.banBen) || 0,
+            shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
+            quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
           });
           writeCurrentDaoHao(ming);
           useXiuShiStore.getState().setXiuShi(xiuShiData);
@@ -186,7 +195,13 @@ export const useAuthStore = create<AuthState>()(
         users.push(newUser);
         writeAllUsers(users);
 
-        set({ isLoggedIn: true, currentDaoHao: ming, moShi: "local" });
+        set({
+          isLoggedIn: true,
+          currentDaoHao: ming,
+          moShi: "local",
+          shiGuanLiYuan: false,
+          quanXian: [],
+        });
         writeCurrentDaoHao(ming);
         useXiuShiStore.getState().setXiuShi(xiuShiData);
         useXiuShiStore.getState().setGongXun(0);
@@ -219,6 +234,8 @@ export const useAuthStore = create<AuthState>()(
             moShi: "server",
             huiFuZhuangTai: "yiJiuXu",
             cunDangBanBen: Number(jieGuo.banBen) || 0,
+            shiGuanLiYuan: jieGuo.shiGuanLiYuan === true,
+            quanXian: Array.isArray(jieGuo.quanXian) ? (jieGuo.quanXian as string[]) : [],
           });
           writeCurrentDaoHao(ming);
           huiFuCunDang(jieGuo.cunDang, ming, Number(gongXun?.zhi ?? 0));
@@ -233,7 +250,13 @@ export const useAuthStore = create<AuthState>()(
           return { ok: false, msg: "仙元密钥错误" };
         }
 
-        set({ isLoggedIn: true, currentDaoHao: ming, moShi: "local" });
+        set({
+          isLoggedIn: true,
+          currentDaoHao: ming,
+          moShi: "local",
+          shiGuanLiYuan: false,
+          quanXian: [],
+        });
         writeCurrentDaoHao(ming);
         const xiuShiStore = useXiuShiStore.getState();
         xiuShiStore.setXiuShi(user.xiuShiData);
@@ -245,7 +268,13 @@ export const useAuthStore = create<AuthState>()(
         if (get().moShi === "server") {
           await qingQiuJieKou("/api/auth/logout", { method: "POST" });
         }
-        set({ isLoggedIn: false, currentDaoHao: null, moShi: null });
+        set({
+          isLoggedIn: false,
+          currentDaoHao: null,
+          moShi: null,
+          shiGuanLiYuan: false,
+          quanXian: [],
+        });
         writeCurrentDaoHao(null);
       },
 
@@ -310,6 +339,8 @@ export const useAuthStore = create<AuthState>()(
               currentDaoHao: null,
               moShi: null,
               cunDangBanBen: 0,
+              shiGuanLiYuan: false,
+              quanXian: [],
             });
             writeCurrentDaoHao(null);
             return;
@@ -326,6 +357,8 @@ export const useAuthStore = create<AuthState>()(
             currentDaoHao: daoHao,
             moShi: "server",
             cunDangBanBen: Number(tiWen.banBen) || 0,
+            shiGuanLiYuan: tiWen.shiGuanLiYuan === true,
+            quanXian: Array.isArray(tiWen.quanXian) ? (tiWen.quanXian as string[]) : [],
           });
           writeCurrentDaoHao(daoHao);
           const x = guiFanHuaCunDang(tiWen.cunDang);
@@ -375,12 +408,24 @@ export const useAuthStore = create<AuthState>()(
         const users = readAllUsers();
         const user = users.find((u) => u.daoHao === daoHao);
         if (!user) {
-          set({ isLoggedIn: false, currentDaoHao: null, moShi: null });
+          set({
+            isLoggedIn: false,
+            currentDaoHao: null,
+            moShi: null,
+            shiGuanLiYuan: false,
+            quanXian: [],
+          });
           writeCurrentDaoHao(null);
           return;
         }
 
-        set({ isLoggedIn: true, currentDaoHao: user.daoHao, moShi: get().moShi ?? "local" });
+        set({
+          isLoggedIn: true,
+          currentDaoHao: user.daoHao,
+          moShi: get().moShi ?? "local",
+          shiGuanLiYuan: false,
+          quanXian: [],
+        });
 
         const xiuShiStore = useXiuShiStore.getState();
         xiuShiStore.setXiuShi(user.xiuShiData);

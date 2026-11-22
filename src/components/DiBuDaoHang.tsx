@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { useAuthStore } from "@/store/authStore";
 import { getChengHu } from "@/constants/chengHu";
 
 /**
@@ -51,6 +52,14 @@ export default function DiBuDaoHang() {
   const fuDiYiMin = useXiuShiStore((s) => s.fuDiYiMin);
   const fuDiMingCheng = useXiuShiStore((s) => s.fuDiMingCheng);
   const chengHu = getChengHu(zhuanShu);
+  // 天意（管理员）额外多一个入口
+  const shiGuanLiYuan = useAuthStore((s) => s.shiGuanLiYuan);
+  const navItems = shiGuanLiYuan
+    ? [
+        ...NAV_ITEMS,
+        { key: "tian-yi", name: "天意", path: "/tian-yi", icon: "☯" },
+      ]
+    : NAV_ITEMS;
 
   // 首个 Tab 动态读取出生地；福地遗民则显示福地名
   const shouGeTabMing = fuDiYiMin ? fuDiMingCheng : chuShengQuYu;
@@ -82,7 +91,7 @@ export default function DiBuDaoHang() {
           </div>
         </div>
         <div className="flex items-center justify-around h-16">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = isActive(item.path);
             const biaoShi = item.key === "dong-tian" ? shouGeTabMing : item.name;
             return (

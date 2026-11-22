@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { quPrisma, shuJuKuJiuXu, ShuJuKuWeiPeiZhiError } from "@/lib/db";
 import { jiaoYanMiYao } from "@/lib/miMa";
 import { sheZhiHuiHua } from "@/lib/huiHua";
+import { jieXiGuanLiYuan } from "@/lib/guanLiYuan";
 
 /**
  * 登录：接入仙网
@@ -52,12 +53,16 @@ export async function POST(request: Request) {
 
     await sheZhiHuiHua(yongHu.daoHao);
 
+    const shenFen = await jieXiGuanLiYuan(yongHu.daoHao);
+
     return NextResponse.json({
       ok: true,
       daoHao: yongHu.daoHao,
       cunDang: yongHu.cunDang,
       gongXun: yongHu.gongXun,
       banBen: yongHu.banBen,
+      shiGuanLiYuan: shenFen.shiGuanLiYuan,
+      quanXian: shenFen.quanXian,
       msg: "接入仙网成功",
     });
   } catch (e) {
