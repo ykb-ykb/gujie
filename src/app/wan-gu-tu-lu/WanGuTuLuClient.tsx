@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import WarningBanner from "@/components/WarningBanner";
@@ -424,7 +424,11 @@ function ShaiXuanLan({
 }
 
 // ========== 主页面 ==========
-export default function WanGuTuLuPage() {
+export default function WanGuTuLuPage({
+  fenLeiSuoYin,
+}: {
+  fenLeiSuoYin?: ReactNode;
+}) {
   const [zhuanShu, setZhuanShu] = useState<string>("all");
   const [leiXing, setLeiXing] = useState<string>("all");
   const [liuPai, setLiuPai] = useState<string>("all");
@@ -509,14 +513,10 @@ export default function WanGuTuLuPage() {
           <p className="font-mono text-xs text-[var(--xian-muted)] tracking-[0.2em]">
             天下蛊虫，尽在掌中
           </p>
-          <Link
-            href="/lian-gu-pu"
-            className="mt-2 inline-block font-mono text-[11px] text-[var(--xian-gold)] hover:underline"
-          >
-            炼蛊谱 · 反查合炼与喂养 →
-          </Link>
         </div>
       </motion.div>
+
+      {fenLeiSuoYin}
 
       {/* 主内容区：左侧筛选 + 右侧网格 */}
       <div className="flex-1 px-4 py-4 max-w-6xl mx-auto w-full">
