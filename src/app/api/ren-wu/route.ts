@@ -42,6 +42,7 @@ function yingSheRenWu(hang: {
   jieQuZhe: string[];
   niMing: boolean;
   fuYan: string | null;
+  createdAt: Date;
 }): FaBuRenWu {
   return {
     id: hang.id,
@@ -59,17 +60,29 @@ function yingSheRenWu(hang: {
     jieQuZhe: hang.jieQuZhe,
     niMing: hang.niMing,
     fuYan: hang.fuYan ?? undefined,
+    createdAt: hang.createdAt.toISOString(),
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!shuJuKuJiuXu()) return weiPeiZhi();
   const huiHua = await duHuiHua();
   if (!huiHua) {
     return NextResponse.json({ error: "未接入仙网。" }, { status: 401 });
   }
+  const id = new URL(request.url).searchParams.get("id");
   try {
     const prisma = quPrisma();
+    if (id) {
+      const hang = await prisma.faBuRenWu.findUnique({ where: { id } });
+      if (!hang) {
+        return NextResponse.json(
+          { error: "敕令不存在或已被撤销。" },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json({ ok: true, renWu: yingSheRenWu(hang) });
+    }
     const lieBiao = await prisma.faBuRenWu.findMany({
       orderBy: { createdAt: "desc" },
       take: 200,

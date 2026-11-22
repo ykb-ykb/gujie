@@ -17,6 +17,8 @@ export interface FaBuRenWu {
   niMing: boolean;
   /** 附言（≤30字，可选，须为原著语境，禁止真实世界信息） */
   fuYan?: string;
+  /** 颁布时间（服务端 ISO 字符串；旧数据/本地记录可能缺省） */
+  createdAt?: string;
 }
 
 // 颁布任务规则

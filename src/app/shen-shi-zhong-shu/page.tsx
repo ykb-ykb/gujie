@@ -11,6 +11,7 @@ import QuYuZhuTiGuanLi from "@/components/QuYuZhuTiGuanLi";
 import QuYuBeiJing from "@/components/QuYuBeiJing";
 import QuanJuSouSuo from "@/components/QuanJuSouSuo";
 import { useXiuShiStore, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
+import type { TianYiGongGao } from "@/types";
 import { getChengHu } from "@/constants/chengHu";
 import { jieXiQuYuZhuTi } from "@/constants/regionTheme";
 import {
@@ -19,7 +20,6 @@ import {
   getNengLiangYuLiang,
   getNengLiangDengJiMing,
 } from "@/constants/zhenYuan";
-import { tianYiGongGaoList } from "@/data/mock";
 import {
   BAO_HUANG_TIAN_FAN_JING_JIN_RU,
   isLiangTianShengLing,
@@ -596,6 +596,36 @@ export default function ShenShiZhongShuPage() {
   // 依据当前位置解析区域：进入幽天/魂道/暗道等深色区域时强制覆盖主题
   const quYuZhuTi = jieXiQuYuZhuTi(xiuShi.dangQianWeiZhi);
 
+  // 天意公告改为读线上已发布内容；取不到就不显示，不再使用假公告。
+  const [gongGaoList, setGongGaoList] = useState<TianYiGongGao[]>([]);
+  useEffect(() => {
+    let quXiao = false;
+    void (async () => {
+      try {
+        const r = await fetch("/api/tian-yi/gong-gao", { cache: "no-store" });
+        if (!r.ok) return;
+        const j = (await r.json()) as {
+          gongGao?: { id: string; tianYiGongGao: string; faBuShiJian: string }[];
+        };
+        if (quXiao) return;
+        setGongGaoList(
+          (j.gongGao ?? []).map((g) => ({
+            id: g.id,
+            neiRong: g.tianYiGongGao,
+            faBuShiJian: g.faBuShiJian,
+            yiFaBu: true,
+            yiErCiQueRen: true,
+          }))
+        );
+      } catch {
+        // 公告属于附加信息，失败时不打断主界面
+      }
+    })();
+    return () => {
+      quXiao = true;
+    };
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20 relative overflow-hidden">
       {/* 地域底纹：南疆绿意 / 西漠黄沙 / 东海潮光 / 北原苍草 / 中洲青石 */}
@@ -608,7 +638,7 @@ export default function ShenShiZhongShuPage() {
       <WarningBanner variant="green" />
 
       {/* 1.5 天意全服公告滚动横幅 */}
-      <TianYiGongGaoBanner gongGaoList={tianYiGongGaoList} />
+      <TianYiGongGaoBanner gongGaoList={gongGaoList} />
 
       {/* 2. 仙网连接状态栏 */}
       <XianWangStatus />

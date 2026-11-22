@@ -1,17 +1,19 @@
 "use client";
 
-import { Suspense, useState, useMemo } from "react";
+import { Suspense, useCallback, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
-import { chiLingList as initialChiLingList, getShiLiByMingCheng } from "@/data/mock";
-import type { TianDaoChiLing, HuoBiLeiXing } from "@/types";
+import { getShiLiByMingCheng } from "@/data/mock";
+import type { TianDaoChiLing, HuoBiLeiXing, FaBuRenWu } from "@/types";
 import { ChiLingDengJi, ChiLingZhuangTai, CHI_LING_DENG_JI_YAN_SE } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { useAuthStore } from "@/store/authStore";
 import { jiaoYanFaBuDengJi } from "@/lib/renWuGuiZe";
+import { yingSheChiLing } from "@/lib/chiLingZhuanHuan";
 import {
   BAO_HUANG_TIAN_FAN_JING_JIN_RU,
   isLiangTianShengLing,
@@ -370,7 +372,7 @@ function TianDaoChiLingPageContent() {
   const searchParams = useSearchParams();
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const chuShengQuYu = useXiuShiStore((s) => s.chuShengQuYu);
-  const consumeHuoBi = useXiuShiStore((s) => s.consumeHuoBi);
+  const moShi = useAuthStore((s) => s.moShi);
   const [dengJi, setDengJi] = useState<string>("all");
   const [zhuangTai, setZhuangTai] = useState<string>("all");
   const [quYu, setQuYu] = useState<string>("全部");
@@ -401,8 +403,45 @@ function TianDaoChiLingPageContent() {
   const [tiShiType, setTiShiType] = useState<"success" | "error">("success");
   const [showTiShi, setShowTiShi] = useState(false);
 
-  // 敕令列表（本地 state，支持用户发布新任务）
-  const [chiLingState, setChiLingState] = useState<TianDaoChiLing[]>(initialChiLingList);
+  // 敕令列表（全服真实数据，来自 /api/ren-wu）
+  const [chiLingState, setChiLingState] = useState<TianDaoChiLing[]>([]);
+  const [lieBiaoJiaZai, setLieBiaoJiaZai] = useState(true);
+  const [lieBiaoCuoWu, setLieBiaoCuoWu] = useState("");
+  const [zhengZaiFaBu, setZhengZaiFaBu] = useState(false);
+
+  // 本地离线模式不展示全服敕令
+  const keJianChiLing = useMemo(
+    () => (moShi === "server" ? chiLingState : []),
+    [moShi, chiLingState],
+  );
+
+  // ===== 拉取全服敕令（仅服务端模式） =====
+  const laQuChiLing = useCallback(async () => {
+    try {
+      const xiangYing = await fetch("/api/ren-wu", { cache: "no-store" });
+      const shuJu = await xiangYing.json().catch(() => ({}));
+      if (!xiangYing.ok) {
+        setChiLingState([]);
+        setLieBiaoCuoWu(shuJu?.error ?? "敕令台神识紊乱，未能取回敕令。");
+        return;
+      }
+      const lieBiao: FaBuRenWu[] = Array.isArray(shuJu?.renWuList) ? shuJu.renWuList : [];
+      setChiLingState(lieBiao.map(yingSheChiLing));
+      setLieBiaoCuoWu("");
+    } catch {
+      setChiLingState([]);
+      setLieBiaoCuoWu("敕令台神识紊乱，未能取回敕令。");
+    } finally {
+      setLieBiaoJiaZai(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (moShi !== "server") return;
+    void (async () => {
+      await laQuChiLing();
+    })();
+  }, [moShi, laQuChiLing]);
 
   const handleBaoHuangTian = () => {
     if (!bhtKeRu) {
@@ -423,8 +462,9 @@ function TianDaoChiLingPageContent() {
     setShowFaBu(true);
   };
 
-  // ===== 颁布仙令：提交 =====
+  // ===== 颁布仙令：提交（走全服真实颁布链路） =====
   const handleFaBu = () => {
+    if (zhengZaiFaBu) return;
     // 字段校验
     if (!biaoTi.trim()) {
       showError("请填写任务标题。");
@@ -455,64 +495,28 @@ function TianDaoChiLingPageContent() {
       return;
     }
 
-    // 余额校验
-    const chiYou = huoBiLeiXing === "仙元石" ? xiuShi.xianYuanShi : xiuShi.yuanShi;
-    if (chiYou < shuLiang) {
-      showError(`${huoBiLeiXing}不足，无法托管报酬（当前持有 ${chiYou}）。`);
-      return;
-    }
-
-    // 扣除托管押金
-    if (!consumeHuoBi(huoBiLeiXing, shuLiang)) {
-      showError("扣除托管押金失败。");
-      return;
-    }
-
-    // 生成新敕令
-    const now = new Date();
-    const shiJianStr = `${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
-    const xinId = `fb-${now.getTime()}`;
-    // 生成代号：按等级前缀 + 时间戳后3位
-    const dengJiQianZhui =
-      fengXianDengJi === ChiLingDengJi.FAN_DAO
-        ? "凡道-C"
-        : fengXianDengJi === ChiLingDengJi.XIAN_DAO
-        ? "仙道-E"
-        : "生死局-S";
-    const daiHao = `${dengJiQianZhui}-${String(now.getTime()).slice(-3)}`;
-
-    // 推荐境界：根据风险等级自动生成
-    let tuiJianJingJie = "二转初阶以上";
-    if (fengXianDengJi === ChiLingDengJi.XIAN_DAO) {
-      tuiJianJingJie = "四转初阶以上";
-    } else if (fengXianDengJi === ChiLingDengJi.SHENG_SI_JU) {
-      tuiJianJingJie = "六转蛊仙";
-    }
-
-    const xinChiLing: TianDaoChiLing = {
-      id: xinId,
-      daiHao,
-      fengXianDengJi,
-      biaoTi: biaoTi.trim(),
-      weiTuoRen: xiuShi.mingCheng,
-      weiTuoShiLi: xiuShi.suoShuShiLi,
-      muBiaoQuYu,
-      baoChou: `${shuLiang}块${huoBiLeiXing}`,
-      qingBaoTiShi: miaoShu.trim().slice(0, 50) + (miaoShu.trim().length > 50 ? "…" : ""),
-      tuiJianJingJie,
-      zhuangTai: ChiLingZhuangTai.DAI_LING_QU,
-      jieZhiShiJian: "一月后",
-      faBuRen: xiuShi.xianJiBianHao,
-      faBuShiJian: shiJianStr,
-      tuoGuanYaJin: shuLiang,
-    };
-
-    // 插入列表最前面
-    setChiLingState((prev) => [xinChiLing, ...prev]);
-
-    // 关闭弹层，显示成功提示
-    setShowFaBu(false);
-    showSuccess(`仙令颁布成功！已托管 ${shuLiang} 块${huoBiLeiXing}作为押金。`);
+    setZhengZaiFaBu(true);
+    void (async () => {
+      const jieGuo = await useXiuShiStore.getState().faBuRenWu({
+        biaoTi: biaoTi.trim(),
+        miaoShu: miaoShu.trim(),
+        muBiaoQuYu,
+        fengXianDengJi,
+        niMing: false,
+        youXiaoQi: "30",
+        xianDingJingJie: "",
+        baoChouShuLiang: shuLiang,
+        huoBiLeiXing,
+      });
+      setZhengZaiFaBu(false);
+      if (!jieGuo.ok) {
+        showError(jieGuo.msg);
+        return;
+      }
+      setShowFaBu(false);
+      showSuccess(jieGuo.msg);
+      await laQuChiLing();
+    })();
   };
 
   // ===== 提示工具 =====
@@ -532,7 +536,7 @@ function TianDaoChiLingPageContent() {
   // 筛选逻辑
   const filteredList = useMemo(() => {
     const ci = souSuoCi.trim().toLowerCase();
-    return chiLingState.filter((item) => {
+    return keJianChiLing.filter((item) => {
       // 默认仅显示公开与当前势力专属；已接取的旧势力任务保留放弃入口
       if (
         item.xianDingShiLi &&
@@ -566,7 +570,7 @@ function TianDaoChiLingPageContent() {
     quYu,
     fanWei,
     souSuoCi,
-    chiLingState,
+    keJianChiLing,
     dangQianShiLiId,
     xiuShi.zaiBanChiLing,
   ]);
@@ -667,11 +671,19 @@ function TianDaoChiLingPageContent() {
             >
               <div className="text-3xl text-[var(--xian-line)] mb-3">◈</div>
               <p className="font-mono text-sm text-[var(--xian-muted)] tracking-wider">
-                {souSuoCi.trim()
-                  ? TIAN_DAO_MANG_MANG_WU_JIE_GUO
-                  : fanWei === "ben-shi-li" && !youZhuanShuRenWu
-                    ? "中立与散修势力无阵营专属敕令"
-                    : "暂无符合条件的敕令"}
+                {moShi !== "server"
+                  ? "接入仙网后可见全服敕令"
+                  : lieBiaoJiaZai
+                    ? "翻阅天道敕令……"
+                    : lieBiaoCuoWu
+                      ? lieBiaoCuoWu
+                      : souSuoCi.trim()
+                        ? TIAN_DAO_MANG_MANG_WU_JIE_GUO
+                        : fanWei === "ben-shi-li" && !youZhuanShuRenWu
+                          ? "中立与散修势力无阵营专属敕令"
+                          : chiLingState.length === 0
+                            ? "天意未降敕令"
+                            : "暂无符合条件的敕令"}
               </p>
             </motion.div>
           )}
@@ -947,7 +959,8 @@ function TianDaoChiLingPageContent() {
                   <button
                     type="button"
                     onClick={handleFaBu}
-                    className="flex-1 py-2.5 font-mono text-sm tracking-wider border text-[var(--xian-paper)] hover:opacity-90 transition-all"
+                    disabled={zhengZaiFaBu}
+                    className="flex-1 py-2.5 font-mono text-sm tracking-wider border text-[var(--xian-paper)] hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{
                       borderColor: "var(--xian-gold)",
                       background: "linear-gradient(135deg, #D4AF37 0%, #C5A059 100%)",

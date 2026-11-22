@@ -2,13 +2,16 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo, Suspense } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { chiLingList, getShiLiById, getShiLiByMingCheng } from "@/data/mock";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { useAuthStore } from "@/store/authStore";
+import { yingSheChiLing } from "@/lib/chiLingZhuanHuan";
+import type { FaBuRenWu, TianDaoChiLing } from "@/types";
 import {
   ChiLingDengJi,
   ChiLingZhuangTai,
@@ -117,10 +120,56 @@ function ChiLingDetailPageContent() {
   const [tishi, setTishi] = useState<string | null>(null);
 
   const id = params.id as string;
-  const chiLing = useMemo(
+  const moShi = useAuthStore((s) => s.moShi);
+  const [fuWuQiChiLing, setFuWuQiChiLing] = useState<TianDaoChiLing | null>(null);
+  const [duQuCuoWu, setDuQuCuoWu] = useState<string | null>(null);
+
+  // server 模式读全服敕令；离线模式保留 mock 单机行为
+  const mockChiLing = useMemo(
     () => chiLingList.find((c) => c.id === id),
     [id]
   );
+  const chiLing: TianDaoChiLing | undefined =
+    moShi === "server" ? fuWuQiChiLing ?? undefined : mockChiLing;
+
+  useEffect(() => {
+    if (moShi !== "server" || !id) return;
+    void (async () => {
+      try {
+        const xiangYing = await fetch(
+          `/api/ren-wu?id=${encodeURIComponent(id)}`,
+          { cache: "no-store" }
+        );
+        const shuJu = await xiangYing.json().catch(() => ({}));
+        if (!xiangYing.ok) {
+          setFuWuQiChiLing(null);
+          setDuQuCuoWu(
+            xiangYing.status === 404
+              ? "敕令不存在或已被撤销"
+              : (shuJu?.error ?? "敕令读取失败。")
+          );
+          return;
+        }
+        if (!shuJu?.renWu) {
+          setFuWuQiChiLing(null);
+          setDuQuCuoWu("敕令读取失败。");
+          return;
+        }
+        setFuWuQiChiLing(yingSheChiLing(shuJu.renWu as FaBuRenWu));
+        setDuQuCuoWu(null);
+      } catch {
+        setFuWuQiChiLing(null);
+        setDuQuCuoWu("敕令读取失败，请稍后再试。");
+      }
+    })();
+  }, [moShi, id]);
+
+  // 云端接令/结算接口尚未接入：server 模式下不调用本地动作，避免假成功
+  const yunDuanWeiJieRu = moShi === "server";
+  const tiShiYunDuanWeiJieRu = () => {
+    setTishi("云端接令尚在接入，暂不可操作");
+    setTimeout(() => setTishi(null), 3000);
+  };
 
   // 是否已接取
   const isAccepted = xiuShi.zaiBanChiLing.includes(id);
@@ -192,6 +241,10 @@ function ChiLingDetailPageContent() {
 
   // 接取敕令
   const handleAccept = () => {
+    if (yunDuanWeiJieRu) {
+      tiShiYunDuanWeiJieRu();
+      return;
+    }
     if (!chiLing || isAccepted) return;
     const jieGuo = acceptChiLing(chiLing.id, chiLing.tuiJianJingJie, chiLing.fengXianDengJi);
     if (!jieGuo.ok) {
@@ -206,6 +259,11 @@ function ChiLingDetailPageContent() {
 
   // 放弃敕令
   const handleFangQi = () => {
+    if (yunDuanWeiJieRu) {
+      setShowFangQiConfirm(false);
+      tiShiYunDuanWeiJieRu();
+      return;
+    }
     if (!chiLing || !isAccepted) return;
     fangQiChiLing(chiLing.id);
     setShowFangQiConfirm(false);
@@ -213,6 +271,10 @@ function ChiLingDetailPageContent() {
 
   // 提交完成
   const handleSubmit = () => {
+    if (yunDuanWeiJieRu) {
+      tiShiYunDuanWeiJieRu();
+      return;
+    }
     if (!chiLing || !isAccepted) return;
     const jieGuo = wanChengChiLing(chiLing.id);
     if (!jieGuo.ok) {
@@ -225,7 +287,39 @@ function ChiLingDetailPageContent() {
     setTimeout(() => setShowSuccess(false), 3000);
   };
 
-  // 敕令不存在
+  // server 模式：读取中 / 读取失败（404 才判定敕令不存在）
+  if (moShi === "server" && !chiLing) {
+    const youCuoWu = Boolean(duQuCuoWu);
+    const yanSe = youCuoWu ? "var(--xian-danger)" : "var(--xian-muted)";
+    return (
+      <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
+        <WarningBanner variant={youCuoWu ? "blood" : "gold"} />
+        <div className="flex-1 flex flex-col items-center justify-center px-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className="text-center"
+          >
+            <div className="text-4xl mb-4" style={{ color: yanSe }}>
+              {youCuoWu ? "⚠" : "◈"}
+            </div>
+            <p className="font-mono text-sm mb-4" style={{ color: yanSe }}>
+              {duQuCuoWu ?? "读取敕令中…"}
+            </p>
+            {youCuoWu && (
+              <GuButton variant="ghost" onClick={() => router.back()}>
+                返回敕令列表
+              </GuButton>
+            )}
+          </motion.div>
+        </div>
+        <DiBuDaoHang />
+      </div>
+    );
+  }
+
+  // 敕令不存在（离线模式读 mock 未命中）
   if (!chiLing) {
     return (
       <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
