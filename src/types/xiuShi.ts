@@ -66,6 +66,10 @@ export interface XiuShi {
   chuShen: ChuShenLeiXing;
   /** 所属势力 */
   suoShuShiLi: string;
+  /** 籍贯五域（游戏化补全；旧档缺省按空值兼容） */
+  suoShuWuYu?: string;
+  /** 所属势力 ID（对应 shiLiData；旧档缺省按空值兼容） */
+  suoShuShiLiId?: string;
   /** 当前转数 */
   zhuanShu: number;
   /** 小境界 */
@@ -130,6 +134,8 @@ export interface XiuShi {
   chouHenLieBiao: ChouHenDuiXiang[];
   /** 当前接取的敕令ID列表 */
   zaiBanChiLing: string[];
+  /** 已结算完成的常驻敕令ID（游戏化补全；旧档缺省按空值兼容，防止重复领取） */
+  yiWanChengChiLing?: string[];
   /** 香火愿力（与现实货币、仙元石/元石完全隔离） */
   xiangHuoYuanLi: number;
   /** 当前供奉称号 */

@@ -25,7 +25,8 @@ export function guiFanHuaCunDang(raw: unknown): XiuShi | null {
     zhuanShu: Math.max(1, Math.floor(num(r.zhuanShu, 1))),
     yuanShi: Math.max(0, Math.floor(num(r.yuanShi, 0))),
     xianYuanShi: Math.max(0, Math.floor(num(r.xianYuanShi, 0))),
-    shengWangZhi: Math.max(0, Math.floor(num(r.shengWangZhi, 0))),
+    // 声望允许负值（魔道出身初始 -20），只取整、不钳制
+    shengWangZhi: Math.trunc(num(r.shengWangZhi, 0)),
     shouYuanShengYu: Math.max(0, Math.floor(num(r.shouYuanShengYu, 0))),
     xiangHuoYuanLi: Math.max(0, Math.floor(num(r.xiangHuoYuanLi, 0))),
     qiYun: Math.max(0, Math.floor(num(r.qiYun, 0))),
@@ -37,6 +38,7 @@ export function guiFanHuaCunDang(raw: unknown): XiuShi | null {
     daoHenLieBiao: arr(r.daoHenLieBiao),
     chouHenLieBiao: arr(r.chouHenLieBiao),
     zaiBanChiLing: arr<string>(r.zaiBanChiLing),
+    yiWanChengChiLing: arr<string>(r.yiWanChengChiLing),
   };
 }
 

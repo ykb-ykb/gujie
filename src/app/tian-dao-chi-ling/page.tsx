@@ -7,7 +7,7 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
-import { getShiLiByMingCheng } from "@/data/mock";
+import { chiLingList, getShiLiByMingCheng } from "@/data/mock";
 import type { TianDaoChiLing, HuoBiLeiXing, FaBuRenWu } from "@/types";
 import { ChiLingDengJi, ChiLingZhuangTai, CHI_LING_DENG_JI_YAN_SE } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
@@ -104,6 +104,11 @@ function ChiLingCard({ chiLing, index }: { chiLing: TianDaoChiLing; index: numbe
             >
               {chiLing.fengXianDengJi}
             </span>
+            {chiLing.id.startsWith("cl-") && (
+              <span className="px-1.5 py-0.5 border border-[var(--xian-primary)]/60 font-mono text-[10px] tracking-wider text-[var(--xian-primary)]">
+                天庭常驻
+              </span>
+            )}
             {chiLing.xianDingShiLi && (
               <span className="px-1.5 py-0.5 border border-[var(--xian-gold)]/60 font-mono text-[10px] tracking-wider text-[var(--xian-gold)]">
                 势力专属 · 游戏化补全
@@ -409,11 +414,29 @@ function TianDaoChiLingPageContent() {
   const [lieBiaoCuoWu, setLieBiaoCuoWu] = useState("");
   const [zhengZaiFaBu, setZhengZaiFaBu] = useState(false);
 
-  // 本地离线模式不展示全服敕令
-  const keJianChiLing = useMemo(
-    () => (moShi === "server" ? chiLingState : []),
-    [moShi, chiLingState],
+  // 天庭常驻敕令（内置任务，本地存档结算）：公开 + 本势力专属
+  const guanFangChiLing = useMemo(
+    () =>
+      chiLingList
+        .filter(
+          (item) =>
+            (!item.xianDingShiLi || item.xianDingShiLi === dangQianShiLiId) &&
+            !(xiuShi.yiWanChengChiLing ?? []).includes(item.id),
+        )
+        .map((item) =>
+          xiuShi.zaiBanChiLing.includes(item.id)
+            ? { ...item, zhuangTai: ChiLingZhuangTai.JIN_XING_ZHONG }
+            : item,
+        ),
+    [dangQianShiLiId, xiuShi.zaiBanChiLing, xiuShi.yiWanChengChiLing],
   );
+
+  // 全服敕令（服务端）与天庭常驻敕令合并展示；离线仅展示常驻敕令
+  const keJianChiLing = useMemo(() => {
+    if (moShi !== "server") return guanFangChiLing;
+    const yiYou = new Set(chiLingState.map((item) => item.id));
+    return [...chiLingState, ...guanFangChiLing.filter((item) => !yiYou.has(item.id))];
+  }, [moShi, chiLingState, guanFangChiLing]);
 
   // ===== 拉取全服敕令（仅服务端模式） =====
   const laQuChiLing = useCallback(async () => {
@@ -672,7 +695,7 @@ function TianDaoChiLingPageContent() {
               <div className="text-3xl text-[var(--xian-line)] mb-3">◈</div>
               <p className="font-mono text-sm text-[var(--xian-muted)] tracking-wider">
                 {moShi !== "server"
-                  ? "接入仙网后可见全服敕令"
+                  ? "天意未降敕令"
                   : lieBiaoJiaZai
                     ? "翻阅天道敕令……"
                     : lieBiaoCuoWu

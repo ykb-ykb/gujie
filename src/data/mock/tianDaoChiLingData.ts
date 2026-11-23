@@ -212,6 +212,12 @@ const ZHUAN_SHU_REN_WU_BIAO_TI: Record<string, string> = {
   "shi-li-wu-jia": "清缴武家辖地魔修据点",
   "shi-li-luo-jia": "巡视罗家山石防线",
   "shi-li-huang-jin-jia-zu": "护送黄金家族王庭商队",
+  "shi-li-hei-jia": "巡查黑家黑牢外围",
+  "shi-li-liu-jia": "护送刘家部族商队",
+  "shi-li-ye-lv-jia": "巡视耶律家牧地",
+  "shi-li-fang-jia": "守护天露绿洲水源",
+  "shi-li-shen-jia": "清查沈家海域暗流",
+  "shi-li-song-jia": "护送宋家东海船队",
 };
 
 const ZHUAN_SHU_WEN_ZI: Record<number, string> = {

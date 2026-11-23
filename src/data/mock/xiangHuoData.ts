@@ -50,12 +50,12 @@ export const xiangHuoDangWeiList: XiangHuoDangWei[] = [
   },
 ];
 
-// ========== 香火愿力消耗场景（37.8 节，保持第三十一章 31.4 节） ==========
+// ========== 香火愿力纪念兑换（游戏化补全：纯纪念，不涉数值与战力） ==========
 
 export const xiangHuoXiaoHaoChangJingList: XiangHuoXiaoHaoChangJing[] = [
   {
     key: "gongFengChengHao",
-    mingCheng: "供奉称号",
+    mingCheng: "香火称号",
     haoFei: 30,
     shuoMing: "燃香得号，名录留名，称号随仙籍长存。",
     tuBiao: "◈",
@@ -64,29 +64,22 @@ export const xiangHuoXiaoHaoChangJingList: XiangHuoXiaoHaoChangJing[] = [
     key: "xianWangGuangXiao",
     mingCheng: "仙网光效",
     haoFei: 100,
-    shuoMing: "仙籍编号获暗金光晕，于传讯、名录中可见。",
+    shuoMing: "仙籍编号获暗金光晕，纯视觉纪念，不影响任何判定。",
     tuBiao: "✦",
   },
   {
-    key: "kuaYuChuanXun",
-    mingCheng: "跨域传讯",
-    haoFei: 10,
-    shuoMing: "界壁脆弱之际，以愿力护持一道跨域传讯。",
-    tuBiao: "✉",
-  },
-  {
-    key: "yunLuoFuHuo",
-    mingCheng: "陨落复活",
-    haoFei: 500,
-    shuoMing: "身死道消之时，以香火愿力接引残魂重归仙网。",
-    tuBiao: "卍",
-  },
-  {
-    key: "tianYiChuiXun",
-    mingCheng: "天意垂询",
+    key: "xinHuoHuiJi",
+    mingCheng: "纪念徽记",
     haoFei: 50,
-    shuoMing: "向天意问一次世界动向，得一条未公开情报。",
-    tuBiao: "◎",
+    shuoMing: "于仙籍页展示一枚香火徽记，仅作纪念。",
+    tuBiao: "❖",
+  },
+  {
+    key: "xiangHuoZhi",
+    mingCheng: "香火志",
+    haoFei: 200,
+    shuoMing: "在仙籍香火志中记一笔，永久展示，不涉战力。",
+    tuBiao: "卷",
   },
 ];
 

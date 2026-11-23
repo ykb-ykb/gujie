@@ -51,14 +51,14 @@ export default function XiangHuoDuiHuanPage() {
               天意香火
             </h1>
             <p className="font-mono text-xs text-[var(--xian-muted)] tracking-[0.2em]">
-              愿力兑换 · 有尽之用
+              纪念兑换 · 不涉数值
             </p>
           </div>
           <Link
             href="/xian-ji/xiang-huo"
             className="font-mono text-[10px] text-[var(--xian-gold)] hover:text-[var(--xian-bright-gold)] transition-colors pt-1"
           >
-            ‹ 燃香供奉
+            ‹ 施舍香火
           </Link>
         </div>
       </motion.div>
@@ -164,9 +164,8 @@ export default function XiangHuoDuiHuanPage() {
         {/* 隔离说明 */}
         <GuCard className="p-4">
           <p className="font-mono text-[10px] text-[var(--xian-muted)]/70 leading-relaxed">
-            香火愿力，于兑换场景中亦名「天道愿力」——此「天道」指世界法则之回馈，
-            非天意所赐。香火愿力与现实货币、仙元石、元石完全隔离，仅可用于上述场景；
-            不可兑换仙元石、元石、蛊虫、杀招传承、境界突破材料。
+            香火愿力来自自愿施舍，是纪念性回馈。此处仅可兑换不影响数值的纪念内容；
+            不可兑换仙元石、元石、蛊虫、杀招传承、境界突破材料，也不提供战力、资源或概率优势。
           </p>
         </GuCard>
       </div>

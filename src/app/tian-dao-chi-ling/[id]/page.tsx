@@ -159,8 +159,12 @@ function ChiLingDetailPageContent() {
     () => chiLingList.find((c) => c.id === id),
     [id]
   );
+  // 天庭常驻敕令（内置 mock）在服务端模式下也走本地存档结算；
+  // 全服玩家颁布的敕令仍以服务端状态为准。
+  const shiGuanFang =
+    moShi !== "server" || (!fuWuQiChiLing && Boolean(mockChiLing));
   const chiLing: TianDaoChiLing | undefined =
-    moShi === "server" ? fuWuQiChiLing ?? undefined : mockChiLing;
+    moShi === "server" ? fuWuQiChiLing ?? mockChiLing ?? undefined : mockChiLing;
 
   // server 模式：读取/刷新单条敕令详情（接口内部会顺带结算逾期未确认的敕令）
   const laQuXiangQing = useCallback(async () => {
@@ -180,14 +184,17 @@ function ChiLingDetailPageContent() {
   }, [moShi, id]);
 
   // 当前是否已接取：server 以当前接令人为准；历史接取记录不能用于鉴权
-  const isAccepted =
-    moShi === "server"
-      ? Boolean(dangQianDaoHao && chiLing?.dangQianJieQuZhe === dangQianDaoHao)
-      : xiuShi.zaiBanChiLing.includes(id);
+  const isAccepted = shiGuanFang
+    ? xiuShi.zaiBanChiLing.includes(id)
+    : Boolean(dangQianDaoHao && chiLing?.dangQianJieQuZhe === dangQianDaoHao);
+  // 常驻敕令为一次性任务，已结算后不再重复接取
+  const yiWanCheng =
+    shiGuanFang && (xiuShi.yiWanChengChiLing ?? []).includes(id);
 
   // 是否为颁布者本人：以服务端返回的 faBuZheDaoHao 判定
   const shiFaBuZhe = Boolean(
     moShi === "server" &&
+      !shiGuanFang &&
       dangQianDaoHao &&
       chiLing?.faBuZheDaoHao &&
       chiLing.faBuZheDaoHao === dangQianDaoHao
@@ -208,11 +215,12 @@ function ChiLingDetailPageContent() {
   // 当前显示状态
   const displayZhuangTai: ChiLingZhuangTai = useMemo(() => {
     if (!chiLing) return ChiLingZhuangTai.DAI_LING_QU;
-    // server 模式状态完全以服务端为准，不做本地改写
-    if (moShi === "server") return chiLing.zhuangTai;
+    // 全服敕令状态完全以服务端为准；常驻敕令按本地存档推进
+    if (moShi === "server" && !shiGuanFang) return chiLing.zhuangTai;
+    if (yiWanCheng) return ChiLingZhuangTai.YI_WAN_CHENG;
     if (isAccepted) return ChiLingZhuangTai.JIN_XING_ZHONG;
     return chiLing.zhuangTai;
-  }, [chiLing, isAccepted, moShi]);
+  }, [chiLing, isAccepted, moShi, shiGuanFang, yiWanCheng]);
 
   // 卡片 variant
   const cardVariant = useMemo(() => {
@@ -312,14 +320,14 @@ function ChiLingDetailPageContent() {
 
   // 撤销自己颁布、尚无人接取的敕令（托管报酬退回，手续费不退）
   const handleCheXiao = () => {
-    if (moShi !== "server") return;
+    if (moShi !== "server" || shiGuanFang) return;
     if (!window.confirm("撤销后托管报酬将退回，手续费不退。确定撤销？")) return;
     void zhiXingDongZuo("che-xiao");
   };
 
   // 接取敕令
   const handleAccept = () => {
-    if (moShi === "server") {
+    if (moShi === "server" && !shiGuanFang) {
       void zhiXingDongZuo("jie-qu");
       return;
     }
@@ -337,7 +345,7 @@ function ChiLingDetailPageContent() {
 
   // 放弃敕令
   const handleFangQi = () => {
-    if (moShi === "server") {
+    if (moShi === "server" && !shiGuanFang) {
       setShowFangQiConfirm(false);
       void zhiXingDongZuo("fang-qi");
       return;
@@ -349,7 +357,7 @@ function ChiLingDetailPageContent() {
 
   // 提交完成
   const handleSubmit = () => {
-    if (moShi === "server") {
+    if (moShi === "server" && !shiGuanFang) {
       void zhiXingDongZuo("ti-jiao");
       return;
     }
@@ -738,7 +746,7 @@ function ChiLingDetailPageContent() {
           transition={{ duration: 0.4, delay: 0.5 }}
           className="flex gap-3 pt-2"
         >
-          {moShi === "server" ? (
+          {moShi === "server" && !shiGuanFang ? (
             <>
               {/* 招募中 · 未接取 */}
               {fuWuQiZhuangTai === ChiLingZhuangTai.DAI_LING_QU &&
@@ -866,6 +874,15 @@ function ChiLingDetailPageContent() {
                   </GuButton>
                 )}
             </>
+          ) : yiWanCheng ? (
+            <GuButton
+              variant="ghost"
+              size="lg"
+              onClick={() => router.back()}
+              className="flex-1"
+            >
+              已完成 · 返回敕令列表
+            </GuButton>
           ) : !isAccepted ? (
             <>
               <GuButton

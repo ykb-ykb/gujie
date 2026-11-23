@@ -15,17 +15,21 @@ import type { XiuShi } from "@/types/xiuShi";
 import { ZiZhiDengJi } from "@/types";
 import { getNengLiangShangXian } from "@/constants/zhenYuan";
 import { SHI_JUE_TI_JI_CHU_YA_LI } from "@/types/jingJieTuPo";
+import {
+  quKeRuMenShiLi,
+  jieXiRuMenShiLi,
+  getShiLiChuChu,
+  type RuMenChuShenId,
+} from "@/lib/ruMenShiLi";
 
 /* ========== 类型定义 ========== */
 
 interface ChuShenXuanXiang {
-  id: string;
+  id: RuMenChuShenId;
   mingCheng: string;
   miaoShu: string;
   shengWang: number;
-  shiLi: string | null;
   xianYuanShi: number;
-  xuYaoXuanZeWuYu?: boolean;
 }
 
 /* ========== 常量定义 ========== */
@@ -35,35 +39,30 @@ const CHU_SHEN_XUAN_XIANG: ChuShenXuanXiang[] = [
   {
     id: "sanXiu",
     mingCheng: "散修",
-    miaoShu: "无势力归属，初始声望为0，可自由加入任何势力",
+    miaoShu: "无宗门家族可依，籍贯五域自择，初始声望为0",
     shengWang: 0,
-    shiLi: null,
     xianYuanShi: 0,
   },
   {
     id: "zhengDao",
     mingCheng: "正道弟子",
-    miaoShu: "初始归属天庭下宗，声望+20",
+    miaoShu: "择籍贯五域，拜入该域正道宗门，声望+20",
     shengWang: 20,
-    shiLi: "天庭下宗",
     xianYuanShi: 0,
   },
   {
     id: "moDao",
     mingCheng: "魔道传人",
-    miaoShu: "初始归属影宗外围，声望-20，但获得额外初始仙元石",
+    miaoShu: "择籍贯五域，投入影宗、僵盟等魔道势力，声望-20，另得仙元石",
     shengWang: -20,
-    shiLi: "影宗外围",
     xianYuanShi: 100,
   },
   {
     id: "jiaZu",
     mingCheng: "家族子弟",
-    miaoShu: "选择五域中的某一域，绑定该域家族",
+    miaoShu: "择籍贯五域，承袭该域家族血脉，声望+10",
     shengWang: 10,
-    shiLi: null,
     xianYuanShi: 50,
-    xuYaoXuanZeWuYu: true,
   },
 ];
 
@@ -195,6 +194,8 @@ type LiuPaiFilter = "yiKaiChuang" | "weiKaiChuang" | "quanBu";
 interface XianJiState {
   chuShen: ChuShenId | null;
   wuYu: string | null;
+  /** 已选家族/宗门 ID（散修留空） */
+  shiLiId: string | null;
   zhuXiuLiuPai: string | null;
   shiJueTi: string | null;
 }
@@ -234,6 +235,7 @@ export default function RegisterPage() {
   const [xianJi, setXianJi] = useState<XianJiState>({
     chuShen: null,
     wuYu: null,
+    shiLiId: null,
     zhuXiuLiuPai: null,
     shiJueTi: null,
   });
@@ -322,6 +324,17 @@ export default function RegisterPage() {
     [xianJi.shiJueTi],
   );
 
+  /** 当前籍贯与出身下可加入的家族/宗门 */
+  const keXuanShiLi = useMemo(
+    () => quKeRuMenShiLi(xianJi.wuYu, (xianJi.chuShen as RuMenChuShenId) || null),
+    [xianJi.wuYu, xianJi.chuShen],
+  );
+
+  const dangQianRuMenShiLi = useMemo(
+    () => keXuanShiLi.find((s) => s.id === xianJi.shiLiId) ?? null,
+    [keXuanShiLi, xianJi.shiLiId],
+  );
+
   const shaiXuanHouLiuPai = useMemo(() => {
     switch (liuPaiShaiXuan) {
       case "yiKaiChuang":
@@ -362,7 +375,9 @@ export default function RegisterPage() {
         return true;
       case 2:
         if (!xianJi.chuShen) return false;
-        if (dangQianChuShen?.xuYaoXuanZeWuYu && !xianJi.wuYu) return false;
+        if (!xianJi.wuYu) return false;
+        // 散修无势力；其余出身须在籍贯内选定家族/宗门
+        if (dangQianChuShen?.id !== "sanXiu" && !dangQianRuMenShiLi) return false;
         return true;
       case 3:
         return !!xianJi.zhuXiuLiuPai;
@@ -371,21 +386,21 @@ export default function RegisterPage() {
       default:
         return false;
     }
-  }, [dangQianBuZhou, xianJi, dangQianChuShen, yongHuMingJiaoYan, miMaJiaoYan, miMaQueRenJiaoYan]);
+  }, [dangQianBuZhou, xianJi, dangQianChuShen, dangQianRuMenShiLi, yongHuMingJiaoYan, miMaJiaoYan, miMaQueRenJiaoYan]);
 
   /* ---- 事件处理 ---- */
 
   const handleChuShenXuanZe = (id: ChuShenId) => {
-    const chuShen = CHU_SHEN_XUAN_XIANG.find((c) => c.id === id);
     setXianJi((prev) => ({
       ...prev,
       chuShen: id,
-      wuYu: chuShen?.xuYaoXuanZeWuYu ? prev.wuYu : (prev.wuYu ?? "中洲"),
+      // 换出身会改变可入势力范围，清空旧选择
+      shiLiId: null,
     }));
   };
 
   const handleWuYuXuanZe = (wuYu: string) => {
-    setXianJi((prev) => ({ ...prev, wuYu }));
+    setXianJi((prev) => ({ ...prev, wuYu, shiLiId: null }));
   };
 
   const handleLiuPaiXuanZe = (liuPaiId: string) => {
@@ -425,11 +440,24 @@ export default function RegisterPage() {
     // 初始真元：一转·乙等为 10，按资质系数放大（甲12/乙10/丙8/丁6）
     const chuShiZhenYuanShu = getNengLiangShangXian(1, ziZhiDengJi);
 
+    // 入籍势力：散修归散修联盟，其余须落在籍贯内的家族/宗门
+    const ruMen = jieXiRuMenShiLi(
+      xianJi.wuYu,
+      (xianJi.chuShen as RuMenChuShenId) || null,
+      xianJi.shiLiId,
+    );
+    if (!ruMen.ok) {
+      alert(ruMen.cuoWu ?? "请选择要加入的家族/宗门。");
+      return;
+    }
+
     const xiuShiData: XiuShi = {
       xianJiBianHao: xianJiBianHao,
       mingCheng: yongHuMing.trim(),
       chuShen: (dangQianChuShen?.mingCheng as XiuShi["chuShen"]) ?? "散修",
-      suoShuShiLi: dangQianChuShen?.shiLi ?? "散修联盟",
+      suoShuShiLi: ruMen.mingCheng,
+      suoShuShiLiId: ruMen.shiLiId,
+      suoShuWuYu: xianJi.wuYu ?? undefined,
       zhuanShu: 1,
       xiaoJingJie: "初阶",
       ziZhi: ziZhiDengJi,
@@ -745,45 +773,113 @@ export default function RegisterPage() {
                   })}
                 </div>
 
-                {/* 家族子弟：选择五域 */}
-                <AnimatePresence>
-                  {dangQianChuShen?.xuYaoXuanZeWuYu && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="overflow-hidden"
-                    >
-                      <GuCard className="p-4" variant="default">
-                        <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-3">
-                          选择籍贯·五域
-                        </h3>
-                        <div className="grid grid-cols-5 gap-2">
-                          {WU_YU_MING_CHENG.map((yu) => {
-                            const isSelected = xianJi.wuYu === yu;
+                {/* 籍贯五域：所有出身均需选择 */}
+                <GuCard className="p-4" variant="default">
+                  <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-3">
+                    选择籍贯·五域
+                  </h3>
+                  <div className="grid grid-cols-5 gap-2">
+                    {WU_YU_MING_CHENG.map((yu) => {
+                      const isSelected = xianJi.wuYu === yu;
+                      return (
+                        <button
+                          key={yu}
+                          onClick={() => handleWuYuXuanZe(yu)}
+                          className={`
+                            clip-card py-2 px-1 text-xs font-mono
+                            transition-colors duration-200
+                            ${isSelected
+                              ? "bg-[var(--xian-primary)]/20 border border-[var(--xian-primary)] text-[var(--xian-primary)] glow-green"
+                              : "bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-muted)] hover:border-[var(--xian-primary)]/50 hover:text-[var(--xian-primary)]"
+                            }
+                          `}
+                        >
+                          {yu}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </GuCard>
+
+                {/* 家族/宗门：随出身与籍贯筛选 */}
+                {dangQianChuShen && dangQianChuShen.id !== "sanXiu" && xianJi.wuYu && (
+                  <GuCard className="p-4" variant="default">
+                    <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-3">
+                      {dangQianChuShen.id === "jiaZu" ? "择家族入籍" : "择宗门拜入"}
+                    </h3>
+                    {dangQianChuShen.id === "jiaZu" && (
+                      <p className="font-mono text-[10px] text-[var(--xian-muted)] mb-3 leading-relaxed">
+                        本域若无本家家族，可择宗门送读，身份记为「家族送读弟子」。
+                      </p>
+                    )}
+                    {keXuanShiLi.length === 0 ? (
+                      <p className="font-mono text-[11px] text-[var(--xian-danger)] leading-relaxed">
+                        此域暂无该出身可入的势力，请改选籍贯或出身。
+                      </p>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          {keXuanShiLi.map((shiLi) => {
+                            const isSelected = xianJi.shiLiId === shiLi.id;
                             return (
                               <button
-                                key={yu}
-                                onClick={() => handleWuYuXuanZe(yu)}
+                                key={shiLi.id}
+                                onClick={() =>
+                                  setXianJi((prev) => ({
+                                    ...prev,
+                                    shiLiId: shiLi.id,
+                                  }))
+                                }
                                 className={`
-                                  clip-card py-2 px-1 text-xs font-mono
-                                  transition-colors duration-200
+                                  clip-card px-2 py-2 text-left transition-colors duration-200
                                   ${isSelected
-                                    ? "bg-[var(--xian-primary)]/20 border border-[var(--xian-primary)] text-[var(--xian-primary)] glow-green"
-                                    : "bg-[var(--xian-paper)] border border-[var(--xian-line)] text-[var(--xian-muted)] hover:border-[var(--xian-primary)]/50 hover:text-[var(--xian-primary)]"
+                                    ? "bg-[var(--xian-primary)]/20 border border-[var(--xian-primary)] glow-green"
+                                    : "bg-[var(--xian-paper)] border border-[var(--xian-line)] hover:border-[var(--xian-primary)]/50"
                                   }
                                 `}
                               >
-                                {yu}
+                                <span
+                                  className={`block font-mono text-sm ${
+                                    isSelected
+                                      ? "text-[var(--xian-primary)]"
+                                      : "text-[var(--xian-primary)]/85"
+                                  }`}
+                                >
+                                  {shiLi.mingCheng}
+                                </span>
+                                <span className="block font-mono text-[10px] text-[var(--xian-muted)] mt-0.5">
+                                  {shiLi.leiXing}
+                                  {shiLi.jieYuan ? ` · ${shiLi.jieYuan.zhenYing}` : ""}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
-                      </GuCard>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+
+                        {dangQianRuMenShiLi && (
+                          <div className="mt-3 p-3 bg-[var(--xian-paper)] border border-[var(--xian-line)]">
+                            <p className="font-mono text-[10px] text-[var(--xian-gold)]">
+                              {getShiLiChuChu(dangQianRuMenShiLi.id)}
+                            </p>
+                            <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed mt-1.5">
+                              {dangQianRuMenShiLi.miaoShu}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </GuCard>
+                )}
+
+                {dangQianChuShen?.id === "sanXiu" && xianJi.wuYu && (
+                  <GuCard className="p-4" variant="default">
+                    <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed">
+                      散修无宗门家族可依，仙籍录入后归入
+                      <span className="text-[var(--xian-primary)]"> 散修联盟</span>
+                      ，日后可自行结缘势力。
+                    </p>
+                  </GuCard>
+                )}
               </div>
             )}
 
@@ -1043,16 +1139,21 @@ export default function RegisterPage() {
                 </GuCard>
 
                 {/* 势力归属 */}
-                {dangQianChuShen?.shiLi && (
-                  <GuCard className="p-4" variant="default">
-                    <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-2">
-                      初始势力归属
-                    </h3>
-                    <p className="text-sm text-[var(--xian-primary)] font-mono">
-                      {dangQianChuShen.shiLi}
+                <GuCard className="p-4" variant="default">
+                  <h3 className="title-serif text-sm text-[var(--xian-gold)] mb-2">
+                    初始势力归属
+                  </h3>
+                  <p className="text-sm text-[var(--xian-primary)] font-mono">
+                    {dangQianChuShen?.id === "sanXiu"
+                      ? "散修联盟"
+                      : dangQianRuMenShiLi?.mingCheng ?? "--"}
+                  </p>
+                  {dangQianRuMenShiLi && (
+                    <p className="font-mono text-[10px] text-[var(--xian-muted)] mt-1">
+                      {getShiLiChuChu(dangQianRuMenShiLi.id)}
                     </p>
-                  </GuCard>
-                )}
+                  )}
+                </GuCard>
 
                 {/* 警告提示 */}
                 <div className="text-center py-2">

@@ -508,6 +508,9 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (xiuShi.zaiBanChiLing.includes(chiLingId)) {
       return { ok: false, msg: "此敕令已在办理之中。" };
     }
+    if ((xiuShi.yiWanChengChiLing ?? []).includes(chiLingId)) {
+      return { ok: false, msg: "此敕令已结算完成，不可重复接取。" };
+    }
     const chiLing = chiLingList.find((c) => c.id === chiLingId);
     const dangQianShiLi = getShiLiByMingCheng(xiuShi.suoShuShiLi);
     // 散修限制按当前所属判断，出身散修但已结缘者享有宗门庇护
@@ -581,6 +584,10 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         xiuShi: {
           ...state.xiuShi,
           zaiBanChiLing: nextZaiBan,
+          yiWanChengChiLing: [
+            ...(state.xiuShi.yiWanChengChiLing ?? []),
+            chiLingId,
+          ],
           zhuangTai: nextZaiBan.length === 0 ? "待命" : state.xiuShi.zhuangTai,
           yuanShi: state.xiuShi.yuanShi +
             (huoBiBaoChou?.huoBi === "元石" ? huoBiBaoChou.shuLiang : 0),

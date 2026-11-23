@@ -155,6 +155,8 @@ export default function XiangHuoGongFengPage() {
   const [tiShi, setTiShi] = useState<string>("");
   const [cuoWu, setCuoWu] = useState<string>("");
   const [zhengZaiTiJiao, setZhengZaiTiJiao] = useState<boolean>(false);
+  const [showQueRen, setShowQueRen] = useState<boolean>(false);
+  const [yiZhiXi, setYiZhiXi] = useState<boolean>(false);
 
   // 实时计算愿力与称号（纯函数，无副作用）
   const yuanLi = useMemo(() => jiSuanYuanLi(jinE), [jinE]);
@@ -265,6 +267,22 @@ export default function XiangHuoGongFengPage() {
       <div className="flex-1 px-4 py-4 space-y-4 max-w-md mx-auto w-full">
         {/* 香火状态 */}
         <XiangHuoZhuangTai />
+
+        {/* 施舍性质声明 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+        >
+          <GuCard className="p-4 border-[var(--xian-danger)]/40">
+            <p className="font-mono text-[11px] text-[var(--xian-danger)] leading-relaxed tracking-wide">
+              ◇ 请知悉：此处供奉是向开发者个人的自愿施舍/打赏，
+              并非购买游戏内容、道具或任何官方收费服务。
+              愿力仅为纪念性数值，不兑换战力、不影响任何玩法强弱；
+              付款前会再次向你确认，可随时取消。
+            </p>
+          </GuCard>
+        </motion.div>
 
         {/* 快捷档位 */}
         <KuaiJieDangWei dangQianJinE={jinE} onXuanZe={handleXuanZeDangWei} />
@@ -409,12 +427,19 @@ export default function XiangHuoGongFengPage() {
 
             {/* 燃香供奉按钮 */}
             <button
-              onClick={handleGongFeng}
+              onClick={() => {
+                setCuoWu("");
+                setYiZhiXi(false);
+                setShowQueRen(true);
+              }}
               disabled={zhengZaiTiJiao || jinE < XIANG_HUO_JIN_E_MIN}
               className="xianghuo-btn h-12 text-sm glow-xianghuo"
             >
               {zhengZaiTiJiao ? "仙网通信中…" : `燃香供奉 · ¥${jinE}`}
             </button>
+            <p className="font-mono text-[10px] text-[var(--xian-muted)]/70 mt-2 text-center leading-relaxed">
+              点击后需二次确认：这是对开发者的自愿施舍，不是购买。
+            </p>
           </GuCard>
         </motion.div>
 
@@ -452,6 +477,95 @@ export default function XiangHuoGongFengPage() {
           </GuCard>
         </motion.div>
       </div>
+
+      {/* 付款前二次确认 */}
+      <AnimatePresence>
+        {showQueRen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6"
+            onClick={() => {
+              if (!zhengZaiTiJiao) setShowQueRen(false);
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm"
+            >
+              <GuCard variant="gold" glow className="p-5">
+                <h3 className="title-serif text-base text-[var(--xian-gold)] tracking-wider mb-3">
+                  确认施舍 ¥{jinE}？
+                </h3>
+                <div className="space-y-1.5 mb-4 font-mono text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--xian-muted)]">供奉金额</span>
+                    <span className="text-[var(--xian-gold)]">¥{jinE}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--xian-muted)]">纪念愿力</span>
+                    <span className="text-[var(--xian-primary)]">{yuanLi}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--xian-muted)]">供奉称号</span>
+                    <span className="text-[var(--xian-primary)]">{chengHao}</span>
+                  </div>
+                </div>
+                <div className="p-3 border border-[var(--xian-danger)]/50 bg-[var(--xian-danger)]/5 mb-5">
+                  <p className="font-mono text-[11px] text-[var(--xian-danger)] leading-relaxed">
+                    这是向开发者个人的自愿施舍/打赏，
+                    <span className="font-bold">不是购买</span>
+                    游戏内容或官方服务，也不获得战力优势。
+                    点击「确认施舍」后将跳转至支付页面，你仍可在支付前取消。
+                  </p>
+                </div>
+                <label className="flex items-start gap-2 mb-4 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={yiZhiXi}
+                    onChange={(e) => setYiZhiXi(e.target.checked)}
+                    className="mt-0.5 accent-[var(--xian-gold)]"
+                  />
+                  <span className="font-mono text-[11px] text-[var(--xian-gold)] leading-relaxed">
+                    我已知悉：这是施舍，不是购买。
+                  </span>
+                </label>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowQueRen(false)}
+                    disabled={zhengZaiTiJiao}
+                    className="flex-1 py-2.5 font-mono text-sm tracking-wider border border-[var(--xian-line)] text-[var(--xian-muted)] hover:border-[var(--xian-primary)] hover:text-[var(--xian-primary)] transition-all disabled:opacity-60"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQueRen(false);
+                      void handleGongFeng();
+                    }}
+                    disabled={zhengZaiTiJiao || !yiZhiXi}
+                    className="flex-1 py-2.5 font-mono text-sm tracking-wider border text-[var(--xian-paper)] hover:opacity-90 transition-all disabled:opacity-40"
+                    style={{
+                      borderColor: "var(--xian-gold)",
+                      background: "linear-gradient(135deg, #D4AF37 0%, #C5A059 100%)",
+                    }}
+                  >
+                    确认施舍
+                  </button>
+                </div>
+              </GuCard>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 底部导航栏 */}
       <DiBuDaoHang />
