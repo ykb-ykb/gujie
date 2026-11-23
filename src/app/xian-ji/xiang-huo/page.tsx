@@ -8,6 +8,7 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { xiangHuoDangWeiList } from "@/data/mock";
+import { AI_FA_DIAN_URL, SHI_SHE_ZHI_FU_KAI_QI } from "@/constants/shiShe";
 import {
   XIANG_HUO_JIN_E_MIN,
   XIANG_HUO_JIN_E_MAX,
@@ -145,6 +146,47 @@ function KuaiJieDangWei({
   );
 }
 
+// ========== 站外施舍入口（站内支付关闭时展示） ==========
+function AiFaDianShiShe() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.3 }}
+    >
+      <GuCard variant="gold" className="p-4">
+        <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider mb-3 pb-2 border-b border-[var(--xian-line)] flex items-center gap-2">
+          <span className="w-1.5 h-1.5 bg-[var(--xian-gold)]" />
+          施舍通道
+        </h3>
+        <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed mb-3">
+          站内支付已暂停。若愿施舍开发者，可前往站外爱发电主页；
+          这是自愿打赏，不是购买游戏内容、道具或官方服务，也不提供战力或数值优势。
+        </p>
+        {AI_FA_DIAN_URL ? (
+          <a
+            href={AI_FA_DIAN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="xianghuo-btn h-12 text-sm glow-xianghuo flex items-center justify-center"
+          >
+            前往爱发电 ›
+          </a>
+        ) : (
+          <div className="py-3 px-3 border border-[var(--xian-line)] text-center">
+            <span className="font-mono text-[11px] text-[var(--xian-muted)]">
+              爱发电主页尚未配置，施舍通道暂未开放
+            </span>
+          </div>
+        )}
+        <p className="font-mono text-[10px] text-[var(--xian-muted)]/70 mt-3 leading-relaxed">
+          站外施舍不会自动增加愿力或称号；愿力兑换与战力均与施舍金额无关。
+        </p>
+      </GuCard>
+    </motion.div>
+  );
+}
+
 // ========== 主页面 ==========
 export default function XiangHuoGongFengPage() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
@@ -276,15 +318,27 @@ export default function XiangHuoGongFengPage() {
         >
           <GuCard className="p-4 border-[var(--xian-danger)]/40">
             <p className="font-mono text-[11px] text-[var(--xian-danger)] leading-relaxed tracking-wide">
-              ◇ 请知悉：此处供奉是向开发者个人的自愿施舍/打赏，
-              并非购买游戏内容、道具或任何官方收费服务。
-              愿力仅为纪念性数值，不兑换战力、不影响任何玩法强弱；
-              付款前会再次向你确认，可随时取消。
+              {SHI_SHE_ZHI_FU_KAI_QI ? (
+                <>
+                  ◇ 请知悉：此处供奉是向开发者个人的自愿施舍/打赏，
+                  并非购买游戏内容、道具或任何官方收费服务。
+                  愿力仅为纪念性数值，不兑换战力、不影响任何玩法强弱；
+                  付款前会再次向你确认，可随时取消。
+                </>
+              ) : (
+                <>
+                  ◇ 请知悉：站内支付已暂停，当前仅提供站外自愿施舍入口。
+                  施舍是对开发者个人的打赏，并非购买游戏内容、道具或官方收费服务；
+                  站外施舍不会自动增加愿力或称号，也不影响任何玩法强弱。
+                </>
+              )}
             </p>
           </GuCard>
         </motion.div>
 
         {/* 快捷档位 */}
+        {SHI_SHE_ZHI_FU_KAI_QI ? (
+          <>
         <KuaiJieDangWei dangQianJinE={jinE} onXuanZe={handleXuanZeDangWei} />
 
         {/* 自定义金额 + 附言 + 匿名 + 提交 */}
@@ -442,6 +496,10 @@ export default function XiangHuoGongFengPage() {
             </p>
           </GuCard>
         </motion.div>
+          </>
+        ) : (
+          <AiFaDianShiShe />
+        )}
 
         {/* 称号区间说明 */}
         <motion.div

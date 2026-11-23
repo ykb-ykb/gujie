@@ -7,7 +7,6 @@ import { duZhiFuPeiZhi } from "@/lib/zhiFuPeiZhi";
 import {
   shengChengYiZhiFuQianMing,
   shengChengDingDanHao,
-  type YiZhiFuCreateParams,
 } from "@/lib/yiZhiFuSign";
 import {
   jieDuanJinE,
@@ -29,6 +28,15 @@ import type { RealWorldPayment } from "@/types";
  */
 
 export async function POST(request: Request) {
+  // 0. 站内支付总开关：默认关闭，需显式设置 PAYMENT_ENABLED=true 才允许建单
+  //    即使支付参数齐全，也不会在未授权时产生订单
+  if (process.env.PAYMENT_ENABLED !== "true") {
+    return NextResponse.json(
+      { error: "站内支付暂未开放，请通过站外施舍通道支持开发者。" },
+      { status: 503 }
+    );
+  }
+
   // 1. 解析请求体
   let tiWen: unknown;
   try {

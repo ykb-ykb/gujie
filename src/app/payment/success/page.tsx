@@ -1,13 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
-import { useXiuShiStore } from "@/store/useXiuShiStore";
-import { jieDuanJinE, jiSuanYuanLi, piPeiChengHao } from "@/types";
+import { jieDuanJinE, jiSuanYuanLi } from "@/types";
 
 /**
  * 供奉成功页（易支付同步跳转）
@@ -16,60 +15,19 @@ import { jieDuanJinE, jiSuanYuanLi, piPeiChengHao } from "@/types";
  */
 
 function ChengGongNeiRong() {
-  const xiuShi = useXiuShiStore((s) => s.xiuShi);
-  const xiangHuoGongFengJiLu = useXiuShiStore((s) => s.xiangHuoGongFengJiLu);
-  const addXiangHuoGongFeng = useXiuShiStore((s) => s.addXiangHuoGongFeng);
   const souSuoCanShu = useSearchParams();
-  const [yiChuLi, setYiChuLi] = useState(false);
 
   // 易支付返回参数：out_trade_no, money, trade_status, ...
   const outTradeNo = souSuoCanShu.get("out_trade_no") ?? "";
   const moneyStr = souSuoCanShu.get("money") ?? "1";
   const tradeStatus = souSuoCanShu.get("trade_status") ?? "";
-  const fuYan = souSuoCanShu.get("fuYan") ?? undefined;
-  const niMing = souSuoCanShu.get("niMing") === "1";
-
   const jinE = jieDuanJinE(parseFloat(moneyStr) || 1);
   const yuanLi = jiSuanYuanLi(jinE);
-  const chengHao = piPeiChengHao(jinE);
 
   const zhiFuChengGong = tradeStatus === "TRADE_SUCCESS" || tradeStatus === "";
 
-  // 支付成功时，同步更新本地状态（异步回调也会处理一次，两者幂等）
-  useEffect(() => {
-    if (yiChuLi) return;
-    if (!outTradeNo) return;
-    if (!zhiFuChengGong) return;
-    if (xiangHuoGongFengJiLu.some((r) => r.dingDanHao === outTradeNo)) {
-      setYiChuLi(true);
-      return;
-    }
-    // 本地写入供奉记录（addXiangHuoGongFeng 已包含愿力增加和称号更新）
-    addXiangHuoGongFeng({
-      id: `xh-${outTradeNo}`,
-      xianJiBianHao: xiuShi.xianJiBianHao,
-      jinE,
-      yuanLi,
-      chengHao,
-      fuYan,
-      niMing,
-      shiJian: new Date().toISOString(),
-      dingDanHao: outTradeNo,
-    });
-    setYiChuLi(true);
-  }, [
-    outTradeNo,
-    jinE,
-    yuanLi,
-    chengHao,
-    fuYan,
-    niMing,
-    xiuShi.xianJiBianHao,
-    xiangHuoGongFengJiLu,
-    addXiangHuoGongFeng,
-    yiChuLi,
-    zhiFuChengGong,
-  ]);
+  // 注意：本页只做展示，绝不依据 URL 参数发放愿力。
+  // 愿力只由服务端异步回调（校验签名、商户号、金额后）结算。
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)]">
@@ -101,7 +59,8 @@ function ChengGongNeiRong() {
               {zhiFuChengGong ? (
                 <>
                   <p className="font-mono text-xs text-[var(--xian-gold)] leading-relaxed mb-3">
-                    一缕香火自汝处升起，天意已收到汝的供奉。愿力+{yuanLi}。
+                    一缕香火自汝处升起。若支付已完成，愿力将由服务端结算到账（约{" "}
+                    {yuanLi}），以实际到账为准。
                   </p>
                   <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed">
                     天道无亲，因果自承。
