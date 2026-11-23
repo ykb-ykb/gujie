@@ -103,6 +103,10 @@ export interface GuChong {
   lianGuFangFa?: LianGuFangFa;
   /** 获取途径（原著向；缺省时由生境与修行体系推演） */
   huoQuTuJing?: string[];
+  /** 原著出处（首次出现或主要情节，缺省表示尚未考据） */
+  yuanZhuChuChu?: string;
+  /** 原著详细设定（形貌、食性、能力、持有者、弱点等） */
+  xiangXiSheDing?: string[];
   /** 持有历史（仅仙蛊） */
   chiYouLiShi?: ChiYouLiShi[];
 }

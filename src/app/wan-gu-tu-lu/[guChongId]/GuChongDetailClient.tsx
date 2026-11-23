@@ -326,6 +326,38 @@ export default function GuChongDetailClient({
               </p>
             </div>
 
+            {/* 原著出处 */}
+            {guChong.yuanZhuChuChu && (
+              <div className="pt-3 border-t border-[var(--xian-line)]/50">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider block mb-2">
+                  原著出处
+                </span>
+                <p className="font-mono text-xs leading-relaxed text-[var(--xian-primary)]/70">
+                  {guChong.yuanZhuChuChu}
+                </p>
+              </div>
+            )}
+
+            {/* 详细设定 */}
+            {guChong.xiangXiSheDing && guChong.xiangXiSheDing.length > 0 && (
+              <div className="pt-3 border-t border-[var(--xian-line)]/50">
+                <span className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider block mb-2">
+                  详细设定
+                </span>
+                <ul className="space-y-1.5">
+                  {guChong.xiangXiSheDing.map((tiao, index) => (
+                    <li
+                      key={index}
+                      className="font-mono text-xs leading-relaxed text-[var(--xian-primary)]/70 flex gap-2"
+                    >
+                      <span className="text-[var(--xian-muted)] shrink-0">·</span>
+                      <span>{tiao}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* 升炼上限提示 */}
             {guChong.yiDaShangXian && (
               <div className="mt-4 pt-3 border-t border-[var(--xian-line)]/50">
