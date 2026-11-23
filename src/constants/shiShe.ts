@@ -9,6 +9,9 @@
 /** 站内支付总开关 */
 export const SHI_SHE_ZHI_FU_KAI_QI = false;
 
+/** 爱发电外链入口开关（暂不使用，保持关闭） */
+export const AI_FA_DIAN_KAI_QI = false;
+
 /** 爱发电施舍主页；仅接受 https 链接，未配置时页面显示暂未开放 */
 const yuanShiDiZhi = (process.env.NEXT_PUBLIC_AI_FA_DIAN_URL ?? "").trim();
 

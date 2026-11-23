@@ -8,7 +8,11 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { xiangHuoDangWeiList } from "@/data/mock";
-import { AI_FA_DIAN_URL, SHI_SHE_ZHI_FU_KAI_QI } from "@/constants/shiShe";
+import {
+  AI_FA_DIAN_KAI_QI,
+  AI_FA_DIAN_URL,
+  SHI_SHE_ZHI_FU_KAI_QI,
+} from "@/constants/shiShe";
 import {
   XIANG_HUO_JIN_E_MIN,
   XIANG_HUO_JIN_E_MAX,
@@ -148,6 +152,8 @@ function KuaiJieDangWei({
 
 // ========== 站外施舍入口（站内支付关闭时展示） ==========
 function AiFaDianShiShe() {
+  // 暂不启用：需要时把 AI_FA_DIAN_KAI_QI 改为 true 并配置主页地址
+  if (!AI_FA_DIAN_KAI_QI) return null;
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -327,9 +333,8 @@ export default function XiangHuoGongFengPage() {
                 </>
               ) : (
                 <>
-                  ◇ 请知悉：站内支付已暂停，当前仅提供站外自愿施舍入口。
-                  施舍是对开发者个人的打赏，并非购买游戏内容、道具或官方收费服务；
-                  站外施舍不会自动增加愿力或称号，也不影响任何玩法强弱。
+                  ◇ 请知悉：站内支付与施舍通道暂未开放。
+                  香火愿力仅为纪念性数值，不涉及任何现实付款，也不影响战力与玩法强弱。
                 </>
               )}
             </p>
