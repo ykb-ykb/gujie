@@ -29,6 +29,10 @@ import { jiSuanHeLianXiaoHao } from "@/lib/heLian";
 import { gouMaiFanGuGuiZe } from "@/lib/fanJingFangShi";
 import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
 import {
+  chuanChengXianZhiTiShi,
+  keJinRuChuanCheng,
+} from "@/lib/chuanChengXianZhi";
+import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
   SHENG_WANG_BU_ZU_TI_SHI,
@@ -1009,6 +1013,13 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }
 
     const xiuShi = get().xiuShi;
+    if (!keJinRuChuanCheng(chuanCheng, xiuShi)) {
+      return {
+        ok: false,
+        msg: chuanChengXianZhiTiShi(chuanCheng),
+        jiangLi: [],
+      };
+    }
     const yiFang = new Set(xiuShi.yiZhiLianGuFang ?? []);
     const yiZhao = new Set(xiuShi.yiZhiShaZhao ?? []);
     const xinFang: string[] = [];
@@ -1047,9 +1058,11 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     return {
       ok: true,
       msg:
-        jiangLi.length > 0
-          ? `已得传承真传：${jiangLi.join("、")}`
-          : "传承已破解，其中真传此前已尽在掌中。",
+        chuanCheng.xianZhiShenFen
+          ? `已承「${chuanCheng.mingCheng}」：此界之外的道，自此与你相连。`
+          : jiangLi.length > 0
+            ? `已得传承真传：${jiangLi.join("、")}`
+            : "传承已破解，其中真传此前已尽在掌中。",
       jiangLi,
     };
   },

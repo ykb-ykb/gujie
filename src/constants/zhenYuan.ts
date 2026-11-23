@@ -8,20 +8,20 @@ import { ZiZhiDengJi } from "@/types";
  * 六至九转分称青提、红枣、白荔、黄杏仙元。
  *
  * 以下上限数值属于游戏化换算，并非原著明确数值：
- * 以「一转·乙等」的 10 点为基准，每升一转翻一倍；
- * 资质系数只放大个人上限，不改变阶梯：
- *   甲等 ×1.2　乙等 ×1.0　丙等 ×0.8　丁等 ×0.6
+ * 以「一转·乙等（六成）」的 10 点为基准，每升一转翻一倍；
+ * 资质按原著第七节的元海成数折算（取下限，六成为基准）：
+ *   甲等八成、乙等六成、丙等四成、丁等两成
  */
 
 /** 一转·乙等的真元基准值（规范：初始真元 10/10） */
 export const ZHEN_YUAN_JI_ZHUN = 10;
 
-/** 资质对真元上限的放大系数 */
-export const ZI_ZHI_ZHEN_YUAN_XI_SHU: Record<ZiZhiDengJi, number> = {
-  [ZiZhiDengJi.JIA_DENG]: 1.2,
-  [ZiZhiDengJi.YI_DENG]: 1.0,
-  [ZiZhiDengJi.BING_DENG]: 0.8,
-  [ZiZhiDengJi.DING_DENG]: 0.6,
+/** 资质对应的元海成数（原著第七节区间取下限） */
+export const ZI_ZHI_ZHEN_YUAN_CHENG_SHU: Record<ZiZhiDengJi, number> = {
+  [ZiZhiDengJi.JIA_DENG]: 8,
+  [ZiZhiDengJi.YI_DENG]: 6,
+  [ZiZhiDengJi.BING_DENG]: 4,
+  [ZiZhiDengJi.DING_DENG]: 2,
 };
 
 /** 真元等级（凡境，一至五转） */
@@ -52,15 +52,15 @@ export function getNengLiangMingCheng(zhuanShu: number): "真元" | "仙元" {
   return guiFanZhuanShu(zhuanShu) >= 6 ? "仙元" : "真元";
 }
 
-/** 真元 / 仙元上限（含资质系数） */
+/** 真元 / 仙元上限（按资质成数折算，六成为基准） */
 export function getNengLiangShangXian(
   zhuanShu: number,
   ziZhi: ZiZhiDengJi = ZiZhiDengJi.YI_DENG
 ): number {
   const zhuan = guiFanZhuanShu(zhuanShu);
+  const chengShu = ZI_ZHI_ZHEN_YUAN_CHENG_SHU[ziZhi] ?? 6;
   const jiChu = ZHEN_YUAN_JI_ZHUN * Math.pow(2, zhuan - 1);
-  const xiShu = ZI_ZHI_ZHEN_YUAN_XI_SHU[ziZhi] ?? 1.0;
-  return Math.round(jiChu * xiShu);
+  return Math.max(1, Math.round(jiChu * (chengShu / 6)));
 }
 
 /** 真元 / 仙元当前等级名称（青铜真元 / 青提仙元 …） */

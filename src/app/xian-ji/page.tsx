@@ -293,6 +293,17 @@ function ShuXingMianBan() {
           修 为 状 态
         </h3>
 
+        {xiuShi.tianWaiZhiMo && (
+          <div className="mb-4 px-3 py-2 border border-[var(--xian-danger)]/40 bg-[var(--xian-danger)]/5">
+            <span className="font-mono text-[10px] text-[var(--xian-danger)] tracking-widest">
+              隐 · 天外之魔
+            </span>
+            <p className="font-mono text-[9px] text-[var(--xian-muted)] mt-1 leading-relaxed">
+              此界之外来客。唯此身可承盗天真传。
+            </p>
+          </div>
+        )}
+
         {/* 寿元剩余 */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1.5">

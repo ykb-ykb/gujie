@@ -11,6 +11,10 @@ import { chuanChengList, diLingTianLingList, shaZhaoList } from "@/data/mock";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { LU_XIAN_BY_ID } from "@/lib/lianGuFanCha";
 import { diLingHuiFu } from "@/lib/diLingAI";
+import {
+  chuanChengXianZhiTiShi,
+  keJinRuChuanCheng,
+} from "@/lib/chuanChengXianZhi";
 import type { LiLiangChuanCheng, KaoYanGuanQia, DiLingTianLing } from "@/types";
 import { ZHENG_DAO_CHUAN_CHENG_TI_SHI, MO_DAO_CHUAN_CHENG_TI_SHI, DI_LING_AI_YUE_SHU } from "@/types";
 
@@ -516,6 +520,7 @@ function ChuanChengDetailPageContent() {
   const [isTanSuo, setIsTanSuo] = useState(false); // 是否在探索模式
   const [isPoJieBenDi, setIsPoJieBenDi] = useState(id === "hua-jiu-xing-zhe"); // 本地破解标记
 
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const yiPoJieCunDang = useXiuShiStore((s) => s.yiPoJieChuanCheng);
   const lingQuChuanChengJiangLi = useXiuShiStore(
     (s) => s.lingQuChuanChengJiangLi,
@@ -531,6 +536,7 @@ function ChuanChengDetailPageContent() {
 
   const isZhengDao = chuanCheng?.zhenYing === "正道";
   const themeColor = chuanCheng ? getThemeColor(chuanCheng.zhenYing) : "var(--xian-gold)";
+  const keJinRu = chuanCheng ? keJinRuChuanCheng(chuanCheng, xiuShi) : false;
 
   // 该传承关联的地灵/天灵（守卫者）
   const guanLianDiLing = useMemo(
@@ -540,6 +546,7 @@ function ChuanChengDetailPageContent() {
 
   // 进入传承
   const handleJinRu = () => {
+    if (!keJinRu) return;
     setShowConfirm(true);
   };
 
@@ -874,6 +881,18 @@ function ChuanChengDetailPageContent() {
                   ].join("、")}
                 </p>
               )}
+            </GuCard>
+          ) : !keJinRu ? (
+            <GuCard variant="blood" className="p-4 text-center">
+              <p
+                className="title-serif text-sm mb-1"
+                style={{ color: themeColor }}
+              >
+                身份不符 · 此门不开
+              </p>
+              <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+                {chuanChengXianZhiTiShi(chuanCheng)}
+              </p>
             </GuCard>
           ) : (
             <>

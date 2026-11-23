@@ -62,6 +62,13 @@ export interface LiLiangChuanCheng {
   weiZhi: string;
   /** 来源：主动设立 / 遗留 / 其他 */
   laiYuan: string;
+  /**
+   * 进入此传承所需的隐藏身份（缺省不限）。
+   * 例如盗天真传只认天外之魔。
+   */
+  xianZhiShenFen?: "天外之魔";
+  /** 身份不符时的提示语 */
+  xianZhiTiShi?: string;
 }
 
 /** 正道传承进入提示语 */

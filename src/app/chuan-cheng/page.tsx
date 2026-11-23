@@ -93,6 +93,14 @@ function ChuanChengCard({ chuanCheng, index }: { chuanCheng: LiLiangChuanCheng; 
           {chuanCheng.mingCheng}
         </h3>
 
+        {chuanCheng.xianZhiShenFen && (
+          <div className="mb-3 inline-block px-2 py-0.5 border border-[var(--xian-danger)]/50 bg-[var(--xian-danger)]/10">
+            <span className="font-mono text-[10px] text-[var(--xian-danger)] tracking-wider">
+              限 · {chuanCheng.xianZhiShenFen}
+            </span>
+          </div>
+        )}
+
         {/* 信息列表 */}
         <div className="space-y-1.5 mb-3">
           <div className="flex items-center gap-2">

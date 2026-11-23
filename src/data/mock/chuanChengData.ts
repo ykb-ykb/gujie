@@ -352,6 +352,50 @@ export const chuanChengList: LiLiangChuanCheng[] = [
     laiYuan: "主动设立",
   },
 
+  {
+    id: "dao-tian-zhen-chuan",
+    mingCheng: "盗天真传",
+    sheLiZhe: "盗天仙尊",
+    xiuWei: "九转",
+    zhenYing: "魔道",
+    daoTu: "偷道",
+    jianJie:
+      "盗天仙尊以偷道成尊，其真传不传此界之人，只留予天外之魔。非异世来客，纵寻到门径，也叩不开这道门。",
+    jinRuXuZhi: "须为天外之魔；寻常蛊师纵得其门，亦不得入。",
+    kaoJuShuoMing:
+      "盗天仙尊为原著十大尊者之一，以偷道成尊；本传承的关卡流程与奖励明细为游戏化补全。",
+    guanKaShu: 3,
+    guanKaList: [
+      {
+        xuHao: 1,
+        mingCheng: "盗门初见",
+        neiRong: "以偷道手段避开守关傀儡，取得入门信物",
+        shiBaiHouGuo: "被傀儡逐出，空手而归（游戏化补全）",
+      },
+      {
+        xuHao: 2,
+        mingCheng: "天外问道",
+        neiRong: "以异世之思解开偷道谜题，印证此身不属于此界",
+        shiBaiHouGuo: "道心受挫，退出传承（游戏化补全）",
+      },
+      {
+        xuHao: 3,
+        mingCheng: "盗天真传",
+        neiRong: "承盗天仙尊遗留真传，得偷道印记",
+        shiBaiHouGuo: "无（已是最终关）",
+      },
+    ],
+    jiangLiMingXi: [
+      "盗天仙尊偷道真传印记（游戏化补全）",
+      "偷道杀招线索（游戏化补全，后续版本开放）",
+    ],
+    zuiZhongJiangLi: "盗天真传·偷道印记与杀招线索（游戏化补全）",
+    weiZhi: "盗天秘境",
+    laiYuan: "死后遗留",
+    xianZhiShenFen: "天外之魔",
+    xianZhiTiShi: "此真传只认天外之魔。你非此界来客，门虽在，道不开。",
+  },
+
   // ===== 三王传承：原著人物为据，逐关流程为游戏化补全 =====
   {
     id: "san-wang-quan-wang",
