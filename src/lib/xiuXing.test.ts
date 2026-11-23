@@ -147,35 +147,54 @@ test("甲等 +2 / 乙丙丁 +1", () => {
   assert.equal(yi.xiuShi.xiuXingJinDu, 1);
 });
 
-test("真元辅助：足则扣 5 进度+1；不足不扣不加成不阻断；旧档缺字段不 NaN", () => {
-  // 足：乙 +1 +1 = 2，扣 5
+test("真元辅助：足则扣 5 再回气 3；不足不扣不加成不阻断；旧档缺字段不 NaN", () => {
+  // 足：乙 +1 +1 = 2，扣 5 回 3，净 -2
   const enough = daZuoXiuXingGuiZe(
     fixture({ zhenYuanYuLiang: 10, ziZhi: "乙等" as XiuShi["ziZhi"] }),
     true
   );
   assert.equal(enough.ok, true);
   assert.equal(enough.xiuShi.xiuXingJinDu, 2);
-  assert.equal(enough.xiuShi.zhenYuanYuLiang, 5);
+  assert.equal(enough.xiuShi.zhenYuanYuLiang, 8);
 
-  // 不足（< 5）：不扣、不加成、不阻断（仍推进基础 +1）
+  // 不足（< 5）：不扣辅助、不加成，但打坐回气 +3
   const insufficient = daZuoXiuXingGuiZe(
     fixture({ zhenYuanYuLiang: 3, ziZhi: "乙等" as XiuShi["ziZhi"] }),
     true
   );
   assert.equal(insufficient.ok, true);
   assert.equal(insufficient.xiuShi.xiuXingJinDu, 1);
-  assert.equal(insufficient.xiuShi.zhenYuanYuLiang, 3);
+  assert.equal(insufficient.xiuShi.zhenYuanYuLiang, 6);
 
   // daZuoYiLun 层：不足时 kouZhenYuan 为 0
   const yiLun = daZuoYiLun(fixture({ zhenYuanYuLiang: 3 }), true);
   assert.equal(yiLun.kouZhenYuan, 0);
 
-  // 旧档缺 zhenYuanYuLiang：getNengLiangYuLiang 读满值（一转乙 = 10），辅助生效且不 NaN
+  // 旧档缺 zhenYuanYuLiang：读满值 10，辅助 -5 回气 +3 且不 NaN
   const oldSave = fixture({ zhenYuanYuLiang: undefined });
   const r = daZuoXiuXingGuiZe(oldSave, true);
   assert.equal(r.ok, true);
   assert.equal(Number.isFinite(r.xiuShi.zhenYuanYuLiang!), true);
-  assert.equal(r.xiuShi.zhenYuanYuLiang, 5); // 10 - 5
+  assert.equal(r.xiuShi.zhenYuanYuLiang, 8);
+});
+
+test("打坐回气：空真元 +3、上限内不溢出、提示含回气", () => {
+  // 0 → 3
+  const kong = daZuoXiuXingGuiZe(
+    fixture({ zhenYuanYuLiang: 0 }),
+    false
+  );
+  assert.equal(kong.ok, true);
+  assert.equal(kong.xiuShi.zhenYuanYuLiang, 3);
+  assert.ok(kong.msg.includes("回气"));
+
+  // 9 → 上限 10
+  const man = daZuoXiuXingGuiZe(fixture({ zhenYuanYuLiang: 9 }), false);
+  assert.equal(man.xiuShi.zhenYuanYuLiang, 10);
+
+  // 满真元不超出上限
+  const full = daZuoXiuXingGuiZe(fixture({ zhenYuanYuLiang: 10 }), false);
+  assert.equal(full.xiuShi.zhenYuanYuLiang, 10);
 });
 
 test("qingLingXiuXingJinDu 返回初阶且进度归零（partial，不覆盖转数）", () => {
@@ -230,12 +249,12 @@ test("单次调用：时间/压力/真元各结算一次，不重复；十绝体
   assert.equal(again.xiuShi.shouYuanShengYu, 150);
   assert.equal(again.xiuShi.daoHenLieBiao[0].shuLiang, 90);
 
-  // 真元辅助：一次调用只扣一次
+  // 真元辅助：一次调用只扣一次（-5 回气 +3 = 8）
   const fuZhu = daZuoXiuXingGuiZe(
     fixture({ zhenYuanYuLiang: 10, ziZhi: "乙等" as XiuShi["ziZhi"] }),
     true
   );
-  assert.equal(fuZhu.xiuShi.zhenYuanYuLiang, 5);
+  assert.equal(fuZhu.xiuShi.zhenYuanYuLiang, 8);
   assert.equal(fuZhu.xiuShi.xiuXingJinDu, 2);
 });
 
@@ -289,4 +308,5 @@ test("配置常量与推导一致（UI +3 压力 / 每轮 3 个月）", () => {
   assert.equal(meiLunYaLi, 3);
   assert.equal(DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO, 5);
   assert.equal(DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU, 1);
+  assert.equal(DA_ZUO_PEI_ZHI.MEI_LUN_HUI_ZHEN_YUAN, 3);
 });

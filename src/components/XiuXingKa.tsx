@@ -17,7 +17,10 @@ import {
   MEI_DANG_SUO_XU_LUN,
 } from "@/lib/xiuXing";
 import { shiFouShiJueTiFanJing } from "@/lib/kongQiaoYaLi";
-import { getNengLiangYuLiang } from "@/constants/zhenYuan";
+import {
+  getNengLiangShangXian,
+  getNengLiangYuLiang,
+} from "@/constants/zhenYuan";
 import { SHI_JUE_TI_KONG_QIAO_YA_LI } from "@/types/jingJieTuPo";
 
 const ZHUAN_SHU_MING: Record<number, string> = {
@@ -71,7 +74,8 @@ export default function XiuXingKa() {
         </span>
       </div>
       <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mb-3">
-        游戏化补全：打坐消耗蛊界 {DA_ZUO_PEI_ZHI.MEI_LUN_GU_JIE_YUE} 个月推进修为，满则提升一档小境界；原著无量化数值。
+        游戏化补全：打坐消耗蛊界 {DA_ZUO_PEI_ZHI.MEI_LUN_GU_JIE_YUE} 个月推进修为，满则提升一档小境界；
+        每轮同时回复真元 +{DA_ZUO_PEI_ZHI.MEI_LUN_HUI_ZHEN_YUAN}（不超上限）。原著无量化数值。
       </p>
 
       {/* 修行进度条 */}
@@ -118,8 +122,11 @@ export default function XiuXingKa() {
       {/* 真元辅助开关 */}
       <label className="flex items-center justify-between gap-3 mb-2 cursor-pointer select-none">
         <span className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
-          真元辅助（真元 -{DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO} / 进度 +
-          {DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU}，不足自动降级）
+          真元辅助（真元 -{DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO}、回气 +
+          {DA_ZUO_PEI_ZHI.MEI_LUN_HUI_ZHEN_YUAN}，净 -
+          {DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO -
+            DA_ZUO_PEI_ZHI.MEI_LUN_HUI_ZHEN_YUAN}{" "}
+          / 进度 +{DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU}，不足自动降级）
         </span>
         <input
           type="checkbox"
@@ -129,7 +136,7 @@ export default function XiuXingKa() {
         />
       </label>
       <div className="font-mono text-[10px] text-[var(--xian-muted)] mb-3 text-right">
-        当前真元 {getNengLiangYuLiang(xiuShi)}
+        当前真元 {getNengLiangYuLiang(xiuShi)} / {getNengLiangShangXian(zhuanShu, xiuShi.ziZhi)}
       </div>
 
       <button

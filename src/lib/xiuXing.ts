@@ -8,7 +8,10 @@
  * 纯函数：无浏览器 / 存储 / API / DB 依赖，可完整单测；store 只做单次 set。
  */
 
-import { getNengLiangYuLiang } from "@/constants/zhenYuan";
+import {
+  getNengLiangShangXian,
+  getNengLiangYuLiang,
+} from "@/constants/zhenYuan";
 import { GuShiXiaoJingJie, ZiZhiDengJi } from "@/types/guXiu";
 import type { XiuShi } from "@/types/xiuShi";
 import {
@@ -28,6 +31,8 @@ export const DA_ZUO_PEI_ZHI = {
   ZHEN_YUAN_FU_ZHU_XIAO_HAO: 5,
   /** 真元辅助每轮额外进度 */
   ZHEN_YUAN_FU_ZHU_JIN_DU: 1,
+  /** 每轮打坐回复真元（游戏化补全：打坐本为回气，不应只耗不补） */
+  MEI_LUN_HUI_ZHEN_YUAN: 3,
 } as const;
 
 /** 每档小境界所需修行轮数（游戏化补全；转数越高所需越多） */
@@ -225,13 +230,18 @@ export function daZuoXiuXingGuiZe(
   const xxR = daZuoYiLun(xiuShi2, yongZhenYuan);
   let xiuShi3 = xxR.xiuShi;
 
-  // 5. 真元扣费（旧档缺 zhenYuanYuLiang 时 getNengLiangYuLiang 读满值，不会 NaN）
-  if (xxR.kouZhenYuan > 0) {
-    const yuLiang = getNengLiangYuLiang(xiuShi3);
-    xiuShi3 = {
-      ...xiuShi3,
-      zhenYuanYuLiang: Math.max(0, yuLiang - xxR.kouZhenYuan),
-    };
+  // 5. 真元收支：先扣辅助消耗，再回气，最后夹到上限之内
+  //    （旧档缺 zhenYuanYuLiang 时 getNengLiangYuLiang 读满值，不会 NaN）
+  const yuLiangZhiQian = getNengLiangYuLiang(xiuShi3);
+  const shangXian = getNengLiangShangXian(xiuShi3.zhuanShu, xiuShi3.ziZhi);
+  const kouHou = Math.max(0, yuLiangZhiQian - xxR.kouZhenYuan);
+  const xinZhenYuan = Math.min(
+    shangXian,
+    kouHou + DA_ZUO_PEI_ZHI.MEI_LUN_HUI_ZHEN_YUAN
+  );
+  const shiJiHui = Math.max(0, xinZhenYuan - kouHou);
+  if (xinZhenYuan !== yuLiangZhiQian) {
+    xiuShi3 = { ...xiuShi3, zhenYuanYuLiang: xinZhenYuan };
   }
 
   // 6. 组装反馈
@@ -240,6 +250,9 @@ export function daZuoXiuXingGuiZe(
     jiBenJinDu(xiuShi.ziZhi) +
     (xxR.kouZhenYuan > 0 ? DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU : 0);
   let msg = `打坐一轮，消耗蛊界 ${DA_ZUO_PEI_ZHI.MEI_LUN_GU_JIE_YUE} 个月，寿元 -${timeR.kouNian} 年，修行进度 +${jinDuJiaCheng}。`;
+  msg += ` 真元 ${yuLiangZhiQian} → ${xinZhenYuan}/${shangXian}${
+    shiJiHui > 0 ? `（回气 +${shiJiHui}）` : ""
+  }。`;
   if (xxR.shengDang) {
     msg += ` 小境界提升至「${xxR.xiuShi.xiaoJingJie}」。`;
   }

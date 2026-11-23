@@ -21,7 +21,16 @@ export default function ShiJianKuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) 
     null
   );
 
-  const yuShe = danWei === "nian" ? [1, 5, 10, 50, 100] : [1, 3, 6, 12, 36];
+  // 低境界不展示大跨度快进，避免一转新号把寿元跳到 1 年
+  const keKuaiJinNian = xiuShi.zhuanShu >= 4 ? 100 : xiuShi.zhuanShu >= 2 ? 50 : 10;
+  const yuShe =
+    danWei === "nian"
+      ? xiuShi.zhuanShu >= 4
+        ? [1, 5, 10, 50, 100]
+        : xiuShi.zhuanShu >= 2
+          ? [1, 5, 10, 50]
+          : [1, 5, 10]
+      : [1, 3, 6, 12, 36];
 
   const kuaiJin = (shuLiang: number) => {
     const yue = danWei === "nian" ? shuLiang * 12 : shuLiang;
@@ -34,6 +43,14 @@ export default function ShiJianKuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) 
       setFanKui({
         ok: false,
         msg: `请输入大于零的整数${danWei === "nian" ? "年数" : "月数"}。`,
+      });
+      return;
+    }
+    const zuiDa = danWei === "nian" ? keKuaiJinNian : keKuaiJinNian * 12;
+    if (shuLiang > zuiDa) {
+      setFanKui({
+        ok: false,
+        msg: `当前境界单次最多跳过 ${zuiDa} ${danWei === "nian" ? "年" : "个月"}。`,
       });
       return;
     }
@@ -84,7 +101,10 @@ export default function ShiJianKuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) 
           })}
         </div>
       </div>
-      <div className="grid grid-cols-5 gap-1.5 mb-3">
+      <div
+        className="grid gap-1.5 mb-3"
+        style={{ gridTemplateColumns: `repeat(${yuShe.length}, minmax(0, 1fr))` }}
+      >
         {yuShe.map((shuLiang) => (
           <button
             key={shuLiang}
