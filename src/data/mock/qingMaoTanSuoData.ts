@@ -1,7 +1,7 @@
 /**
  * 青茅山自由行数据
  *
- * 以原著第 1—16 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
+ * 以原著第 1—20 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
  * 每一条行动结果都注明原著章节；原著未写、为玩法补出的举动标「游戏化补全」。
  * 不改变原著人物命运，也不替玩家篡改主线。
  */
@@ -171,7 +171,7 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
     tuPian: "/images/yuan-zhu/xue-tang.jpg",
     jianJie:
       "开窍七日之后，少年们坐进学堂。前排是甲等的方正，后排窗边常有人趴着睡觉。",
-    yinJu: "原著第七章：五十七名开窍少年入堂，学堂家老讲蛊师九转与族史。",
+    yinJu: "原著第七、二十章：五十七名开窍少年入堂；方源炼成月光蛊后在此与家老对答。",
     dongZuo: [
       {
         id: "xue-tang-jiu-zhuan",
@@ -199,6 +199,20 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           miaoShu:
             "五转魔道蛊师，以偷盗闻名；曾在青茅山被古月第四代族长击败，假降后偷袭致族长重伤而死。其遗骨与秘藏下落不明。",
           chuChu: "原著第七章",
+        },
+      },
+      {
+        id: "xue-tang-jia-lao",
+        mingCheng: "让家老验蛊",
+        zhangHao: 20,
+        jieGuo:
+          "一刻钟后，家老被叫醒。他看见你额前的月牙印记，先唤你方正；你纠正说自己叫方源，方正才是弟弟。家老怔住，指着月牙问你可是自己炼成、可拔了头筹。你只答：看来是，如果没人比我更快。",
+        jianWen: {
+          id: "jw-yue-ya-yin-ji",
+          mingCheng: "月牙印记",
+          miaoShu:
+            "月光蛊炼成后不入空窍，化为一枚淡青月牙印记落在额前；家老误把方源认成甲等的方正。",
+          chuChu: "原著第二十章",
         },
       },
     ],
@@ -352,7 +366,7 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
     tuPian: "/images/yuan-zhu/ke-zhan.jpg",
     jianJie:
       "寨中唯一的客栈，楼下是大堂，楼上是客房。两块元石一晚，来往的猎户、散修都在此歇脚。",
-    yinJu: "原著第十一、十二章：方源花两块元石投宿，在大堂遇见姜牙。",
+    yinJu: "原著第十一、十二、十七、十八、二十章：方源在此投宿、遇姜牙、夜炼酒虫，并借春秋蝉威压炼蛊。",
     dongZuo: [
       {
         id: "ke-zhan-tou-su",
@@ -395,6 +409,48 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           chuChu: "原著第十二章",
         },
         buQuan: "「对视」的动作编排为游戏化补全，结论取自原著第十二章。",
+      },
+      {
+        id: "ke-zhan-lian-jiu-chong",
+        mingCheng: "夜炼酒虫",
+        zhangHao: 17,
+        jieGuo:
+          "你引出青钢色的真元裹住酒虫。它立刻醒来拼死反抗，一夜过去，到天亮才染青不到百分之一。你算过：照这样下去，至少要三十块元石。",
+        jianWen: {
+          id: "jw-lian-jiu-chong",
+          mingCheng: "酒虫的抗性",
+          miaoShu:
+            "酒虫原是花酒行者的五转本命蛊，品阶跌至一转而意志仍硬；炼化预计十一到十六块，实际至少要三十块。",
+          chuChu: "原著第十七章",
+        },
+      },
+      {
+        id: "ke-zhan-xiong-di",
+        mingCheng: "清晨与方正对峙",
+        zhangHao: 18,
+        jieGuo:
+          "方正拍桌质问你沈翠的事。你抬手两记耳光，告诉他从今天起不再是兄弟；沈翠原封未动，六块元石转给他做贴身侍女。他把全部家当推过来，你收下，把人打发走。",
+        jianWen: {
+          id: "jw-xiong-di-jue-lie",
+          mingCheng: "兄弟情断",
+          miaoShu:
+            "方源以六块元石将沈翠转给方正，并当众断绝兄弟关系；方正交出全部积蓄，其中一块已磨去半块。",
+          chuChu: "原著第十八章",
+        },
+      },
+      {
+        id: "ke-zhan-wei-ya",
+        mingCheng: "借威压炼蛊",
+        zhangHao: 20,
+        jieGuo:
+          "你把春秋蝉的一缕威压按在酒虫身上，它残余的意志立刻僵住。真元长驱直入，虫身片刻染透成青。再压向月光蛊，不到五分钟便炼成，一块元石也没耗。",
+        jianWen: {
+          id: "jw-wei-ya-lian-gu",
+          mingCheng: "春秋蝉的威压",
+          miaoShu:
+            "春秋蝉的威压能压服一转蛊的意志，使炼化几乎不耗元石；月光蛊最终化为月牙印记落在额前。",
+          chuChu: "原著第十九至二十章",
+        },
       },
     ],
   },
@@ -566,6 +622,32 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
             "花酒行者遗物仅剩十五块元石；方源推断疗伤与月影蛊余毒耗去了其余，连同上身两块共十七块。",
           chuChu: "原著第十六章",
         },
+      },
+    ],
+  },
+  {
+    id: "zu-tang",
+    mingCheng: "族堂",
+    fuHao: "堂",
+    tuPian: "/images/yuan-zhu/qing-mao-shan.jpg",
+    jianJie:
+      "山寨里议事、处置族务的堂屋。伯父伯母在此听方正复述客栈里的事，也在此定下夺家产的算计。",
+    yinJu: "原著第九、十八章：伯父伯母在堂屋议过继与构陷；方正到族堂复述兄弟之事。",
+    dongZuo: [
+      {
+        id: "zu-tang-jia-chan",
+        mingCheng: "旁听家产之谋",
+        zhangHao: 18,
+        jieGuo:
+          "你隔着门听见伯父骂方正糊涂：沈翠是分给方源的，轮不到他送。只剩夫妻二人时，伯父说破盘算：族规十六岁修到一转中阶才能当家，断了方源的资源与学堂供给，就能把他压在这条线下面。",
+        jianWen: {
+          id: "jw-jia-chan-zhi-mou",
+          mingCheng: "家产之谋",
+          miaoShu:
+            "族规规定十六岁修到一转中阶方可当家；伯父伯母刻意断方源资源，欲使其无法继承家产，并把方正的怨恨养成对付方源的刀。",
+          chuChu: "原著第十八章",
+        },
+        buQuan: "「隔门旁听」为游戏化补全，议事内容取自原著第十八章。",
       },
     ],
   },
