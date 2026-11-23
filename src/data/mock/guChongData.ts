@@ -2,8 +2,8 @@
  * 蛊虫数据
  * 严格遵循《蛊真人》原著设定
  *
- * 共录入 210 种一至九转蛊虫：一转 40、二转 30、三转 46、四转 37、五转 22、六转 23、七转 4、八转 5、九转 3。
- * 其中仙蛊 36 只（含六转 23、七转 4、八转 5、九转 3，及四转仙蛊血颅骨 1 只）。
+ * 共录入 213 种一至九转蛊虫：一转 40、二转 30、三转 47、四转 37、五转 23、六转 23、七转 5、八转 5、九转 3。
+ * 其中仙蛊 37 只（含六转 23、七转 5、八转 5、九转 3，及四转仙蛊血颅骨 1 只）。
  * 说明：蛊虫名称、转数均取自原著；少数蛊虫原著未逐一明示流派，
  * 其流派系按蛊虫功能、元素与所属系列推定，未虚构原著之外的蛊虫。
  */
@@ -1460,6 +1460,20 @@ export const guChongList: GuChong[] = [
     heLianLuXian: [],
   },
 
+  {
+    id: "yue-shou-dao-gu",
+    mingCheng: "月手刀蛊",
+    zhuanShu: 3,
+    liuPai: "月道",
+    leiXing: GuChongLeiXing.GONG_JI,
+    shiWu: "月华",
+    miaoShu: "月道攻击类蛊虫，以月华凝成的月刃为杀。抬手一挥便是一道弯月刀光，锋锐无声，最善破甲。若与三转黄金月同用，可合成威力更盛的金月斩。白凝冰曾在青茅山凭此蛊连斩数敌。",
+    shiXianGu: false,
+    weiYiXing: false,
+    yiDaShangXian: false,
+    heLianLuXian: [],
+  },
+
   // ========== 四转凡蛊 ==========
   {
     id: "lian-xi-gu",
@@ -2142,6 +2156,20 @@ export const guChongList: GuChong[] = [
     heLianLuXian: [],
   },
 
+  {
+    id: "xue-ying-gu",
+    mingCheng: "血影蛊",
+    zhuanShu: 5,
+    liuPai: "血道",
+    leiXing: GuChongLeiXing.FU_ZHU,
+    shiWu: "血食",
+    miaoShu: "血海老祖九道血道真传之一，以血食为养。催动后化出一道血影随行，可替本体挡下杀招，也可循血气遁入暗处。血影受损，本体亦要折损血气，故血道蛊师须备足血食再战。",
+    shiXianGu: false,
+    weiYiXing: false,
+    yiDaShangXian: false,
+    heLianLuXian: [],
+  },
+
   // ========== 六转仙蛊 ==========
   {
     id: "chun-qiu-chan",
@@ -2746,6 +2774,19 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "悔恨之意",
     miaoShu: "七转悔道仙蛊，以悔恨为食，能滋生悔意，亦能消弭悔恨。方源前世五百年常伴之物。",
+    shiXianGu: true,
+    weiYiXing: true,
+    yiDaShangXian: false,
+    heLianLuXian: [],
+  },
+  {
+    id: "zhen-pan-gu",
+    mingCheng: "阵盘蛊",
+    zhuanShu: 7,
+    liuPai: "阵道",
+    leiXing: GuChongLeiXing.FU_ZHU,
+    shiWu: "阵纹",
+    miaoShu: "七转阵道仙蛊，形如一面流转不息的阵盘，以阵纹为食。可将阵旗、阵灵串联成阵，布阵速度与稳固远胜凡蛊；方源一脉的阵旗、阵灵、阵盘三蛊，正是阵道上乘的根基。",
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,

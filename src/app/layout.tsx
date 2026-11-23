@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(ZHAN_DIAN_GEN),
   title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
   description:
-    "《蛊真人》世界观的全栈蛊修世界：210 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+    "《蛊真人》世界观的全栈蛊修世界：213 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
   applicationName: "蛊界online",
   keywords: [
     "蛊真人",
@@ -30,13 +30,13 @@ export const metadata: Metadata = {
     siteName: "蛊界online",
     title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
     description:
-      "210 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+      "213 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
   },
   twitter: {
     card: "summary",
     title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
     description:
-      "210 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+      "213 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
   },
 };
 

@@ -16,7 +16,7 @@ import { jueDuiUrl } from "@/lib/siteUrl";
  * 而这里的每一只蛊虫都是一个可被检索、可被分享的独立网址。
  *
  * 两个取舍：
- *   - 没用 generateStaticParams 全量预渲染：210 个页面同时构建会把 Node 堆打满；
+ *   - 没用 generateStaticParams 全量预渲染：213 个页面同时构建会把 Node 堆打满；
  *   - params 在 Suspense 内读取：Next 16 的 Cache Components 规则要求如此，
  *     否则整条路由退化为阻塞渲染。
  */
