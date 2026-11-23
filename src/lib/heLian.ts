@@ -1,4 +1,5 @@
 import { guChongList } from "@/data/mock";
+import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
 import { HeLianLeiXing, type ChiYouGuChong } from "@/types/guChong";
 import type { XiuShi } from "@/types/xiuShi";
 
@@ -80,6 +81,13 @@ export function jiSuanHeLianXiaoHao(
   const shengYu = new Map(suoXu);
   const kongQiaoFanGu = xiaoHaoGuChong(xiuShi.kongQiaoFanGu, shengYu);
   const xianQiaoXianGu = xiaoHaoGuChong(xiuShi.xianQiaoXianGu, shengYu);
+
+  // 凡蛊入空窍前校验蛊位；蛊材已炼化，按炼化后的空窍占用计算
+  if (!muBiao.shiXianGu) {
+    const rongNa = jianChaKongQiaoRongNa(xiuShi, muBiaoGuChongId, kongQiaoFanGu);
+    if (!rongNa.ok) return shiBai(rongNa.msg);
+  }
+
   const xinGu: ChiYouGuChong = {
     guChongId: muBiaoGuChongId,
     zhuangTai: "存活",

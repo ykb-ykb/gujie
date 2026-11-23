@@ -27,6 +27,7 @@ import { getGuDouDuiShou } from "@/data/mock/guDouData";
 import { jieSuanGuDouShengLiGuiZe } from "@/lib/guDouJiangLi";
 import { jiSuanHeLianXiaoHao } from "@/lib/heLian";
 import { gouMaiFanGuGuiZe } from "@/lib/fanJingFangShi";
+import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
 import {
   JING_JIE_BU_ZU_JIE_YUAN_TI_SHI,
   MO_DAO_JIA_RU_JING_GAO,
@@ -2362,6 +2363,11 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
           msg: `仙蛊「${guChong.mingCheng}」已为汝所有。仙蛊唯一，不可重复获取。`,
         };
       }
+    }
+
+    if (!guChong.shiXianGu) {
+      const rongNa = jianChaKongQiaoRongNa(xiuShi, guChongId);
+      if (!rongNa.ok) return { ok: false, msg: rongNa.msg };
     }
 
     const now = new Date().toLocaleString("zh-CN", { hour12: false });

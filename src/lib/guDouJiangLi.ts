@@ -1,4 +1,5 @@
 import { getCaiLiaoById, guChongList } from "@/data/mock";
+import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
@@ -102,8 +103,16 @@ export function jieSuanGuDouShengLiGuiZe(
       }
       const guShiLi = xinGu(id, now);
       if (!guShiLi) continue;
-      if (gu.shiXianGu) xianQiaoXianGu = [...xianQiaoXianGu, guShiLi];
-      else kongQiaoFanGu = [...kongQiaoFanGu, guShiLi];
+      if (gu.shiXianGu) {
+        xianQiaoXianGu = [...xianQiaoXianGu, guShiLi];
+      } else {
+        const rongNa = jianChaKongQiaoRongNa(xiuShi, id, kongQiaoFanGu);
+        if (!rongNa.ok) {
+          jiangLi.push(`${qianZhui}「${gu.mingCheng}」未得：${rongNa.msg}`);
+          continue;
+        }
+        kongQiaoFanGu = [...kongQiaoFanGu, guShiLi];
+      }
       shuLiang.set(id, (shuLiang.get(id) ?? 0) + 1);
     }
     for (const [id, count] of shuLiang) {

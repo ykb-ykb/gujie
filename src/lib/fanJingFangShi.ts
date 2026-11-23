@@ -1,5 +1,6 @@
 import { guChongList } from "@/data/mock";
 import { getFanJingFangShiShangPin } from "@/data/mock/fanJingFangShiData";
+import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { XiuShi } from "@/types/xiuShi";
 
@@ -41,6 +42,9 @@ export function gouMaiFanGuGuiZe(
   ) {
     return shiBai(`空窍中已有「${gu.mingCheng}」，无需再购。`);
   }
+
+  const rongNa = jianChaKongQiaoRongNa(xiuShi, guChongId, kongQiaoFanGu);
+  if (!rongNa.ok) return shiBai(rongNa.msg);
 
   const yuanShi =
     Number.isSafeInteger(xiuShi.yuanShi) && xiuShi.yuanShi > 0

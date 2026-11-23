@@ -18,6 +18,7 @@ import {
 } from "@/types/xiuShi";
 import type { ShiJueTi } from "@/types/xiuShi";
 import { getNengLiangShangXian } from "@/constants/zhenYuan";
+import { suiJiKongQiaoChengShu } from "@/lib/kongQiaoRongLiang";
 import { SHI_JUE_TI_JI_CHU_YA_LI } from "@/types/jingJieTuPo";
 
 /* ========== 常量定义 ========== */
@@ -406,6 +407,10 @@ export default function ChuShengDianPage() {
           ziZhi,
           zhenYuanYuLiang: getNengLiangShangXian(1, ziZhi),
           shiJueTi,
+          // 空窍成数只在真正新档开窍时按原著资质区间随机一次；旧档不重写。
+          ...(!yiCeZiZhi
+            ? { kongQiaoChengShu: suiJiKongQiaoChengShu(ziZhi, shiJueTi) }
+            : {}),
           // 十绝体空窍基础压力仅在真正新档（未测资质）初始化；
           // 已测资质旧档即便重进本回调也不重写其既有压力（不回填、不重置旧档）。
           ...(!yiCeZiZhi && shiJueTi !== "无"

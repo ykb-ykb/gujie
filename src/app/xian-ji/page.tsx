@@ -33,6 +33,10 @@ import {
 } from "@/constants/zhenYuan";
 import { formatGuJieLi, formatNianYue, SHI_JIE_SU_LV_SHUO_MING } from "@/lib/shiJieShiJian";
 import { getDuJiePeiZhi } from "@/lib/duJieGuiZe";
+import {
+  getKongQiaoRongLiang,
+  getKongQiaoZhanYong,
+} from "@/lib/kongQiaoRongLiang";
 import { shiLiList, getShiLiByMingCheng } from "@/data/mock";
 import type { ShiLi } from "@/types/shiLi";
 
@@ -915,6 +919,8 @@ function GuChongGaiLan() {
 
   const guChongShuLiang = xiuShi.kongQiaoFanGu.length;
   const xianGuShuLiang = xiuShi.xianQiaoXianGu.length;
+  const kongQiaoRongLiang = getKongQiaoRongLiang(xiuShi);
+  const kongQiaoZhanYong = getKongQiaoZhanYong(xiuShi.kongQiaoFanGu);
 
   // 签到状态（日期在客户端挂载后取值，避免预渲染时固化）
   const qianDaoJi = xiuShi.qianDao;
@@ -963,6 +969,9 @@ function GuChongGaiLan() {
             </div>
             <div className="font-mono text-[10px] text-[var(--xian-gold)]">
               仙蛊 {xianGuShuLiang} 只
+            </div>
+            <div className="font-mono text-[10px] text-[var(--xian-muted)]">
+              空窍 {kongQiaoZhanYong}/{kongQiaoRongLiang} 转位
             </div>
           </div>
         </div>

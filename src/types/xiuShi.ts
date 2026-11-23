@@ -78,6 +78,13 @@ export interface XiuShi {
   ziZhi: ZiZhiDengJi;
   /** 十绝体 */
   shiJueTi: ShiJueTi;
+  /**
+   * 空窍成数（1-10）
+   * 原著第七节：元海占据空窍的成数即资质——
+   * 丁等两三成、丙等四五成、乙等六七成、甲等八九成、十绝体十成。
+   * 旧档缺省时按资质下限推导，不写回存档。
+   */
+  kongQiaoChengShu?: number;
   /** 空窍压力（游戏化补全；仅十绝体凡境，旧档缺省按 0） */
   kongQiaoYaLi?: number;
   /** 空窍风险结算状态（游戏化补全；旧档缺省按“无”） */
