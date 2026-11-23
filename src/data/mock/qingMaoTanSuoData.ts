@@ -1,7 +1,7 @@
 /**
  * 青茅山自由行数据
  *
- * 以原著第 1—12 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
+ * 以原著第 1—16 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
  * 每一条行动结果都注明原著章节；原著未写、为玩法补出的举动标「游戏化补全」。
  * 不改变原著人物命运，也不替玩家篡改主线。
  */
@@ -329,6 +329,20 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           chuChu: "原著第十二章",
         },
       },
+      {
+        id: "jiu-si-zui-hou-yi-tan",
+        mingCheng: "买最后一坛青竹酒",
+        zhangHao: 13,
+        jieGuo:
+          "你数了数钱袋，买下这坛青竹酒，就只剩两块元石。伙计把酒递过来时，你已经把今夜当成最后一次赌注。",
+        jianWen: {
+          id: "jw-zui-hou-yi-tan",
+          mingCheng: "最后的赌注",
+          miaoShu:
+            "方源买下青竹酒后仅余两块元石；若今夜诱不到酒虫，便再无力炼化月光蛊。",
+          chuChu: "原著第十三章",
+        },
+      },
     ],
   },
   {
@@ -417,6 +431,140 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           mingCheng: "大雨三日",
           miaoShu: "青茅山连雨三日，酒气被冲散，方源暂停诱捕酒虫，转而炼化月光蛊。",
           chuChu: "原著第十章",
+        },
+      },
+    ],
+  },
+  {
+    id: "zhu-lin",
+    mingCheng: "竹林",
+    fuHao: "竹",
+    tuPian: "/images/yuan-zhu/zhu-lin-yue-guang.jpg",
+    jianJie:
+      "寨外的竹林，风过时竹叶如雨。青竹酒香能在这里散得很远，是诱捕酒虫最好的地方。",
+    yinJu: "原著第十三章：方源以最后一坛青竹酒在竹林诱虫，云开月出时终于见到酒虫。",
+    dongZuo: [
+      {
+        id: "zhu-lin-sa-jiu",
+        mingCheng: "洒酒诱虫",
+        zhangHao: 13,
+        jieGuo:
+          "你把酒一滴一滴洒在草叶上，退开等。倒尽最后一坛仍无动静，正要放弃，云开月出，月光铺满竹林，夜莺互答，草丛里的龙珠蟋蟀亮起红玛瑙般的光。",
+        jianWen: {
+          id: "jw-qing-zhu-you-chong",
+          mingCheng: "青竹酒诱虫",
+          miaoShu:
+            "青竹酒是寨中最好的酒；连日大雨洗净山气，酒香传得远。方源把今夜当作最后的赌注。",
+          chuChu: "原著第十三章",
+        },
+      },
+      {
+        id: "zhu-lin-jian-chong",
+        mingCheng: "循月光寻虫",
+        zhangHao: 13,
+        jieGuo:
+          "你转身欲走，眼角瞥见竹竿上一点白。屏住呼吸看去——是一只小小的白色酒虫。你没有扑上去：刚开窍的蛊师追不上全速飞行的它。",
+        jianWen: {
+          id: "jw-jiu-chong-xian-shen",
+          mingCheng: "酒虫现身",
+          miaoShu:
+            "酒虫停在竹林竹竿上，距方源五六十步；他没有贸然追捕，而是等它喝醉。",
+          chuChu: "原著第十三章",
+        },
+      },
+      {
+        id: "zhu-lin-zhui-chong",
+        mingCheng: "追虫穿林",
+        zhangHao: 14,
+        jieGuo:
+          "酒虫喝醉后起飞又沉又慢。你追着它穿过竹林、越过山溪，惊起一片龙珠蟋蟀，始终不丢。最后它钻进一块巨石的裂缝，那里正有一道山瀑支流倾下。",
+        jianWen: {
+          id: "jw-zhui-chong-ru-feng",
+          mingCheng: "追虫入缝",
+          miaoShu:
+            "方源循酒虫穿过竹林与山溪，追到瀑布旁的巨石裂缝，发现山腹中的隐秘石室。",
+          chuChu: "原著第十四章",
+        },
+      },
+    ],
+  },
+  {
+    id: "shan-fu-shi-shi",
+    mingCheng: "山腹石室",
+    fuHao: "洞",
+    tuPian: "/images/yuan-zhu/shan-fu-mi-dong.jpg",
+    jianJie:
+      "巨石裂缝后的山腹石室，约八十平方米，湿苔覆壁而空气干燥。枯藤爬过半边，藤下藏着一捆骸骨。",
+    yinJu: "原著第十四至十六章：方源在此寻得酒虫、花酒行者遗骸、声光蛊影像与一小袋元石。",
+    dongZuo: [
+      {
+        id: "shi-shi-gu-zhi",
+        mingCheng: "辨认枯萎蛊植",
+        zhangHao: 14,
+        jieGuo:
+          "藤蔓上挂着几朵将死的花。你认出这是酒囊花蛊与饭袋草蛊，都是一转天然蛊，只需浇灌真元便能生长。",
+        jianWen: {
+          id: "jw-jiu-nang-mi-dai",
+          mingCheng: "酒囊花蛊与饭袋草蛊",
+          miaoShu:
+            "两种一转天然蛊，无需喂养，浇灌真元即可生长；在石室中已经枯萎。",
+          chuChu: "原著第十四章",
+        },
+      },
+      {
+        id: "shi-shi-hai-gu",
+        mingCheng: "扒开藤蔓见骸骨",
+        zhangHao: 14,
+        jieGuo:
+          "你把酒虫抱进怀里，跪下扒开藤蔓，露出一捆骸骨。你笑了：找了这么久，终于找到花酒行者。正要剥开最后的藤蔓，身后响起一个满是杀意的声音。",
+        jianWen: {
+          id: "jw-hua-jiu-yi-hai",
+          mingCheng: "花酒行者遗骸",
+          miaoShu:
+            "石室枯藤下藏着一捆骸骨，方源判断为花酒行者；遗骸旁只剩一小袋元石。",
+          chuChu: "原著第十四至十六章",
+        },
+      },
+      {
+        id: "shi-shi-guang-ying",
+        mingCheng: "看洞壁光影",
+        zhangHao: 15,
+        jieGuo:
+          "身后声音说他已中单门毒蛊，七日内化为脓血。你正要开口，另一个声音抖着求饶；回头才见洞壁光影流动，成了一幅会动的画——一场已经结束的战斗。",
+        jianWen: {
+          id: "jw-dong-bi-jiu-zhan",
+          mingCheng: "洞壁上的旧战",
+          miaoShu:
+            "影像中，花酒行者识破族长以元石换月兰为名设宴下毒，反杀族长与家老，随后腹痛逃入山林。",
+          chuChu: "原著第十五章",
+        },
+      },
+      {
+        id: "shi-shi-sheng-guang",
+        mingCheng: "推断声光蛊",
+        zhangHao: 16,
+        jieGuo:
+          "影像又重放两遍。你终于看懂：那是一只声光蛊，靠光与声存活，靠洞口红光与瀑布声活到今天。族史里的英雄故事，被这只蛊原原本本地推翻了。",
+        jianWen: {
+          id: "jw-sheng-guang-gu",
+          mingCheng: "声光蛊",
+          miaoShu:
+            "以光与声为食的一转蛊，能记录并重放所见所闻；石室中的影像正是它所留。",
+          chuChu: "原著第十六章",
+        },
+      },
+      {
+        id: "shi-shi-qing-dian",
+        mingCheng: "清点遗物",
+        zhangHao: 16,
+        jieGuo:
+          "扒开藤蔓，遗骸只剩一袋十五块元石。加上身上原有的两块，共十七块。你打算回客栈闭门炼化酒虫，再回学堂宿舍。",
+        jianWen: {
+          id: "jw-shi-qi-yuan-shi",
+          mingCheng: "十七块元石",
+          miaoShu:
+            "花酒行者遗物仅剩十五块元石；方源推断疗伤与月影蛊余毒耗去了其余，连同上身两块共十七块。",
+          chuChu: "原著第十六章",
         },
       },
     ],

@@ -2,12 +2,12 @@
  * 蛊虫数据
  * 严格遵循《蛊真人》原著设定
  *
- * 共录入 371 种一至十转蛊虫：一转 45、二转 39、三转 59、四转 46、五转 70、
+ * 共录入 373 种一至十转蛊虫：一转 47、二转 39、三转 59、四转 46、五转 70、
  * 六转 64、七转 15、八转 10、九转 22、十转 1。
  * 其中仙蛊 113 只。
  * 说明：蛊虫名称、转数均取自原著；少数蛊虫原著未逐一明示流派，
  * 其流派系按蛊虫功能、元素与所属系列推定，未虚构原著之外的蛊虫。
- * 原著补录部分（158 只）逐条附「原著出处」与「详细设定」，
+ * 原著补录部分（160 只）逐条附「原著出处」与「详细设定」，
  * 名录据《蛊真人》原著蛊虫名录整理，原著未详述者据实标注「资料未详」。
  */
 
@@ -90,6 +90,44 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.FU_ZHU,
     shiWu: "天地灵气",
     miaoShu: "与酒囊花蛊同属食道草蛊，民间又称饭袋草。真元灌入后草叶卷成囊状，囊中生出热腾腾的米饭，一餐之量随蛊师转数而增。荒年时山民偶得此草，便视作活命之资；蛊师行脚荒野，也多备一株以省干粮。",
+    shiXianGu: false,
+    weiYiXing: false,
+    yiDaShangXian: false,
+    heLianLuXian: [],
+  },
+  {
+    id: "sheng-guang-gu",
+    mingCheng: "声光蛊",
+    zhuanShu: 1,
+    liuPai: "光道",
+    leiXing: GuChongLeiXing.ZHEN_CHA,
+    shiWu: "光与声",
+    miaoShu: "天生的留影之蛊，以光与声为食，不须另喂食料。它能把眼前的光影与声响一并记下，日后反复重放；自身只要有一束微光、一点不绝的水声，便能存活多年。原著中，花酒行者殒身的山腹石室里便伏着这样一只，把当年那一战原样重演，直到方源闯入。",
+    yuanZhuChuChu: "原著·第十四至十六章，山腹石室洞壁光影；方源于第十六章认出其为声光蛊。",
+    xiangXiSheDing: [
+      "以光与声为食，洞中红光与瀑布声即可维持生机。",
+      "能记录一段影像与声音，并可反复重放。",
+      "原著未写其攻防之能，此蛊只作留影之用。",
+    ],
+    shiXianGu: false,
+    weiYiXing: false,
+    yiDaShangXian: false,
+    heLianLuXian: [],
+  },
+  {
+    id: "dan-men-du-gu",
+    mingCheng: "单门毒蛊",
+    zhuanShu: 1,
+    liuPai: "毒道",
+    leiXing: GuChongLeiXing.GONG_JI,
+    shiWu: "毒液",
+    miaoShu: "影像中提到的毒蛊：中者七日内肌肤溃烂、化为脓血，须以相配的解药方能化解。原著只借洞壁光影里的话声道出此蛊，未写其形貌与炼法，故形制、炼方与持有者均资料未详。",
+    yuanZhuChuChu: "原著·第十五章，洞壁影像中的声音所述。",
+    xiangXiSheDing: [
+      "中蛊者七日之内化为脓血。",
+      "须以相配的解药化解，寻常解毒之法无效。",
+      "形貌、炼法与持有者原著未详，资料未详。",
+    ],
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,

@@ -17,6 +17,7 @@ const GU_CHA_TU: Record<string, string> = {
   "chun-qiu-chan": "/images/yuan-zhu/chun-qiu-chan.jpg",
   "jiu-chong": "/images/yuan-zhu/jiu-chong.jpg",
   "yue-guang-gu": "/images/yuan-zhu/yue-guang-gu.jpg",
+  "sheng-guang-gu": "/images/yuan-zhu/sheng-guang-gu.jpg",
 };
 
 function JuanZhouFenGe() {

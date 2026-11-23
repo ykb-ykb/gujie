@@ -20,7 +20,7 @@ import {
 /**
  * 青茅山 · 自由行
  *
- * 玩家在第 1—12 章已写到的地点之间自由往来，选择举动并录入见闻。
+ * 玩家在第 1—16 章已写到的地点之间自由往来，选择举动并录入见闻。
  * 进度独立存储，不写入仙籍主存档；所有结果均标注原著章节。
  */
 
@@ -103,7 +103,7 @@ export default function QingMaoTanSuoPage() {
             青茅山 · 自由行
           </h1>
           <p className="font-mono text-[11px] text-[var(--xian-muted)] mt-1.5 tracking-wider">
-            原著第 1—12 章 · 自由去处与举动
+            原著第 1—16 章 · 自由去处与举动
           </p>
           <p className="font-mono text-[10px] leading-relaxed text-[var(--xian-muted)]/75 mt-3 max-w-2xl">
             地点、人物与事件均取自原著；每条结果标注章节。原著未写的举动标「游戏化补全」。

@@ -19,7 +19,7 @@ import { jueDuiUrl } from "@/lib/siteUrl";
  * lastModified 用固定日期，避免每次请求都宣称「刚更新」而失去参考价值；
  * 内容有实质增补时手动更新这个日期。
  */
-const NEI_RONG_GENG_XIN = new Date("2026-11-22T00:00:00+08:00");
+const NEI_RONG_GENG_XIN = new Date("2026-11-23T00:00:00+08:00");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const gengXin = NEI_RONG_GENG_XIN;
