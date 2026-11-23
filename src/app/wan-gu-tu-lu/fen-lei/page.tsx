@@ -18,13 +18,13 @@ import { jueDuiUrl } from "@/lib/siteUrl";
 export const metadata: Metadata = {
   title: "万蛊图录分类总览 · 按转数与流派查蛊 | 蛊界online",
   description:
-    "《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 192 只，含凡蛊与仙蛊的图鉴入口。",
+    "《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 210 只，含凡蛊与仙蛊的图鉴入口。",
   keywords: ["蛊真人", "万蛊图录", "蛊虫分类", "转数", "流派", "蛊虫图鉴"],
   alternates: { canonical: "/wan-gu-tu-lu/fen-lei" },
   openGraph: {
     title: "万蛊图录分类总览 · 按转数与流派查蛊",
     description:
-      "《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 192 只。",
+      "《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 210 只。",
     url: jueDuiUrl("/wan-gu-tu-lu/fen-lei"),
     type: "website",
   },

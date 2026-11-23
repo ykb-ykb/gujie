@@ -7,7 +7,7 @@ import { ZHUAN_SHU_WEN_ZI, guChongLuJing } from "@/constants/wanGuFenLei";
  *
  * 刻意做成服务端组件并用 `<Link>` 输出真实的 `<a href>`：
  * 图录卡片原先绑定的是 onClick，搜索引擎抓不到链接，
- * 192 只蛊虫等于互相孤岛。这里把「可点击」变成「可抓取」。
+ * 210 只蛊虫等于互相孤岛。这里把「可点击」变成「可抓取」。
  */
 export default function GuChongLianJieKa({ gu }: { gu: GuChong }) {
   const zhuanShu = ZHUAN_SHU_WEN_ZI[gu.zhuanShu] ?? String(gu.zhuanShu);
