@@ -670,6 +670,36 @@ function ChiLingDetailPageContent() {
           </GuCard>
         </motion.div>
 
+        {/* 5.5 任务目标与提交条件 */}
+        {(chiLing.wanChengMuBiao || chiLing.tiJiaoTiaoJian) && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.38 }}
+          >
+            <GuCard className="p-4">
+              <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider mb-3 pb-2 border-b border-[var(--xian-line)]/50">
+                任务目标
+              </h3>
+              {chiLing.wanChengMuBiao && (
+                <p className="font-mono text-xs text-[var(--xian-primary)]/85 leading-relaxed">
+                  {chiLing.wanChengMuBiao}
+                </p>
+              )}
+              {chiLing.tiJiaoTiaoJian && (
+                <>
+                  <h4 className="font-mono text-[11px] text-[var(--xian-muted)] tracking-wider mt-3 mb-1">
+                    提交条件
+                  </h4>
+                  <p className="font-mono text-[11px] text-[var(--xian-muted)] leading-relaxed">
+                    {chiLing.tiJiaoTiaoJian}
+                  </p>
+                </>
+              )}
+            </GuCard>
+          </motion.div>
+        )}
+
         {/* 6. 界壁压制警告 */}
         <AnimatePresence>
           {isKuaYu && (

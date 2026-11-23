@@ -39,6 +39,7 @@ export function guiFanHuaCunDang(raw: unknown): XiuShi | null {
     chouHenLieBiao: arr(r.chouHenLieBiao),
     zaiBanChiLing: arr<string>(r.zaiBanChiLing),
     yiWanChengChiLing: arr<string>(r.yiWanChengChiLing),
+    xiangHuoJiNian: arr<string>(r.xiangHuoJiNian),
   };
 }
 

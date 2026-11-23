@@ -142,6 +142,8 @@ export interface XiuShi {
   xiangHuoChengHao: string;
   /** 累计供奉金额（人民币元） */
   leiJiGongFengJinE: number;
+  /** 已兑换的香火纪念项 key（游戏化补全；旧档缺省按空数组兼容） */
+  xiangHuoJiNian?: string[];
   /** 气运值 */
   qiYun: number;
   /** 气运上限 */

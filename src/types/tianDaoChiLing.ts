@@ -49,6 +49,10 @@ export interface TianDaoChiLing {
   shengWangJiangLi?: number;
   /** 情报提示（必须生成，内容格式为风险评估） */
   qingBaoTiShi: string;
+  /** 任务目标（游戏化补全） */
+  wanChengMuBiao?: string;
+  /** 提交条件（游戏化补全） */
+  tiJiaoTiaoJian?: string;
   /** 推荐境界 */
   tuiJianJingJie: string;
   /** 状态：待领取/进行中/待审核/已完成/已失败 */

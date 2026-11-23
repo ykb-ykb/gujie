@@ -21,11 +21,17 @@ export default function XiangHuoDuiHuanPage() {
   const [tiShi, setTiShi] = useState<string>("");
   const [chengGong, setChengGong] = useState<string>("");
 
-  // 兑换：消耗愿力
+  const yiYouJiNian = xiuShi.xiangHuoJiNian ?? [];
+
+  // 兑换：消耗愿力并记录纪念项（一次性）
   const handleDuiHuan = (key: string, mingCheng: string, haoFei: number) => {
     setTiShi("");
     setChengGong("");
-    const chengGongBiaoZhi = xiaoHaoYuanLi(haoFei);
+    if (yiYouJiNian.includes(key)) {
+      setTiShi("此项纪念已兑换，无需重复兑换。");
+      return;
+    }
+    const chengGongBiaoZhi = xiaoHaoYuanLi(haoFei, key);
     if (!chengGongBiaoZhi) {
       setTiShi(`愿力不足，尚缺 ${haoFei - xiuShi.xiangHuoYuanLi} 愿力。`);
       return;
@@ -111,7 +117,10 @@ export default function XiangHuoDuiHuanPage() {
         </AnimatePresence>
 
         {/* 兑换场景 */}
-        {xiangHuoXiaoHaoChangJingList.map((changJing, index) => (
+        {xiangHuoXiaoHaoChangJingList.map((changJing, index) => {
+          const yiYongYou = yiYouJiNian.includes(changJing.key);
+          const yuanLiBuZu = xiuShi.xiangHuoYuanLi < changJing.haoFei;
+          return (
           <motion.div
             key={changJing.key}
             initial={{ opacity: 0, y: 20 }}
@@ -144,9 +153,9 @@ export default function XiangHuoDuiHuanPage() {
                 onClick={() =>
                   handleDuiHuan(changJing.key, changJing.mingCheng, changJing.haoFei)
                 }
-                disabled={xiuShi.xiangHuoYuanLi < changJing.haoFei}
+                disabled={yiYongYou || yuanLiBuZu}
                 className={`w-full h-9 font-mono text-[11px] tracking-wider border transition-colors ${
-                  xiuShi.xiangHuoYuanLi < changJing.haoFei
+                  yiYongYou || yuanLiBuZu
                     ? "border-[var(--xian-line)] text-[var(--xian-muted)]/40 cursor-not-allowed"
                     : "border-[var(--xian-gold)] text-[var(--xian-gold)] hover:bg-[var(--xian-gold)]/10"
                 }`}
@@ -155,11 +164,12 @@ export default function XiangHuoDuiHuanPage() {
                     "polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px)",
                 }}
               >
-                {xiuShi.xiangHuoYuanLi < changJing.haoFei ? "愿力不足" : "兑 换"}
+                {yiYongYou ? "已兑换" : yuanLiBuZu ? "愿力不足" : "兑 换"}
               </button>
             </GuCard>
           </motion.div>
-        ))}
+          );
+        })}
 
         {/* 隔离说明 */}
         <GuCard className="p-4">

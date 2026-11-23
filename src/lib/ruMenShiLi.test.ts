@@ -5,6 +5,7 @@ import {
   jieXiRuMenShiLi,
 } from "@/lib/ruMenShiLi";
 import { guiFanHuaCunDang } from "@/lib/cunDang";
+import { chiLingList } from "@/data/mock/tianDaoChiLingData";
 
 /** 仅内存数据，不读取或写入任何真实用户存档。 */
 
@@ -76,4 +77,13 @@ test("旧档负声望不被归一化抹平，数组字段补空", () => {
   assert.equal(guiFan!.shengWangZhi, -20);
   assert.deepEqual(guiFan!.yiWanChengChiLing, []);
   assert.deepEqual(guiFan!.zaiBanChiLing, []);
+  assert.deepEqual(guiFan!.xiangHuoJiNian, []);
+});
+
+test("每条天庭常驻敕令都有任务目标与提交条件", () => {
+  assert.ok(chiLingList.length > 0);
+  for (const chiLing of chiLingList) {
+    assert.ok(chiLing.wanChengMuBiao, `${chiLing.id} 缺少任务目标`);
+    assert.ok(chiLing.tiJiaoTiaoJian, `${chiLing.id} 缺少提交条件`);
+  }
 });

@@ -279,7 +279,7 @@ interface XiuShiState {
   /** 添加供奉记录，同时累加愿力、刷新称号与累计供奉金额 */
   addXiangHuoGongFeng: (jiLu: XiangHuoGongFeng) => void;
   /** 消耗香火愿力（愿力不足返回 false） */
-  xiaoHaoYuanLi: (haoFei: number) => boolean;
+  xiaoHaoYuanLi: (haoFei: number, key?: string) => boolean;
 
   // ===== 宝黄天（第七号强制覆盖包） =====
   /** 宝黄天全局匿名代号（在仙籍中设置一次，全局固定；null 表示按境界自动生成） */
@@ -1247,18 +1247,22 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         leiJiGongFengJinE: state.xiuShi.leiJiGongFengJinE + jiLu.jinE,
       },
     })),
-  xiaoHaoYuanLi: (haoFei) => {
+  xiaoHaoYuanLi: (haoFei, key) => {
     if (!Number.isFinite(haoFei) || !Number.isInteger(haoFei) || haoFei <= 0) {
       return false;
     }
     let ok = false;
     set((state) => {
       if (state.xiuShi.xiangHuoYuanLi < haoFei) return state;
+      const yiYou = state.xiuShi.xiangHuoJiNian ?? [];
+      // 纪念项一次性兑换，已持有则不再扣愿力
+      if (key && yiYou.includes(key)) return state;
       ok = true;
       return {
         xiuShi: {
           ...state.xiuShi,
           xiangHuoYuanLi: state.xiuShi.xiangHuoYuanLi - haoFei,
+          xiangHuoJiNian: key ? [...yiYou, key] : yiYou,
         },
       };
     });
