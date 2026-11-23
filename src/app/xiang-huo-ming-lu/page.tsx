@@ -8,6 +8,7 @@ import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { xiangHuoMingLuList } from "@/data/mock";
 import { fenYeMingLu, XIANG_HUO_MING_LU_MEI_YE } from "@/types";
+import { XIANG_HUO_MING_LU_KAI_QI } from "@/constants/shiShe";
 
 /**
  * 香火名录页
@@ -39,6 +40,32 @@ export default function XiangHuoMingLuPage() {
     () => fenYeMingLu(xiangHuoMingLuList, yeMa),
     [yeMa]
   );
+
+  // 香火名录暂未开放：整页停用，仅保留返回入口
+  if (!XIANG_HUO_MING_LU_KAI_QI) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">
+        <WarningBanner variant="gold" />
+        <div className="flex-1 flex items-center justify-center px-4">
+          <GuCard variant="gold" className="p-6 max-w-sm w-full text-center">
+            <h1 className="title-serif text-xl text-[var(--xian-gold)] tracking-widest mb-3">
+              香火名录
+            </h1>
+            <p className="font-mono text-xs text-[var(--xian-muted)] leading-relaxed mb-5">
+              此录暂封，待天意重开。
+            </p>
+            <Link
+              href="/xian-ji/xiang-huo"
+              className="font-mono text-[11px] text-[var(--xian-gold)] hover:text-[var(--xian-bright-gold)] transition-colors"
+            >
+              ‹ 返回天意香火
+            </Link>
+          </GuCard>
+        </div>
+        <DiBuDaoHang />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--xian-base)] pb-20">

@@ -12,6 +12,7 @@ import {
   AI_FA_DIAN_KAI_QI,
   AI_FA_DIAN_URL,
   SHI_SHE_ZHI_FU_KAI_QI,
+  XIANG_HUO_MING_LU_KAI_QI,
 } from "@/constants/shiShe";
 import {
   XIANG_HUO_JIN_E_MIN,
@@ -295,12 +296,14 @@ export default function XiangHuoGongFengPage() {
             </p>
           </div>
           <div className="flex flex-col items-end gap-1.5 pt-1">
-            <Link
-              href="/xiang-huo-ming-lu"
-              className="font-mono text-[10px] text-[var(--xian-gold)] hover:text-[var(--xian-bright-gold)] transition-colors"
-            >
-              香火名录 ›
-            </Link>
+            {XIANG_HUO_MING_LU_KAI_QI && (
+              <Link
+                href="/xiang-huo-ming-lu"
+                className="font-mono text-[10px] text-[var(--xian-gold)] hover:text-[var(--xian-bright-gold)] transition-colors"
+              >
+                香火名录 ›
+              </Link>
+            )}
             <Link
               href="/xiang-huo-dui-huan"
               className="font-mono text-[10px] text-[var(--xian-gold)] hover:text-[var(--xian-bright-gold)] transition-colors"

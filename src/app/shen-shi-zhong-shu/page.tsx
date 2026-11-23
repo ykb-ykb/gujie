@@ -14,6 +14,7 @@ import { useXiuShiStore, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } f
 import { formatNianYue } from "@/lib/shiJieShiJian";
 import type { TianYiGongGao } from "@/types";
 import { getChengHu } from "@/constants/chengHu";
+import { XIANG_HUO_MING_LU_KAI_QI } from "@/constants/shiShe";
 import { jieXiQuYuZhuTi } from "@/constants/regionTheme";
 import {
   getNengLiangMingCheng,
@@ -840,8 +841,8 @@ export default function ShenShiZhongShuPage() {
         {/* 5. 仙网实时信息滚动 */}
         <XianWangXinXi />
 
-        {/* 6. 香火名录入口 */}
-        <XiangHuoMingLuRuKou />
+        {/* 6. 香火名录入口（暂未开放） */}
+        {XIANG_HUO_MING_LU_KAI_QI && <XiangHuoMingLuRuKou />}
       </div>
 
       {/* 6. 底部导航栏 */}
