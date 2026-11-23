@@ -7,7 +7,7 @@ import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import SouSuoLan, { TIAN_DAO_MANG_MANG_WU_JIE_GUO } from "@/components/SouSuoLan";
-import { guChongList, liuPaiList } from "@/data/mock";
+import { guChongList, liuPaiList, zhangJieAnXu } from "@/data/mock";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import type { GuChong } from "@/types";
 
@@ -545,6 +545,24 @@ export default function WanGuTuLuPage({
                 placeholder="搜索蛊虫名称、转数、流派、类型…"
               />
             </div>
+
+            {/* 原著章节志入口 */}
+            <Link href="/yuan-zhu-zhang-jie" className="block mb-4 group">
+              <div className="relative overflow-hidden border border-[var(--xian-gold)]/35 bg-[var(--xian-gold)]/5 px-4 py-3 flex items-center gap-3 transition-colors duration-200 hover:border-[var(--xian-gold)]/70">
+                <span className="text-xl text-[var(--xian-gold)]">❖</span>
+                <div className="min-w-0">
+                  <p className="title-serif text-sm text-[var(--xian-gold)] tracking-widest">
+                    原著章节志
+                  </p>
+                  <p className="font-mono text-[10px] text-[var(--xian-muted)] mt-0.5">
+                    一章一章，重走蛊修世界 · 青茅山篇已录 {zhangJieAnXu.length} 章
+                  </p>
+                </div>
+                <span className="ml-auto flex-shrink-0 font-mono text-[10px] text-[var(--xian-gold)]/70 group-hover:text-[var(--xian-gold)] transition-colors">
+                  展卷 →
+                </span>
+              </div>
+            </Link>
 
             {/* 移动端筛选按钮 + 统计 */}
             <motion.div

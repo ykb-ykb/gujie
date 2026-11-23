@@ -26,3 +26,4 @@ export * from "./lunDao";
 export * from "./yeWaiYuXi";
 export * from "./diLiDiDian";
 export * from "./materials";
+export * from "./yuanZhuZhangJie";

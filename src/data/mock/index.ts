@@ -29,6 +29,13 @@ export { xianGuWuList } from "./xianGuWuData";
 export { chuShengQuYuList } from "./chuShengQuYuData";
 export { tianDiMiJingList } from "./tianDiMiJingData";
 export { chuanChengList } from "./chuanChengData";
+export {
+  yuanZhuZhangJieList,
+  zhangJieAnXu,
+  getZhangJieById,
+  getLinZhang,
+  getZhangJieFenJuan,
+} from "./yuanZhuZhangJieData";
 export { diLingTianLingList } from "./diLingTianLingData";
 export { lunDaoTieZiList } from "./lunDaoData";
 export { fuDiList } from "./fuDiData";

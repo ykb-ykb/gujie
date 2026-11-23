@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { guChongList } from "@/data/mock/guChongData";
+import { zhangJieAnXu } from "@/data/mock/yuanZhuZhangJieData";
 import {
   LIU_PAI_FEN_LEI,
   ZHUAN_SHU_FEN_LEI,
@@ -76,6 +77,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
+  const zhangJieZhi: MetadataRoute.Sitemap = [
+    {
+      url: jueDuiUrl("/yuan-zhu-zhang-jie"),
+      lastModified: gengXin,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    ...zhangJieAnXu.map((z) => ({
+      url: jueDuiUrl(`/yuan-zhu-zhang-jie/${z.id}`),
+      lastModified: gengXin,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+  ];
+
   const qiTaZiLiao: MetadataRoute.Sitemap = [
     "/lian-gu-pu",
     "/tian-di-mi-jing",
@@ -97,6 +113,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...zhuanShuFenLei,
     ...liuPaiFenLei,
     ...guChongXiangQing,
+    ...zhangJieZhi,
     ...qiTaZiLiao,
   ];
 }
