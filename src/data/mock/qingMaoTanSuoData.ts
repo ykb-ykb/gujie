@@ -1,7 +1,7 @@
 /**
  * 青茅山自由行数据
  *
- * 以原著第 1—20 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
+ * 以原著第 1—21 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
  * 每一条行动结果都注明原著章节；原著未写、为玩法补出的举动标「游戏化补全」。
  * 不改变原著人物命运，也不替玩家篡改主线。
  */
@@ -171,7 +171,7 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
     tuPian: "/images/yuan-zhu/xue-tang.jpg",
     jianJie:
       "开窍七日之后，少年们坐进学堂。前排是甲等的方正，后排窗边常有人趴着睡觉。",
-    yinJu: "原著第七、二十章：五十七名开窍少年入堂；方源炼成月光蛊后在此与家老对答。",
+    yinJu: "原著第七、二十、二十一章：五十七名开窍少年入堂；方源炼成月光蛊后与家老对答；放榜后方源居首、方正次之。",
     dongZuo: [
       {
         id: "xue-tang-jiu-zhuan",
@@ -213,6 +213,34 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           miaoShu:
             "月光蛊炼成后不入空窍，化为一枚淡青月牙印记落在额前；家老误把方源认成甲等的方正。",
           chuChu: "原著第二十章",
+        },
+      },
+      {
+        id: "xue-tang-bang-dan",
+        mingCheng: "在榜前看名次",
+        zhangHao: 21,
+        jieGuo:
+          "天还没亮透，榜单已经贴上墙。榜首墨字是「方源」，其下才是「方正」。你在榜前站了一会儿，听见陆续赶来的少年低声念出这两个名字，又各自散去。",
+        jianWen: {
+          id: "jw-xue-tang-bang-dan",
+          mingCheng: "学堂榜单",
+          miaoShu:
+            "炼蛊比试放榜：方源第一，方正第二。消息传遍每一个在家炼蛊的学生。",
+          chuChu: "原著第二十一章",
+        },
+      },
+      {
+        id: "xue-tang-fang-zheng-lai-chi",
+        mingCheng: "看方正赶来领第一",
+        zhangHao: 21,
+        jieGuo:
+          "守卫远远就迎上去，唤他「古月方源」，问他怎么又回来了。那少年涨红了脸纠正：我是方正，来领第一。守卫摇头说迟了——你哥哥昨夜已经见过家老。他站在原地，怎么也咽不下「丙等赢了甲等」这句话。",
+        jianWen: {
+          id: "jw-fang-zheng-lai-chi",
+          mingCheng: "头名已失",
+          miaoShu:
+            "方正连熬数日、耗两块元石炼成月光蛊，天亮赶来领赏，方知头名已被丙等的兄长取走。",
+          chuChu: "原著第二十一章",
         },
       },
     ],
@@ -648,6 +676,60 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           chuChu: "原著第十八章",
         },
         buQuan: "「隔门旁听」为游戏化补全，议事内容取自原著第十八章。",
+      },
+    ],
+  },
+  {
+    id: "mo-jia",
+    mingCheng: "漠家",
+    fuHao: "漠",
+    tuPian: "/images/yuan-zhu/qing-mao-shan.jpg",
+    jianJie:
+      "山寨中漠家一脉的宅院。漠北开窍得乙等，本是族中寄望甚重的少年，此刻却闭门不出。",
+    yinJu:
+      "原著第二十一章：漠尘得知漠北灰心弃炼，斥管家不许替他找借口。",
+    dongZuo: [
+      {
+        id: "mo-jia-xun-hua",
+        mingCheng: "旁听漠尘训话",
+        zhangHao: 21,
+        jieGuo:
+          "管家低声回话，说漠北少爷听了放榜的消息就泄了气，连月光蛊也不肯再炼。漠尘一拍案：不许替他找借口。他断言方源取胜靠的不过是一只意志薄弱的月光蛊和运气，谁也帮不了漠北，让他自己一个人想清楚。",
+        jianWen: {
+          id: "jw-mo-bei-qi-lian",
+          mingCheng: "漠北弃炼",
+          miaoShu:
+            "漠北因方源夺魁而灰心，放弃月光蛊的炼化；漠尘认为方源只是蛊弱运好，令其自省。",
+          chuChu: "原著第二十一章",
+        },
+        buQuan: "「旁听」为游戏化补全，训话内容取自原著第二十一章。",
+      },
+    ],
+  },
+  {
+    id: "chi-jia",
+    mingCheng: "赤家",
+    fuHao: "赤",
+    tuPian: "/images/yuan-zhu/chi-lian-chuan-qi.jpg",
+    jianJie:
+      "赤家一脉的堂屋，屏风后烛火低照。赤练在家中地位尊崇，赤城是他寄望的孙子。",
+    yinJu:
+      "原著第二十一章：赤练召赤城入内，许以三转蛊的威压助他炼化月光蛊。",
+    dongZuo: [
+      {
+        id: "chi-jia-san-zhuan-wei-ya",
+        mingCheng: "旁观三转蛊传气",
+        zhangHao: 21,
+        jieGuo:
+          "赤练把孙子叫到跟前，先说方源赢得不凭本事，只是蛊弱、运气好。他点明赤城真正的对手是方正与漠北，随即抬手，把一只三转蛊的威压缓缓压向案上的蓝晶月牙——那点青光顿时一颤，驯服下去。",
+        jianWen: {
+          id: "jw-san-zhuan-gu-wei-ya",
+          mingCheng: "三转蛊威压",
+          miaoShu:
+            "赤练以一只三转蛊的威压加持赤城的月光蛊，助其炼化；并称赤城之敌是方正、漠北，而非方源。",
+          chuChu: "原著第二十一章",
+        },
+        buQuan: "「旁观」为游戏化补全；以三转蛊威压助炼一事取自原著第二十一章。",
       },
     ],
   },
