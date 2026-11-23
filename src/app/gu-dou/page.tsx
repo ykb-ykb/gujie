@@ -22,8 +22,10 @@ import {
   jiSuanDiRenShangHai,
   jiSuanTiaoXi,
   jiSuanShaZhao,
+  jiSuanShaZhaoHaoFei,
   jiSuanKeYongShaZhao,
 } from "@/lib/guDou";
+import { getKongQiaoChengShu } from "@/lib/kongQiaoRongLiang";
 import {
   duQuGuDouShengLiCiShu,
   jiSuanGuDouYuanShi,
@@ -85,6 +87,7 @@ export default function GuDouPage() {
   const zhenYuanShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
   const zhenYuanDongQian = getNengLiangYuLiang(xiuShi);
   const ziZhiXiShu = ZI_ZHI_XI_SHU[xiuShi.ziZhi] ?? 0;
+  const kongQiaoChengShu = getKongQiaoChengShu(xiuShi);
 
   /** 空窍里活着的蛊 */
   const kongQiaoGu = useMemo(
@@ -249,7 +252,9 @@ export default function GuDouPage() {
       shaZhaoId,
       kongQiaoIds,
       zhanDou.zhenYuan,
-      ziZhiXiShu
+      ziZhiXiShu,
+      undefined,
+      kongQiaoChengShu
     );
 
     if (jieGuo.haoFei <= 0 && !jieGuo.chengGong) {
@@ -496,7 +501,10 @@ export default function GuDouPage() {
                       </h4>
                       <div className="space-y-2">
                         {keYongShaZhao.map((s) => {
-                          const haoFei = (s.suoXuGuChong?.length ?? 0) * 3;
+                          const haoFei = jiSuanShaZhaoHaoFei(
+                            s.suoXuGuChong?.length ?? 0,
+                            kongQiaoChengShu
+                          );
                           const gou = (zhanDou?.zhenYuan ?? 0) >= haoFei;
                           return (
                             <button

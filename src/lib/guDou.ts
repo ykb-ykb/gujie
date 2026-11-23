@@ -85,6 +85,20 @@ export function jiSuanKeYongShaZhao(
   });
 }
 
+/**
+ * 杀招真元消耗：以乙等六成为基准，每只所需蛊 3 点，按空窍成数折算。
+ * 游戏化补全：原著未给杀招固定真元数；折算后低资质也放得出基础杀招。
+ */
+export function jiSuanShaZhaoHaoFei(
+  suoXuGuShu: number,
+  kongQiaoChengShu = 6,
+): number {
+  const cheng = Number.isFinite(kongQiaoChengShu)
+    ? Math.min(10, Math.max(1, Math.floor(kongQiaoChengShu)))
+    : 6;
+  return Math.max(1, Math.round(suoXuGuShu * 3 * (cheng / 6)));
+}
+
 /** 结杀招结算：需要空窍里有全部所需蛊 */
 export function jiSuanShaZhao(
   shaZhaoId: string,
@@ -92,6 +106,7 @@ export function jiSuanShaZhao(
   zhenYuan: number,
   ziZhiXiShu = 0,
   suiJiZhi = Math.random(),
+  kongQiaoChengShu = 6,
 ): ShaZhaoJieGuo {
   const shaZhao = shaZhaoList.find((s) => s.id === shaZhaoId);
   if (!shaZhao) {
@@ -122,7 +137,10 @@ export function jiSuanShaZhao(
     };
   }
 
-  const haoFei = suoXuMing.length * 3;
+  const haoFei = jiSuanShaZhaoHaoFei(
+    suoXuMing.length,
+    kongQiaoChengShu,
+  );
   if (zhenYuan < haoFei) {
     return {
       chengGong: false,

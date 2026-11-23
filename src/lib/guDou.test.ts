@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jiSuanKeYongShaZhao, jiSuanShaZhao } from "@/lib/guDou";
+import {
+  jiSuanKeYongShaZhao,
+  jiSuanShaZhao,
+  jiSuanShaZhaoHaoFei,
+} from "@/lib/guDou";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { XiuShi } from "@/types/xiuShi";
 
@@ -75,6 +79,30 @@ test("缺蛊与真元不足都在成功判定前失败，不消耗真元", () =>
   assert.match(missing.wenAn, /空窍中缺/);
 
   const noEnergy = jiSuanShaZhao("sz-002", WAN_WO_IDS, 11, 0.12, 0);
+  assert.equal(noEnergy.chengGong, false);
+  assert.equal(noEnergy.haoFei, 0);
+  assert.match(noEnergy.wenAn, /真元不足/);
+});
+
+test("杀招消耗按空窍成数折算：甲乙丙丁与十绝", () => {
+  // 四蛊杀招：乙等六成基准 12，甲 16、丙 8、丁 4、十绝 20
+  assert.equal(jiSuanShaZhaoHaoFei(4, 6), 12);
+  assert.equal(jiSuanShaZhaoHaoFei(4, 8), 16);
+  assert.equal(jiSuanShaZhaoHaoFei(4, 4), 8);
+  assert.equal(jiSuanShaZhaoHaoFei(4, 2), 4);
+  assert.equal(jiSuanShaZhaoHaoFei(4, 10), 20);
+  // 丁等三成
+  assert.equal(jiSuanShaZhaoHaoFei(4, 3), 6);
+  // 单蛊杀招最低 1
+  assert.equal(jiSuanShaZhaoHaoFei(1, 1), 1);
+});
+
+test("丁等二转真元 7、二成空窍：万我耗 4 可放，真元 3 放不出", () => {
+  const ok = jiSuanShaZhao("sz-002", WAN_WO_IDS, 7, 0, 0, 2);
+  assert.equal(ok.chengGong, true);
+  assert.equal(ok.haoFei, 4);
+
+  const noEnergy = jiSuanShaZhao("sz-002", WAN_WO_IDS, 3, 0, 0, 2);
   assert.equal(noEnergy.chengGong, false);
   assert.equal(noEnergy.haoFei, 0);
   assert.match(noEnergy.wenAn, /真元不足/);
