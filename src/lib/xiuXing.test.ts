@@ -147,8 +147,8 @@ test("甲等 +2 / 乙丙丁 +1", () => {
   assert.equal(yi.xiuShi.xiuXingJinDu, 1);
 });
 
-test("真元辅助：足则扣 5 再回气 3；不足不扣不加成不阻断；旧档缺字段不 NaN", () => {
-  // 足：乙 +1 +1 = 2，扣 5 回 3，净 -2
+test("真元辅助：足则消耗 5 再回气 3；不足不消耗不加成不阻断；旧档缺字段不 NaN", () => {
+  // 足：乙 +1 +1 = 2，消耗真元 5、回气 3，净 -2
   const enough = daZuoXiuXingGuiZe(
     fixture({ zhenYuanYuLiang: 10, ziZhi: "乙等" as XiuShi["ziZhi"] }),
     true
@@ -249,7 +249,7 @@ test("单次调用：时间/压力/真元各结算一次，不重复；十绝体
   assert.equal(again.xiuShi.shouYuanShengYu, 150);
   assert.equal(again.xiuShi.daoHenLieBiao[0].shuLiang, 90);
 
-  // 真元辅助：一次调用只扣一次（-5 回气 +3 = 8）
+  // 真元辅助：一次调用只消耗一次（-5 回气 +3 = 8）
   const fuZhu = daZuoXiuXingGuiZe(
     fixture({ zhenYuanYuLiang: 10, ziZhi: "乙等" as XiuShi["ziZhi"] }),
     true

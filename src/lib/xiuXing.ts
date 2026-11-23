@@ -98,7 +98,7 @@ export interface DaZuoYiLunJieGuo {
 }
 
 /**
- * 单轮打坐的小境界/进度结算（不含时间、压力、真元扣费）。
+ * 单轮打坐的小境界/进度结算（不含时间、压力、真元消耗）。
  * 守卫：凡境整数 1-5 命中表、非巅峰，否则无变化。
  * 单轮最多升一档，溢出归零。
  */
@@ -230,7 +230,7 @@ export function daZuoXiuXingGuiZe(
   const xxR = daZuoYiLun(xiuShi2, yongZhenYuan);
   let xiuShi3 = xxR.xiuShi;
 
-  // 5. 真元收支：先扣辅助消耗，再回气，最后夹到上限之内
+  // 5. 真元收支：先消耗辅助所需真元，再回气，最后夹到上限之内
   //    （旧档缺 zhenYuanYuLiang 时 getNengLiangYuLiang 读满值，不会 NaN）
   const yuLiangZhiQian = getNengLiangYuLiang(xiuShi3);
   const shangXian = getNengLiangShangXian(xiuShi3.zhuanShu, xiuShi3.ziZhi);
