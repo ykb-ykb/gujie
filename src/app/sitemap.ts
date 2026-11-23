@@ -84,6 +84,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     },
+    {
+      url: jueDuiUrl("/yuan-zhu-zhang-jie/tan-suo"),
+      lastModified: gengXin,
+      changeFrequency: "weekly" as const,
+      priority: 0.75,
+    },
     ...zhangJieAnXu.map((z) => ({
       url: jueDuiUrl(`/yuan-zhu-zhang-jie/${z.id}`),
       lastModified: gengXin,

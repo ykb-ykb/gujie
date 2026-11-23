@@ -114,6 +114,22 @@ export default function YuanZhuZhangJiePage() {
           <p className="font-mono text-[11px] leading-relaxed text-[var(--xian-muted)]/80 mt-3 max-w-2xl">
             {ZHANG_JIE_YUE_DU_TI_SHI}
           </p>
+
+          <Link
+            href="/yuan-zhu-zhang-jie/tan-suo"
+            className="inline-flex items-center gap-2 mt-4 px-3.5 py-2 border border-[var(--xian-gold)]/50 bg-[var(--xian-gold)]/5 transition-colors duration-200 hover:border-[var(--xian-gold)] group"
+          >
+            <span className="text-sm text-[var(--xian-gold)]">❖</span>
+            <span className="font-mono text-[11px] text-[var(--xian-gold)] tracking-wider">
+              进入青茅山 · 自由行
+            </span>
+            <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+              第 1—{zhangJieAnXu[zhangJieAnXu.length - 1]?.zhangHao ?? 12} 章
+            </span>
+            <span className="font-mono text-[11px] text-[var(--xian-gold)]/70 group-hover:text-[var(--xian-gold)] transition-colors">
+              →
+            </span>
+          </Link>
         </div>
       </motion.div>
 
