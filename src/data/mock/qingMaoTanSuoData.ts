@@ -1,7 +1,7 @@
 /**
  * 青茅山自由行数据
  *
- * 以原著第 1—22 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
+ * 以原著第 1—23 章已出现的地点与事件为边界，玩家可自由选择去处与举动。
  * 每一条行动结果都注明原著章节；原著未写、为玩法补出的举动标「游戏化补全」。
  * 不改变原著人物命运，也不替玩家篡改主线。
  */
@@ -281,6 +281,34 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           chuChu: "原著第八章",
         },
       },
+      {
+        id: "gu-shi-mai-lan-hua",
+        mingCheng: "买月兰花瓣",
+        zhangHao: 23,
+        jieGuo:
+          "你放下一块元石，换来十片月兰花瓣，当着伙计的面数清才走。月光蛊一日要喂两次、每次两片——这一小块元石，只够它两天半的口粮。",
+        jianWen: {
+          id: "jw-yang-gu-ri-hao",
+          mingCheng: "养蛊日耗",
+          miaoShu:
+            "月光蛊每日两餐、每餐两片月兰花瓣；酒虫四日一坛青竹酒；春秋蝉不食凡物，只饮光阴长河。",
+          chuChu: "原著第二十三章",
+        },
+      },
+      {
+        id: "gu-shi-mai-cao-ren",
+        mingCheng: "问姜牙的稻草人蛊",
+        zhangHao: 23,
+        jieGuo:
+          "姜牙卖最后七只稻草人蛊，开口三块元石一只。你心里估价不过一块半，那只是稻草人蛊的手工。七只售罄，他又从柜台下摸出藏着的第八只，你摆手不要。",
+        jianWen: {
+          id: "jw-cao-ren-gu",
+          mingCheng: "稻草人蛊",
+          miaoShu:
+            "姜牙出售稻草人蛊，三块元石一只；方源估其成本至多一块半，且柜台下还私藏一只。",
+          chuChu: "原著第二十三章",
+        },
+      },
     ],
   },
   {
@@ -391,7 +419,7 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
     id: "ke-zhan",
     mingCheng: "客栈",
     fuHao: "栈",
-    tuPian: "/images/yuan-zhu/ke-zhan.jpg",
+    tuPian: "/images/yuan-zhu/ye-suan-gu-zhang.jpg",
     jianJie:
       "寨中唯一的客栈，楼下是大堂，楼上是客房。两块元石一晚，来往的猎户、散修都在此歇脚。",
     yinJu: "原著第十一、十二、十七、十八、二十章：方源在此投宿、遇姜牙、夜炼酒虫，并借春秋蝉威压炼蛊。",
@@ -464,6 +492,20 @@ export const qingMaoTanSuoDiDian: TanSuoDiDian[] = [
           miaoShu:
             "方源以六块元石将沈翠转给方正，并当众断绝兄弟关系；方正交出全部积蓄，其中一块已磨去半块。",
           chuChu: "原著第十八章",
+        },
+      },
+      {
+        id: "ke-zhan-tun-jiu",
+        mingCheng: "赊账囤五坛青竹酒",
+        zhangHao: 23,
+        jieGuo:
+          "你赊了一坛酒和一餐饭，边吃边算账：炼蛊十六天，光喂养就花了十四块半，如今恰好剩二十块。伙计说月内商行要来把青竹酒整批收走，你便再花十块买下五坛，免得日后四处寻便宜酒，反惹人疑心。",
+        jianWen: {
+          id: "jw-er-shi-yuan-shi",
+          mingCheng: "二十块元石",
+          miaoShu:
+            "炼蛊十六日，喂养耗十四块半，连同损耗与生活，四十四块半仅余二十块；方源又花十块囤下五坛青竹酒。",
+          chuChu: "原著第二十三章",
         },
       },
       {

@@ -23,6 +23,7 @@ import {
   getKongQiaoZhanYong,
 } from "@/lib/kongQiaoRongLiang";
 import { getDuJiePeiZhi } from "@/lib/duJieGuiZe";
+import { duQuXianQiaoYaLi, HUAN_JIE_XIAO_HAO_XIAN_YUAN } from "@/lib/xianQiaoYaLi";
 import { formatNianYue } from "@/lib/shiJieShiJian";
 import type { ChiYouGuChong } from "@/types/guChong";
 
@@ -205,6 +206,7 @@ export default function KongQiaoClient() {
   const piLiangWeiYangFanGu = useXiuShiStore((s) => s.piLiangWeiYangFanGu);
   const sheDingBenMingGu = useXiuShiStore((s) => s.sheDingBenMingGu);
   const xianQiaoTuNa = useXiuShiStore((s) => s.xianQiaoTuNa);
+  const huanJieXianQiaoYaLi = useXiuShiStore((s) => s.huanJieXianQiaoYaLi);
 
   const [msg, setMsg] = useState<string>("");
 
@@ -223,6 +225,8 @@ export default function KongQiaoClient() {
 
   const daoJiShi = xiuShi.zaiJieDaoJiShi ?? 0;
   const peiZhi = getDuJiePeiZhi(xiuShi.zhuanShu);
+  const shiJueTiXianJing = xiuShi.shiJueTi !== "无" && xiuShi.zhuanShu >= 6;
+  const xianQiaoYaLi = duQuXianQiaoYaLi(xiuShi);
 
   const handleWeiYang = (id: string, shiFouXianGu: boolean) => {
     const jieGuo = weiYangGuChong(id, shiFouXianGu);
@@ -238,6 +242,10 @@ export default function KongQiaoClient() {
   };
   const handleTuNa = () => {
     const jieGuo = xianQiaoTuNa();
+    setMsg(jieGuo.msg);
+  };
+  const handleHuanJieXianQiaoYaLi = () => {
+    const jieGuo = huanJieXianQiaoYaLi();
     setMsg(jieGuo.msg);
   };
 
@@ -404,6 +412,41 @@ export default function KongQiaoClient() {
                     </div>
                   </div>
                 </div>
+                {shiJueTiXianJing && (
+                  <div className="mt-3 pt-2.5 border-t border-[var(--xian-line)]/60 flex items-center justify-between gap-3">
+                    <div className="font-mono text-[10px] text-[var(--xian-muted)]">
+                      仙窍压力{" "}
+                      <span
+                        className={
+                          xianQiaoYaLi >= 60
+                            ? "text-[11px] text-[var(--xian-danger)]"
+                            : "text-[11px] text-[var(--xian-ink)]"
+                        }
+                      >
+                        {xianQiaoYaLi}/100
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {xianQiaoYaLi <= 0 ? (
+                        <span className="font-mono text-[9px] text-[var(--xian-muted)]">
+                          压力已平复
+                        </span>
+                      ) : yuLiang < HUAN_JIE_XIAO_HAO_XIAN_YUAN ? (
+                        <span className="font-mono text-[9px] text-[var(--xian-danger)]">
+                          仙元不足
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={xianQiaoYaLi <= 0 || yuLiang < HUAN_JIE_XIAO_HAO_XIAN_YUAN}
+                        onClick={handleHuanJieXianQiaoYaLi}
+                        className="px-2.5 py-1 border border-[var(--xian-primary)] text-[var(--xian-primary)] font-mono text-[10px] tracking-wider disabled:opacity-30 disabled:cursor-not-allowed"
+                      >
+                        静心压制
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="mt-4 pt-3 border-t border-[var(--xian-line)]/60 flex items-center justify-between gap-3">
                   <p className="font-mono text-[10px] text-[var(--xian-muted)]">
                     下一场：{peiZhi.leiXing} · 已渡 {xiuShi.duJieCiShu ?? 0} 次

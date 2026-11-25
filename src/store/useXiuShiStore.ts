@@ -74,6 +74,15 @@ import {
   tuiJinKongQiaoYaLi,
   type KongQiaoHuanJieFangShi,
 } from "@/lib/kongQiaoYaLi";
+import {
+  duQuXianQiaoYaLi,
+  HUAN_JIE_JIAN_YA,
+  HUAN_JIE_XIAO_HAO_XIAN_YUAN,
+  shiFouShiJueTiXianJing,
+  tuiJinXianQiaoYaLi,
+  YING_JIE_CHENG_GONG_JIAN_YA,
+  YING_JIE_SHI_BAI_ZENG_YA,
+} from "@/lib/xianQiaoYaLi";
 import { daZuoXiuXingGuiZe } from "@/lib/xiuXing";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
@@ -100,6 +109,16 @@ export function jiSuanGongXunDengJi(zhi: number): string {
   if (zhi >= 500) return "精英";
   if (zhi >= 100) return "正式";
   return "新晋";
+}
+
+/** 唯一仙蛊是否已被本人持有：仙窍与空窍都查，兼容旧档把仙蛊误存进凡蛊栏 */
+function yiChiYouWeiYiXianGu(
+  xiuShi: { kongQiaoFanGu: ChiYouGuChong[]; xianQiaoXianGu: ChiYouGuChong[] },
+  guChongId: string
+): boolean {
+  const weiSi = (g: ChiYouGuChong) =>
+    g.guChongId === guChongId && g.zhuangTai !== "陨落";
+  return xiuShi.xianQiaoXianGu.some(weiSi) || xiuShi.kongQiaoFanGu.some(weiSi);
 }
 
 /** 完成天道敕令可获功勋：杂役 10 / 悬赏 50 / 杀局 200 */
@@ -193,6 +212,8 @@ interface XiuShiState {
   daZuoXiuXing: (yongZhenYuan?: boolean) => { ok: boolean; msg: string };
   /** 仙窍吐纳：六转以上蛊仙以元石温养仙窍、恢复仙元（游戏化补全） */
   xianQiaoTuNa: () => { ok: boolean; msg: string };
+  /** 静心压制：六转以上十绝体消耗仙元降低仙窍压力（游戏化补全） */
+  huanJieXianQiaoYaLi: () => { ok: boolean; msg: string };
 
   // ===== 天庭功勋 =====
   /** 天庭功勋值 */
@@ -772,6 +793,44 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     };
   },
 
+  huanJieXianQiaoYaLi: () => {
+    const { xiuShi } = get();
+    if (!shiFouShiJueTiXianJing(xiuShi)) {
+      return { ok: false, msg: "仅六转以上十绝体需压制仙窍压力。" };
+    }
+    if (duQuXianQiaoYaLi(xiuShi) <= 0) {
+      return { ok: false, msg: "仙窍压力已平复，无需压制。" };
+    }
+    const xianYuan = getNengLiangYuLiang(xiuShi);
+    if (xianYuan < HUAN_JIE_XIAO_HAO_XIAN_YUAN) {
+      return {
+        ok: false,
+        msg: `仙元不足，静心压制需 ${HUAN_JIE_XIAO_HAO_XIAN_YUAN} 点仙元。`,
+      };
+    }
+    // 先按同一份输入计算减压结果，再一次性写回，避免重复结算
+    const yaLiJieGuo = tuiJinXianQiaoYaLi(xiuShi, -HUAN_JIE_JIAN_YA);
+    const shangXian = getNengLiangShangXian(
+      xiuShi.zhuanShu,
+      xiuShi.ziZhi,
+      xiuShi.kongQiaoChengShu
+    );
+    const xinXianYuan = Math.min(
+      shangXian,
+      xianYuan - HUAN_JIE_XIAO_HAO_XIAN_YUAN
+    );
+    set({
+      xiuShi: {
+        ...yaLiJieGuo.xiuShi,
+        zhenYuanYuLiang: xinXianYuan,
+      },
+    });
+    return {
+      ok: true,
+      msg: `静心压制：消耗仙元 ${HUAN_JIE_XIAO_HAO_XIAN_YUAN} 点，仙窍压力 -${HUAN_JIE_JIAN_YA}，当前 ${duQuXianQiaoYaLi(yaLiJieGuo.xiuShi)}/100。（游戏化补全）`,
+    };
+  },
+
   // ===== 天庭功勋 =====
   gongXunZhi: 0,
   gongXunDengJi: "新晋",
@@ -972,13 +1031,20 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }
 
     if (chengGong) {
-      set((state) => ({
-        xiuShi: {
-          ...state.xiuShi,
-          zaiJieDaoJiShi: peiZhi.zhouQiNian,
-          duJieCiShu: (state.xiuShi.duJieCiShu ?? 0) + 1,
-        },
-      }));
+      set((state) => {
+        // 劫雷洗炼仙窍：六转以上十绝体压力回落（游戏化补全）
+        const yaLiJieGuo = tuiJinXianQiaoYaLi(
+          state.xiuShi,
+          -YING_JIE_CHENG_GONG_JIAN_YA
+        );
+        return {
+          xiuShi: {
+            ...yaLiJieGuo.xiuShi,
+            zaiJieDaoJiShi: peiZhi.zhouQiNian,
+            duJieCiShu: (state.xiuShi.duJieCiShu ?? 0) + 1,
+          },
+        };
+      });
       const daoHenJieGuo = get().zengJiaDaoHen(
         xiuShi.zhuXiuLiuPai,
         peiZhi.daoHenJiangLi
@@ -996,6 +1062,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     }
 
     let daoHenSunShi = 0;
+    let yaLiSuoShuiTiShi = "";
     set((state) => {
       const zhuXiu = state.xiuShi.daoHenLieBiao.find(
         (d) => d.leiXing === state.xiuShi.zhuXiuLiuPai
@@ -1005,8 +1072,9 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         dangQian > 0
           ? Math.max(1, Math.floor(dangQian * peiZhi.shiBaiDaoHenSunShiBiLi))
           : 0;
-      return {
-        xiuShi: {
+      // 应劫失败仙窍受创：六转以上十绝体压力上升，登顶则仙窍缩水（游戏化补全）
+      const yaLiJieGuo = tuiJinXianQiaoYaLi(
+        {
           ...state.xiuShi,
           zaiJieDaoJiShi: peiZhi.zhouQiNian,
           daoHenLieBiao: state.xiuShi.daoHenLieBiao.map((d) =>
@@ -1015,16 +1083,22 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
               : d
           ),
         },
-      };
+        YING_JIE_SHI_BAI_ZENG_YA
+      );
+      if (yaLiJieGuo.suoShui) {
+        yaLiSuoShuiTiShi = ` ${yaLiJieGuo.msg}`;
+      }
+      return { xiuShi: yaLiJieGuo.xiuShi };
     });
 
     return {
       ok: true,
       chengGong: false,
-      msg:
+      msg: `${
         daoHenSunShi > 0
           ? `仙窍受创，主修道痕损毁 ${daoHenSunShi} 道。`
-          : "仙窍受创，所幸主修道痕尚浅，未再折损。",
+          : "仙窍受创，所幸主修道痕尚浅，未再折损。"
+      }${yaLiSuoShuiTiShi}`,
       zaiJieLeiXing: peiZhi.leiXing,
       xianYuanXiaoHao: peiZhi.xianYuanXiaoHao,
       chengGongLv,
@@ -2409,12 +2483,9 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       if (!menJian.ok) return menJian;
     }
 
-    // ===== 仙蛊唯一性校验 =====
+    // ===== 仙蛊唯一性校验（仙窍与空窍都查，防旧档凡蛊栏残留） =====
     if (guChong.shiXianGu && guChong.weiYiXing) {
-      const yiChiYou = xiuShi.xianQiaoXianGu.some(
-        (g) => g.guChongId === guChongId && g.zhuangTai !== "陨落",
-      );
-      if (yiChiYou) {
+      if (yiChiYouWeiYiXianGu(xiuShi, guChongId)) {
         return {
           ok: false,
           msg: `仙蛊「${guChong.mingCheng}」已为汝所有。仙蛊唯一，不可重复获取。`,
@@ -2579,10 +2650,7 @@ function benDiChengJiaoJieSuan(
   const tuiHuanE = dongJieE - shiJiKouKuan;
   // 仙蛊唯一性校验（在扣款前校验，避免扣了钱才发现不能买）
   if (item.shiFouXianGu) {
-    const yiChiYou = xiuShi.xianQiaoXianGu.some(
-      (g) => g.guChongId === item.id && g.zhuangTai !== "陨落",
-    );
-    if (yiChiYou) {
+    if (yiChiYouWeiYiXianGu(xiuShi, item.id)) {
       return { ok: false, msg: `此仙蛊已为汝所有。仙蛊唯一，不可重复获取。` };
     }
     const yiZaiShou = shangPinList.some(

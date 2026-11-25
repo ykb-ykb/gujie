@@ -142,6 +142,8 @@ export interface XiuShi {
   fuDiDengJi?: string;
   /** 升仙时「师法自然」所定的仙窍本源流派（游戏化补全；旧档缺省） */
   xianQiaoLiuPai?: string;
+  /** 六转以上十绝体的仙窍压力 0-100（游戏化补全；旧档缺省 0） */
+  xianQiaoYaLi?: number;
   /** 道痕列表 */
   daoHenLieBiao: { liuPaiId: string; leiXing: string; shuLiang: number }[];
   /** 仇恨对象列表 */
