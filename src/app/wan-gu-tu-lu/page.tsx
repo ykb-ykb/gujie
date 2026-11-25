@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import WanGuTuLuClient from "./WanGuTuLuClient";
 import GuChongSuoYin from "@/components/GuChongSuoYin";
 import { jueDuiUrl } from "@/lib/siteUrl";
+import { guChongList } from "@/data/mock";
+
+// 图鉴收录数随数据变动，避免描述写死后过期（原著并无官方蛊虫总数）
+const GU_CHONG_SHOU_LU_SHU = guChongList.length;
 
 /**
  * 万蛊图录（公开资料库首页）
@@ -14,9 +18,8 @@ import { jueDuiUrl } from "@/lib/siteUrl";
  */
 
 export const metadata: Metadata = {
-  title: "万蛊图录 — 《蛊真人》213只蛊虫图鉴（一转至九转） | 蛊界online",
-  description:
-    "《蛊真人》蛊虫图鉴：收录一转至九转共 213 只蛊虫，含凡蛊、仙蛊、流派、类型、食物、合炼路线与持有历史，支持按转数和流派检索。",
+  title: `万蛊图录 — 《蛊真人》${GU_CHONG_SHOU_LU_SHU} 只蛊虫图鉴（一转至九转） | 蛊界online`,
+  description: `《蛊真人》蛊虫图鉴：收录一转至九转共 ${GU_CHONG_SHOU_LU_SHU} 只蛊虫（游戏精选，非原著全部登场），含凡蛊、仙蛊、流派、类型、食物、合炼路线与持有历史，支持按转数和流派检索。`,
   keywords: [
     "蛊真人",
     "万蛊图录",
@@ -28,9 +31,8 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/wan-gu-tu-lu" },
   openGraph: {
-    title: "万蛊图录 — 《蛊真人》213只蛊虫图鉴",
-    description:
-      "收录一转至九转共 213 只蛊虫，含凡蛊、仙蛊、流派、类型、食物、合炼路线与持有历史。",
+    title: `万蛊图录 — 《蛊真人》${GU_CHONG_SHOU_LU_SHU} 只蛊虫图鉴`,
+    description: `收录一转至九转共 ${GU_CHONG_SHOU_LU_SHU} 只蛊虫（游戏精选），含凡蛊、仙蛊、流派、类型、食物、合炼路线与持有历史。`,
     url: jueDuiUrl("/wan-gu-tu-lu"),
     type: "website",
   },

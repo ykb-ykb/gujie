@@ -8,12 +8,15 @@ import DengLuShouWei from "@/components/DengLuShouWei";
 import CunDangTongBu from "@/components/CunDangTongBu";
 import CunDangChongTuTanChuang from "@/components/CunDangChongTuTanChuang";
 import { ZHAN_DIAN_GEN } from "@/lib/siteUrl";
+import { guChongList } from "@/data/mock";
+
+// 图鉴收录数随数据变动，避免描述写死后过期（原著并无官方蛊虫总数）
+const GU_CHONG_SHOU_LU_SHU = guChongList.length;
 
 export const metadata: Metadata = {
   metadataBase: new URL(ZHAN_DIAN_GEN),
   title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
-  description:
-    "《蛊真人》世界观的全栈蛊修世界：213 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+  description: `《蛊真人》世界观的全栈蛊修世界：${GU_CHONG_SHOU_LU_SHU} 只蛊虫图鉴（游戏精选，非原著全部登场）、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。`,
   applicationName: "蛊界online",
   keywords: [
     "蛊真人",
@@ -29,14 +32,12 @@ export const metadata: Metadata = {
     locale: "zh_CN",
     siteName: "蛊界online",
     title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
-    description:
-      "213 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+    description: `${GU_CHONG_SHOU_LU_SHU} 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。`,
   },
   twitter: {
     card: "summary",
     title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
-    description:
-      "213 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。",
+    description: `${GU_CHONG_SHOU_LU_SHU} 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。`,
   },
 };
 

@@ -7,6 +7,10 @@ import {
   zhuanShuLuJing,
 } from "@/constants/wanGuFenLei";
 import { jueDuiUrl } from "@/lib/siteUrl";
+import { guChongList } from "@/data/mock";
+
+// 图鉴收录数随数据变动，避免描述写死后过期（原著并无官方蛊虫总数）
+const GU_CHONG_SHOU_LU_SHU = guChongList.length;
 
 /**
  * 分类总览页
@@ -17,14 +21,12 @@ import { jueDuiUrl } from "@/lib/siteUrl";
 
 export const metadata: Metadata = {
   title: "万蛊图录分类总览 · 按转数与流派查蛊 | 蛊界online",
-  description:
-    "《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 213 只，含凡蛊与仙蛊的图鉴入口。",
+  description: `《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 ${GU_CHONG_SHOU_LU_SHU} 只（游戏精选，非原著全部登场），含凡蛊与仙蛊的图鉴入口。`,
   keywords: ["蛊真人", "万蛊图录", "蛊虫分类", "转数", "流派", "蛊虫图鉴"],
   alternates: { canonical: "/wan-gu-tu-lu/fen-lei" },
   openGraph: {
     title: "万蛊图录分类总览 · 按转数与流派查蛊",
-    description:
-      "《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 213 只。",
+    description: `《蛊真人》蛊虫按一转至九转、三十七种流派分类索引，共 ${GU_CHONG_SHOU_LU_SHU} 只。`,
     url: jueDuiUrl("/wan-gu-tu-lu/fen-lei"),
     type: "website",
   },
