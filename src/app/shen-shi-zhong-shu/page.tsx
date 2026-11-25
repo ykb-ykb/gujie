@@ -10,6 +10,7 @@ import TianYiGongGaoBanner from "@/components/TianYiGongGaoBanner";
 import QuYuZhuTiGuanLi from "@/components/QuYuZhuTiGuanLi";
 import QuYuBeiJing from "@/components/QuYuBeiJing";
 import QuanJuSouSuo from "@/components/QuanJuSouSuo";
+import XinShouYinDao from "@/components/XinShouYinDao";
 import { useXiuShiStore, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
 import { formatNianYue } from "@/lib/shiJieShiJian";
 import type { TianYiGongGao } from "@/types";
@@ -847,6 +848,9 @@ export default function ShenShiZhongShuPage() {
 
       {/* 6. 底部导航栏 */}
       <DiBuDaoHang />
+
+      {/* 7. 新手引导：首次进入神识中枢时弹出一次 */}
+      <XinShouYinDao />
     </div>
   );
 }
