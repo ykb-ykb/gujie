@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
@@ -12,6 +13,7 @@ import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { tuiYanShaZhaoDaiJia, WEI_WU_SHA_ZHAO_SHUO_MING } from "@/lib/shaZhaoTuiYan";
 import type { ShaZhao } from "@/types";
 import { ShaZhaoLeiXing, SHA_ZHAO_BEN_ZHI } from "@/types";
+import { shaZhaoLuJing } from "@/constants/gongKaiLuJing";
 
 /**
  * 杀招图录列表页
@@ -154,15 +156,23 @@ function ShaZhaoCard({
 
         {/* 中间：杀招名称 */}
         <div className="flex-1 flex items-center justify-center py-3">
-          <h3
-            className="title-serif text-base text-center tracking-widest leading-tight"
-            style={{
-              color: isXianDao ? "var(--xian-gold)" : "var(--xian-primary)",
-              textShadow: isXianDao ? "0 0 6px rgba(197, 160, 89, 0.4)" : "none",
-            }}
+          {/* 标题同时是详情页入口（可抓取链接）；点击不触发卡片展开 */}
+          <Link
+            href={shaZhaoLuJing(shaZhao.id)}
+            onClick={(e) => e.stopPropagation()}
+            className="block hover:opacity-80 transition-opacity"
+            aria-label={`查看${shaZhao.mingCheng}杀招详情`}
           >
-            {shaZhao.mingCheng}
-          </h3>
+            <h3
+              className="title-serif text-base text-center tracking-widest leading-tight"
+              style={{
+                color: isXianDao ? "var(--xian-gold)" : "var(--xian-primary)",
+                textShadow: isXianDao ? "0 0 6px rgba(197, 160, 89, 0.4)" : "none",
+              }}
+            >
+              {shaZhao.mingCheng}
+            </h3>
+          </Link>
         </div>
 
         {/* 底部：流派 + 效果 + 需蛊数量 */}

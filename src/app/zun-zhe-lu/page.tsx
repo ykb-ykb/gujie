@@ -2,12 +2,14 @@
 // 注：本页虽无 hooks，但 framer-motion 动效组件无法被 RSC 直接渲染（其入口未标 'use client'），
 // 故保持客户端组件。渲染优化已由选择器订阅 + 动态导入承担。
 import { motion } from "framer-motion";
+import Link from "next/link";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { zunZheList } from "@/data/mock";
 import type { ZunZhe } from "@/types";
 import { CHENG_ZUN_SI_TIAO_JIAN, WU_SHANG_DA_ZONG_SHI_DING_YI } from "@/types/zunZhe";
+import { zunZheLuJing } from "@/constants/gongKaiLuJing";
 
 /**
  * 九转尊者名录页
@@ -369,7 +371,14 @@ export default function ZunZheLuPage() {
           {/* 尊者卡片列表 */}
           <div className="space-y-4">
             {zunZheList.map((zunZhe, index) => (
-              <ZunZheCard key={zunZhe.id} zunZhe={zunZhe} index={index} />
+              <Link
+                key={zunZhe.id}
+                href={zunZheLuJing(zunZhe.id)}
+                className="block"
+                aria-label={`查看${zunZhe.mingHao}尊者详情`}
+              >
+                <ZunZheCard zunZhe={zunZhe} index={index} />
+              </Link>
             ))}
           </div>
         </div>

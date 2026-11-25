@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
@@ -12,6 +13,7 @@ import { tianDiMiJingList } from "@/data/mock";
 import type { TianDiMiJing, MiJingGongNeng, YeWaiYuXiShiJian } from "@/types";
 import { YE_WAI_YU_XI_GAI_LV } from "@/types";
 import { shengChengYuXi } from "@/lib/yeWaiYuXi";
+import { miJingLuJing } from "@/constants/gongKaiLuJing";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 
 /**
@@ -154,19 +156,27 @@ function MiJingCard({
 
         {/* 中间：秘境名称 */}
         <div className="flex-1 flex flex-col justify-center py-3">
-          <h3
-            className="title-serif text-xl text-center tracking-widest leading-tight mb-2"
-            style={{
-              color:
-                miJing.gongNengLeiXing === "世界运转型" ? "var(--xian-gold)" : "var(--xian-primary)",
-              textShadow:
-                miJing.gongNengLeiXing === "世界运转型"
-                  ? "0 0 8px rgba(197, 160, 89, 0.5)"
-                  : "none",
-            }}
+          {/* 标题同时是详情页入口（可抓取链接）；点击不触发卡片弹层 */}
+          <Link
+            href={miJingLuJing(miJing.id)}
+            onClick={(e) => e.stopPropagation()}
+            className="block hover:opacity-80 transition-opacity"
+            aria-label={`查看${miJing.mingCheng}秘境详情`}
           >
-            {miJing.mingCheng}
-          </h3>
+            <h3
+              className="title-serif text-xl text-center tracking-widest leading-tight mb-2"
+              style={{
+                color:
+                  miJing.gongNengLeiXing === "世界运转型" ? "var(--xian-gold)" : "var(--xian-primary)",
+                textShadow:
+                  miJing.gongNengLeiXing === "世界运转型"
+                    ? "0 0 8px rgba(197, 160, 89, 0.5)"
+                    : "none",
+              }}
+            >
+              {miJing.mingCheng}
+            </h3>
+          </Link>
           <p className="font-mono text-[11px] text-center text-[var(--xian-muted)] tracking-wider">
             {miJing.daoTu}
           </p>
