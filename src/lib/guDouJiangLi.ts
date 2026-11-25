@@ -1,5 +1,5 @@
 import { getCaiLiaoById, guChongList } from "@/data/mock";
-import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
+import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
@@ -94,6 +94,14 @@ export function jieSuanGuDouShengLiGuiZe(
     for (const id of ids) {
       const gu = guChongList.find((item) => item.id === id);
       if (!gu) continue;
+      // 仙蛊门槛：须六转蛊仙且已辟仙窍（既存旧档仙蛊不删）
+      if (gu.shiXianGu) {
+        const menJian = jianChaKeHuoDeXianGu(xiuShi);
+        if (!menJian.ok) {
+          jiangLi.push(`${qianZhui}「${gu.mingCheng}」未得：${menJian.msg}`);
+          continue;
+        }
+      }
       const yiChiYou = [...kongQiaoFanGu, ...xianQiaoXianGu].some(
         (item) => item.guChongId === id && item.zhuangTai !== "陨落",
       );

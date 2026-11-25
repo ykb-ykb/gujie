@@ -26,7 +26,7 @@ import {
   getNengLiangYuLiang,
   getNengLiangDengJiMing,
 } from "@/constants/zhenYuan";
-import { ZiZhiDengJi, GuShiXiaoJingJie } from "@/types";
+import { ZiZhiDengJi, GuShiXiaoJingJie, type LiuPaiJingJie } from "@/types";
 import {
   jiSuanDaoHenChongTuJianYi,
   jianCeBaoTiFengXian,
@@ -77,6 +77,20 @@ const ZI_ZHI_FAN_JING_LV: Record<string, number> = {
   [ZiZhiDengJi.DING_DENG]: 30,
 };
 
+// ========== 升仙仪式消耗与代价（游戏化补全） ==========
+const SHENG_XIAN_XIAO_HAO_YUAN_SHI = 3000; // 举办升仙仪式耗元石（凝聚毕生真元冲关）
+const SHENG_XIAN_SHI_BAI_SHOU_YUAN = 20; // 升仙失败：三气反噬折损寿元
+
+// 道痕数量映射流派境界（与仙籍页阈值保持一致）
+function getLiuPaiJingJieByDaoHen(daoHen: number): LiuPaiJingJie {
+  if (daoHen >= 300000) return "无上大宗师";
+  if (daoHen >= 100000) return "大宗师";
+  if (daoHen >= 10000) return "宗师";
+  if (daoHen >= 1000) return "大师";
+  if (daoHen > 0) return "普通";
+  return "无";
+}
+
 // ========== 凡境道痕出现概率（第四十九章 49.1：1/100000） ==========
 const FAN_JING_DAO_HEN_GAI_LV = 1 / 100000;
 const FAN_JING_DAO_HEN_TI_SHI = "天地异象，汝于凡境悟得一丝道痕。";
@@ -117,7 +131,9 @@ function getFanJingTuPoData(
   ziZhi: ZiZhiDengJi,
   yuanShi: number,
   guChongCount: number,
-  xiaoJingJie: string
+  xiaoJingJie: string,
+  zhenYuanYuLiang: number,
+  zhenYuanShangXian: number
 ): {
   target: string;
   conditions: QianZhiTiaoJian[];
@@ -247,15 +263,33 @@ function getFanJingTuPoData(
         shiBaiHouGuo: "空窍产生裂痕，再次失败则倒退至三转。",
       };
     case 5:
-      // 仅修展示：升仙流程不变（仍受爆体拦截），成功率沿用既有资质升仙率（游戏化补全）
+      // 升仙门槛（游戏化补全）：五转巅峰 + 真元蓄满 + 元石足够举办仪式
       return {
         target: "六转·蛊仙",
-        conditions: [],
+        conditions: [
+          {
+            leiXing: "修为",
+            miaoShu: "修为达到五转巅峰",
+            shiFouManZu: xiaoJingJie === GuShiXiaoJingJie.DIAN_FENG,
+            jinDu: xiaoJingJie,
+          },
+          {
+            leiXing: "特殊",
+            miaoShu: "真元蓄满（凝聚毕生真元方可冲关）",
+            shiFouManZu: zhenYuanYuLiang >= zhenYuanShangXian,
+            jinDu: `${zhenYuanYuLiang}/${zhenYuanShangXian}`,
+          },
+          {
+            leiXing: "资源",
+            miaoShu: `元石 × ${SHENG_XIAN_XIAO_HAO_YUAN_SHI}（举办升仙仪式）`,
+            shiFouManZu: yuanShi >= SHENG_XIAN_XIAO_HAO_YUAN_SHI,
+            jinDu: `${yuanShi}/${SHENG_XIAN_XIAO_HAO_YUAN_SHI}`,
+          },
+        ],
         fangShi:
           "凝聚毕生真元与道痕，举办升仙仪式，冲破凡仙之隔。（游戏化补全：原著升仙需渡劫，此处仅展示成功率与门槛，实际流程以升仙弹窗为准）",
         chengGongLv: ZI_ZHI_SHENG_XIAN_LV[ziZhi] ?? 0.1,
-        shiBaiHouGuo:
-          "升仙失败，仪式中断，道基受损，需重整后再次举办升仙仪式。（游戏化补全：具体失败后果以升仙流程为准，此处不额外扣减寿元）",
+        shiBaiHouGuo: `升仙失败，三气反噬：寿元折损 ${SHENG_XIAN_SHI_BAI_SHOU_YUAN} 年，主修道痕受损一成，已耗元石与真元不退还。（游戏化补全）`,
       };
     default:
       return {
@@ -283,6 +317,7 @@ function getXianJingTuPoData(
   xianYuanYuLiang: number,
   xianYuanShangXian: number,
   liuPaiJingJie: string,
+  xianQiaoLeiXing: string | undefined,
   xianYuanShi: number
 ): {
   target: string;
@@ -333,9 +368,9 @@ function getXianJingTuPoData(
         conditions: [
           {
             leiXing: "修为",
-            miaoShu: "白荔仙元积蓄充足",
-            shiFouManZu: false,
-            jinDu: "红枣仙元",
+            miaoShu: "红枣仙元积蓄充足（七转圆满）",
+            shiFouManZu: xianYuanYuLiang >= xianYuanShangXian,
+            jinDu: `${xianYuanYuLiang}/${xianYuanShangXian}`,
           },
           {
             leiXing: "资源",
@@ -351,18 +386,18 @@ function getXianJingTuPoData(
           },
           {
             leiXing: "流派境界",
-            miaoShu: "流派境界达到「准无上大宗师」",
-            shiFouManZu: liuPaiJingJie === "准无上大宗师" || liuPaiJingJie === "无上大宗师",
+            miaoShu: "流派境界达到「大宗师」",
+            shiFouManZu: liuPaiJingJie === "大宗师" || liuPaiJingJie === "无上大宗师",
             jinDu: liuPaiJingJie,
           },
           {
             leiXing: "特殊",
-            miaoShu: "福地 → 洞天质变",
-            shiFouManZu: false,
-            jinDu: "福地",
+            miaoShu: "已辟福地（福地 → 洞天质变）",
+            shiFouManZu: xianQiaoLeiXing === "福地",
+            jinDu: xianQiaoLeiXing ?? "未辟仙窍",
           },
         ],
-        fangShi: "白荔仙元圆满，领悟洞天奥妙，福地升华为洞天。",
+        fangShi: "红枣仙元圆满，领悟洞天奥妙，福地升华为洞天。",
         chengGongLv: 25,
         shiBaiHouGuo: "洞天崩解，仙窍重创，道痕损毁半数。",
       };
@@ -372,9 +407,9 @@ function getXianJingTuPoData(
         conditions: [
           {
             leiXing: "修为",
-            miaoShu: "仙窍本源产白荔仙元（八转圆满）",
-            shiFouManZu: false,
-            jinDu: "白荔仙元",
+            miaoShu: "白荔仙元积蓄充足（八转圆满）",
+            shiFouManZu: xianYuanYuLiang >= xianYuanShangXian,
+            jinDu: `${xianYuanYuLiang}/${xianYuanShangXian}`,
           },
           {
             leiXing: "资源",
@@ -396,9 +431,9 @@ function getXianJingTuPoData(
           },
           {
             leiXing: "特殊",
-            miaoShu: "突破天道封锁（灾劫、寿命、宿命三重封锁）",
-            shiFouManZu: false,
-            jinDu: "待突破",
+            miaoShu: "突破天道封锁（游戏化补全：累计渡过 5 次灾劫方有一线之机）",
+            shiFouManZu: duJieCiShu >= 5,
+            jinDu: `${duJieCiShu}/5`,
           },
         ],
         fangShi: "汇聚天地气运，突破天道封锁，令仙窍本源质变产出黄杏仙元，成就九转尊者之位。",
@@ -743,7 +778,9 @@ function XiaCiTuPoCard({
         xiuShi.ziZhi,
         xiuShi.yuanShi,
         xiuShi.kongQiaoFanGu.length,
-        xiuShi.xiaoJingJie
+        xiuShi.xiaoJingJie,
+        getNengLiangYuLiang(xiuShi),
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi)
       );
     }
     return getXianJingTuPoData(
@@ -752,7 +789,8 @@ function XiaCiTuPoCard({
       xiuShi.duJieCiShu ?? 0,
       getNengLiangYuLiang(xiuShi),
       getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
-      "宗师",
+      getLiuPaiJingJieByDaoHen(daoHenShuLiang),
+      xiuShi.xianQiaoLeiXing,
       xiuShi.xianYuanShi
     );
   }, [xiuShi, isFanJing, isMaxLevel, daoHenShuLiang]);
@@ -2714,7 +2752,9 @@ export default function JingJieTuPoPage({
         xiuShi.ziZhi,
         xiuShi.yuanShi,
         xiuShi.kongQiaoFanGu.length,
-        xiuShi.xiaoJingJie
+        xiuShi.xiaoJingJie,
+        getNengLiangYuLiang(xiuShi),
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi)
       );
       conditions = data.conditions;
     } else {
@@ -2724,7 +2764,8 @@ export default function JingJieTuPoPage({
         xiuShi.duJieCiShu ?? 0,
         getNengLiangYuLiang(xiuShi),
         getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
-        "宗师",
+        getLiuPaiJingJieByDaoHen(daoHenShuLiang),
+        xiuShi.xianQiaoLeiXing,
         xiuShi.xianYuanShi
       );
       conditions = data.conditions;
@@ -2746,7 +2787,21 @@ export default function JingJieTuPoPage({
     setIsTuPoing(true);
 
     if (isShengXianTuPo) {
-      // 升仙大关，触发升仙弹窗
+      // 升仙大关：举办仪式先耗元石、凝聚毕生真元（冲关瞬间清零），
+      // 成败由升仙弹窗流程判定，失败另行反噬（见 handleShengXianClose）
+      const kouKuanOk = useXiuShiStore
+        .getState()
+        .consumeHuoBi("元石", SHENG_XIAN_XIAO_HAO_YUAN_SHI);
+      if (!kouKuanOk) {
+        setTuPoJieGuo({
+          chengGong: false,
+          wuDaoHen: false,
+          wenAn: `元石不足（举办升仙仪式需 ${SHENG_XIAN_XIAO_HAO_YUAN_SHI} 块），无法升仙。`,
+        });
+        setIsTuPoing(false);
+        return;
+      }
+      updateXiuShi({ zhenYuanYuLiang: 0 });
       setShowShengXian(true);
       return;
     }
@@ -2771,7 +2826,9 @@ export default function JingJieTuPoPage({
           xiuShi.ziZhi,
           xiuShi.yuanShi,
           xiuShi.kongQiaoFanGu.length,
-          xiuShi.xiaoJingJie
+          xiuShi.xiaoJingJie,
+          getNengLiangYuLiang(xiuShi),
+          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi)
         );
 
         // 道痕冲突减益计算
@@ -2887,7 +2944,8 @@ export default function JingJieTuPoPage({
           xiuShi.duJieCiShu ?? 0,
           getNengLiangYuLiang(xiuShi),
           getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
-          "宗师",
+          getLiuPaiJingJieByDaoHen(daoHenShuLiang),
+          xiuShi.xianQiaoLeiXing,
           xiuShi.xianYuanShi
         );
         // 道痕冲突减益计算
@@ -2996,7 +3054,7 @@ export default function JingJieTuPoPage({
         });
         return;
       }
-      // 升仙成功：生命本质蜕变，寿元大幅增长
+      // 升仙成功：生命本质蜕变，寿元大幅增长，仙元补满（青提仙元）
       const newMaxShouYuan = getMaxShouYuan(6);
       updateXiuShi({
         zhuanShu: 6,
@@ -3006,8 +3064,31 @@ export default function JingJieTuPoPage({
         zaiJieDaoJiShi: 0,
         duJieCiShu: 0,
         shouYuanShengYu: newMaxShouYuan, // 升仙即满寿
+        zhenYuanYuLiang: getNengLiangShangXian(6, xiuShi.ziZhi), // 升仙成功仙元补满
       });
       useXiuShiStore.getState().chongZhiKongQiaoYaLi();
+      setTuPoJieGuo({
+        chengGong: true,
+        wuDaoHen: false,
+        wenAn: `升仙成功！凡躯化仙，已辟「下等福地」，寿元满至 ${newMaxShouYuan} 年，青提仙元补满。可前往仙籍查看仙窍。`,
+      });
+    } else {
+      // 升仙失败：三气反噬，折损寿元，主修道痕受损一成
+      const xinDaoHen = xiuShi.daoHenLieBiao.map((d) =>
+        d.leiXing === xiuShi.zhuXiuLiuPai
+          ? { ...d, shuLiang: Math.floor(d.shuLiang * 0.9) }
+          : d
+      );
+      const shouYuan = Math.max(0, xiuShi.shouYuanShengYu - SHENG_XIAN_SHI_BAI_SHOU_YUAN);
+      updateXiuShi({
+        shouYuanShengYu: shouYuan,
+        daoHenLieBiao: xinDaoHen,
+      });
+      setTuPoJieGuo({
+        chengGong: false,
+        wuDaoHen: false,
+        wenAn: `升仙失败，三气反噬！寿元折损 ${SHENG_XIAN_SHI_BAI_SHOU_YUAN} 年，主修道痕受损一成，所耗元石与真元不退还。重整旗鼓后方可再次举办升仙仪式。`,
+      });
     }
   };
 

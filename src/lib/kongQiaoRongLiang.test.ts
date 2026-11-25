@@ -7,6 +7,7 @@ import {
   getKongQiaoChengShu,
   getKongQiaoRongLiang,
   getKongQiaoZhanYong,
+  jianChaKeHuoDeXianGu,
   jianChaKongQiaoRongNa,
   suiJiKongQiaoChengShu,
 } from "@/lib/kongQiaoRongLiang";
@@ -168,4 +169,19 @@ test("合炼后按炼化结果校验：炼材陨落后腾出的蛊位可容纳�
   });
   // 丁等四位，炼化两只后仅占一位，新蛊可入
   assert.equal(jianChaKongQiaoRongNa(xiuShi, ER_ZHUAN_GU.id, guLie).ok, true);
+});
+
+test("仙蛊豢养门槛：须六转且已辟仙窍，既存旧档不涉及本校验", () => {
+  assert.equal(jianChaKeHuoDeXianGu(fixture({ zhuanShu: 5 })).ok, false);
+  assert.match(jianChaKeHuoDeXianGu(fixture({ zhuanShu: 5 })).msg, /修为不足/);
+  assert.equal(jianChaKeHuoDeXianGu(fixture({ zhuanShu: 6 })).ok, false);
+  assert.match(jianChaKeHuoDeXianGu(fixture({ zhuanShu: 6 })).msg, /尚未开辟仙窍/);
+  assert.equal(
+    jianChaKeHuoDeXianGu(fixture({ zhuanShu: 6, xianQiaoLeiXing: "福地" })).ok,
+    true,
+  );
+  assert.equal(
+    jianChaKeHuoDeXianGu(fixture({ zhuanShu: 9, xianQiaoLeiXing: "洞天" })).ok,
+    true,
+  );
 });

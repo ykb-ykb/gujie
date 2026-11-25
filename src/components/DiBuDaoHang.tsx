@@ -8,7 +8,7 @@ import { getChengHu } from "@/constants/chengHu";
 
 /**
  * 底部导航栏组件
- * 五个Tab：洞天 / 敕令 / 图鉴 / 传讯 / 仙籍
+ * 六个Tab：洞天 / 敕令 / 图鉴 / 空窍 / 传讯 / 仙籍
  */
 
 const NAV_ITEMS = [
@@ -29,6 +29,12 @@ const NAV_ITEMS = [
     name: "图鉴",
     path: "/wan-gu-tu-lu",
     icon: "◈",
+  },
+  {
+    key: "kong-qiao",
+    name: "空窍",
+    path: "/kong-qiao",
+    icon: "◉",
   },
   {
     key: "chuan-xun",

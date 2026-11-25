@@ -32,6 +32,25 @@ export const ZI_ZHI_KONG_QIAO_CHENG_SHU: Record<
 /** 十绝体：元海填满空窍，计十成 */
 export const SHI_JUE_TI_KONG_QIAO_CHENG_SHU = 10;
 
+/**
+ * 豢养仙窍门槛校验（原著铁律：仙蛊须栖于仙窍，唯六转蛊仙可辟仙窍）。
+ * 仅阻断「新获取」，既存旧档中的仙蛊一律保留不删（用户数据红线）。
+ */
+export function jianChaKeHuoDeXianGu(
+  xiuShi: Pick<XiuShi, "zhuanShu" | "xianQiaoLeiXing">,
+): { ok: boolean; msg: string } {
+  if (xiuShi.zhuanShu < 6) {
+    return {
+      ok: false,
+      msg: `修为不足：豢养仙蛊需六转蛊仙并开辟仙窍（当前 ${xiuShi.zhuanShu} 转）。`,
+    };
+  }
+  if (!xiuShi.xianQiaoLeiXing) {
+    return { ok: false, msg: "尚未开辟仙窍，无法豢养仙蛊。需先升仙。" };
+  }
+  return { ok: true, msg: "" };
+}
+
 /** 游戏化补全：每成空窍可容两只蛊 */
 const MEI_CHENG_GU_WEI = 2;
 

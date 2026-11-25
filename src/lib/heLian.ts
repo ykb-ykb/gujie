@@ -1,5 +1,5 @@
 import { guChongList } from "@/data/mock";
-import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
+import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
 import { HeLianLeiXing, type ChiYouGuChong } from "@/types/guChong";
 import type { XiuShi } from "@/types/xiuShi";
 
@@ -49,6 +49,11 @@ export function jiSuanHeLianXiaoHao(
   const shiBai = (msg: string) => ({ ok: false, msg, xiuShi });
   const muBiao = guChongList.find((gu) => gu.id === muBiaoGuChongId);
   if (!muBiao) return shiBai("目标蛊虫不存在，合炼失败。");
+  // 仙蛊门槛：须六转蛊仙且已辟仙窍（既存旧档仙蛊不删）
+  if (muBiao.shiXianGu) {
+    const menJian = jianChaKeHuoDeXianGu(xiuShi);
+    if (!menJian.ok) return shiBai(menJian.msg);
+  }
   if (
     muBiao.shiXianGu &&
     muBiao.weiYiXing &&

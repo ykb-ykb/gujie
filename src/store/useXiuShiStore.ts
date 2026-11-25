@@ -27,7 +27,7 @@ import { getGuDouDuiShou } from "@/data/mock/guDouData";
 import { jieSuanGuDouShengLiGuiZe } from "@/lib/guDouJiangLi";
 import { jiSuanHeLianXiaoHao } from "@/lib/heLian";
 import { gouMaiFanGuGuiZe } from "@/lib/fanJingFangShi";
-import { jianChaKongQiaoRongNa } from "@/lib/kongQiaoRongLiang";
+import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
 import {
   chuanChengXianZhiTiShi,
   keJinRuChuanCheng,
@@ -2363,6 +2363,12 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     const guChong = guChongList.find((g) => g.id === guChongId);
     if (!guChong) {
       return { ok: false, msg: "蛊虫不存在，获取失败。" };
+    }
+
+    // ===== 仙蛊门槛：须六转蛊仙且已辟仙窍（既存旧档仙蛊不删） =====
+    if (guChong.shiXianGu) {
+      const menJian = jianChaKeHuoDeXianGu(xiuShi);
+      if (!menJian.ok) return menJian;
     }
 
     // ===== 仙蛊唯一性校验 =====

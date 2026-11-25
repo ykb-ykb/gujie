@@ -102,9 +102,18 @@ test("空窍材料不足时继续按顺序消耗仙窍中的存活源蛊", () =>
 
 test("唯一仙蛊重复目标拒绝且不修改 fixture", () => {
   const owned = { ...gu("chun-qiu-chan"), jiTuoWeiZhi: "仙窍" };
-  const old = fixture({ xianQiaoXianGu: [owned], kongQiaoFanGu: yueMangCaiLiao() });
+  const old = fixture({ zhuanShu: 6, xianQiaoLeiXing: "福地", xianQiaoXianGu: [owned], kongQiaoFanGu: yueMangCaiLiao() });
   const result = jiSuanHeLianXiaoHao(old, "chun-qiu-chan", PEI_FANG, NOW);
   assert.equal(result.ok, false);
   assert.match(result.msg, /仙蛊唯一/);
   assert.equal(result.xiuShi, old);
+});
+
+test("凡境（未达六转/未辟仙窍）合炼仙蛊目标被门槛拒绝，不消耗蛊材", () => {
+  const old = fixture({ kongQiaoFanGu: yueMangCaiLiao() });
+  const result = jiSuanHeLianXiaoHao(old, "chun-qiu-chan", PEI_FANG, NOW);
+  assert.equal(result.ok, false);
+  assert.match(result.msg, /修为不足/);
+  assert.equal(result.xiuShi, old);
+  assert.equal(old.kongQiaoFanGu[0].zhuangTai, "存活");
 });

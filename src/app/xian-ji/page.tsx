@@ -982,7 +982,7 @@ function GuChongGaiLan() {
               仙蛊 {xianGuShuLiang} 只
             </div>
             <div className="font-mono text-[10px] text-[var(--xian-muted)]">
-              空窍 {kongQiaoZhanYong}/{kongQiaoRongLiang} 转位
+              空窍 {kongQiaoZhanYong}/{kongQiaoRongLiang} 蛊位
             </div>
           </div>
         </div>

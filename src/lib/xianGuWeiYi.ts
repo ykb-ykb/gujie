@@ -63,8 +63,10 @@ export async function renLingXianGu(
 
   const cunDang = (yongHu.cunDang ?? {}) as Record<string, unknown>;
   const zhuanShu = Number(cunDang.zhuanShu) || 1;
-  const yaoQiu = Math.max(1, gu.zhuanShu - 4);
-  if (zhuanShu < yaoQiu) throw new XianGuZhuanShuBuZuError(yaoQiu);
+  // 原著铁律：唯六转蛊仙辟得仙窍，方可豢养仙蛊；既存旧档仙蛊不删
+  if (zhuanShu < 6 || !cunDang.xianQiaoLeiXing) {
+    throw new XianGuZhuanShuBuZuError(6);
+  }
 
   try {
     const hang = await prisma.xianGuChiYou.create({

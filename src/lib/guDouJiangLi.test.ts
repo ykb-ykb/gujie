@@ -116,10 +116,20 @@ test("唯一仙蛊不重复获取，凡蛊可重复获取", () => {
   const immortal = { ...duiShou("gd-02"), jiangLi: {
     ...duiShou("gd-02").jiangLi, guChongId: "chun-qiu-chan", guChongGaiLv: 1,
   } };
-  const owned = fixture({ xianQiaoXianGu: [aliveGu("chun-qiu-chan", true)] });
+  const owned = fixture({ zhuanShu: 6, xianQiaoLeiXing: "福地", xianQiaoXianGu: [aliveGu("chun-qiu-chan", true)] });
   const blocked = jieSuanGuDouShengLiGuiZe(owned, immortal, 0, NOW);
   assert.equal(blocked.xiuShi.xianQiaoXianGu.length, 1);
   const mortal = fixture({ kongQiaoFanGu: [aliveGu("tong-pi-gu")] });
   const repeated = jieSuanGuDouShengLiGuiZe(mortal, duiShou("gd-02"), 0, NOW);
   assert.equal(repeated.xiuShi.kongQiaoFanGu.filter((g) => g.guChongId === "tong-pi-gu").length, 2);
+});
+
+test("凡境（未达六转/未辟仙窍）仙蛊掉落被门槛跳过，给出提示且不写入", () => {
+  const immortal = { ...duiShou("gd-02"), jiangLi: {
+    ...duiShou("gd-02").jiangLi, guChongId: "chun-qiu-chan", guChongGaiLv: 1,
+  } };
+  const old = fixture(); // 默认 zhuanShu 1，未辟仙窍
+  const result = jieSuanGuDouShengLiGuiZe(old, immortal, 0, NOW);
+  assert.equal(result.xiuShi.xianQiaoXianGu.length, 0);
+  assert.ok(result.jiangLi.some((t) => t.includes("未得") && t.includes("修为不足")));
 });
