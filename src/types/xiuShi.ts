@@ -140,6 +140,8 @@ export interface XiuShi {
   xianQiaoLeiXing?: "福地" | "洞天";
   /** 福地等级，仅蛊仙有 */
   fuDiDengJi?: string;
+  /** 升仙时「师法自然」所定的仙窍本源流派（游戏化补全；旧档缺省） */
+  xianQiaoLiuPai?: string;
   /** 道痕列表 */
   daoHenLieBiao: { liuPaiId: string; leiXing: string; shuLiang: number }[];
   /** 仇恨对象列表 */

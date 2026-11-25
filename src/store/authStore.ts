@@ -292,7 +292,8 @@ export const useAuthStore = create<AuthState>()(
         });
         writeCurrentDaoHao(ming);
         const xiuShiStore = useXiuShiStore.getState();
-        xiuShiStore.setXiuShi(user.xiuShiData);
+        const guiFan = guiFanHuaCunDang(user.xiuShiData);
+        xiuShiStore.setXiuShi(guiFan ?? user.xiuShiData);
         xiuShiStore.setGongXun(user.gongXun?.zhi ?? 0);
         return {
           ok: true,
@@ -466,7 +467,8 @@ export const useAuthStore = create<AuthState>()(
         });
 
         const xiuShiStore = useXiuShiStore.getState();
-        xiuShiStore.setXiuShi(user.xiuShiData);
+        const guiFan = guiFanHuaCunDang(user.xiuShiData);
+        xiuShiStore.setXiuShi(guiFan ?? user.xiuShiData);
         xiuShiStore.setGongXun(user.gongXun?.zhi ?? 0);
       },
     }),

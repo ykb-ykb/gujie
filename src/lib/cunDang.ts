@@ -20,9 +20,32 @@ export function guiFanHuaCunDang(raw: unknown): XiuShi | null {
   const arr = <T>(v: unknown): T[] =>
     Array.isArray(v) ? (v as T[]) : [];
 
+  const zhuanShu = Math.max(1, Math.floor(num(r.zhuanShu, 1)));
+  // 兼容旧档与后台直改的存档：六转以上必已升仙，若缺仙窍字段，
+  // 按原著补足默认仙窍（六至七转福地、八转以上洞天），
+  // 否则「六转却无仙窍」会掐断应劫、豢养仙蛊、仙窍吐纳整条链。
+  const xianQiaoLeiXing =
+    r.xianQiaoLeiXing === "福地" || r.xianQiaoLeiXing === "洞天"
+      ? r.xianQiaoLeiXing
+      : zhuanShu >= 8
+        ? "洞天"
+        : zhuanShu >= 6
+          ? "福地"
+          : undefined;
+  const fuDiDengJi =
+    typeof r.fuDiDengJi === "string" && r.fuDiDengJi
+      ? r.fuDiDengJi
+      : xianQiaoLeiXing === "洞天"
+        ? "下等洞天"
+        : xianQiaoLeiXing === "福地"
+          ? "下等福地"
+          : undefined;
+
   return {
     ...(r as unknown as XiuShi),
-    zhuanShu: Math.max(1, Math.floor(num(r.zhuanShu, 1))),
+    zhuanShu,
+    xianQiaoLeiXing,
+    fuDiDengJi,
     yuanShi: Math.max(0, Math.floor(num(r.yuanShi, 0))),
     xianYuanShi: Math.max(0, Math.floor(num(r.xianYuanShi, 0))),
     // 声望允许负值（魔道出身初始 -20），只取整、不钳制
