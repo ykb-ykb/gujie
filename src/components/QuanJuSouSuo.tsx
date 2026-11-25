@@ -140,15 +140,19 @@ export default function QuanJuSouSuo() {
       },
     ];
 
-    const guChongSuoYin: SouSuoSuoYin[] = guChongList.map((g) => ({
-      id: `gc-${g.id}`,
-      biaoTi: g.mingCheng,
-      fuTi: `${g.zhuanShu}转 · ${g.liuPai} · ${g.leiXing}`,
-      leiXing: "蛊虫",
-      lianJie: "/wan-gu-tu-lu",
-      guanJianCi: [g.mingCheng, g.liuPai, `${g.zhuanShu}转`],
-      quanZhong: 100,
-    }));
+    const guChongSuoYin: SouSuoSuoYin[] = guChongList.map((g) => {
+      const zhuanWen = g.zhuanShu === 0 ? "转数未考" : `${g.zhuanShu}转`;
+      const fuTi = [zhuanWen, g.liuPai, g.leiXing].filter(Boolean).join(" · ");
+      return {
+        id: `gc-${g.id}`,
+        biaoTi: g.mingCheng,
+        fuTi,
+        leiXing: "蛊虫",
+        lianJie: "/wan-gu-tu-lu",
+        guanJianCi: [g.mingCheng, g.liuPai, zhuanWen].filter(Boolean),
+        quanZhong: 100,
+      };
+    });
 
     const chiLingSuoYin: SouSuoSuoYin[] = chiLingList.map((c) => ({
       id: `cl-${c.id}`,

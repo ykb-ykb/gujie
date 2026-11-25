@@ -15,6 +15,7 @@ import {
   guDeLiuPaiLuJing,
   shouGeLiuPai,
   zhuanShuLuJing,
+  zhuanShuWenZi,
 } from "@/constants/wanGuFenLei";
 import { WEI_YANG_JING_GAO } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
@@ -78,6 +79,7 @@ export default function GuChongDetailClient({
     return guChongList
       .filter(
         (gu) =>
+          guChong.zhuanShu > 0 &&
           gu.id !== guChong.id &&
           gu.zhuanShu === guChong.zhuanShu &&
           !tongPaiGuChong.some((tongPai) => tongPai.id === gu.id)
@@ -182,8 +184,11 @@ export default function GuChongDetailClient({
   const cardVariant = isXianGu ? "gold" : "default";
   const cardGlow = isXianGu;
 
-  // 转数中文
-  const zhuanShuStr = ZHUAN_SHU_CN[guChong.zhuanShu] || String(guChong.zhuanShu);
+  // 转数中文（0 转表示原著未明示）
+  const zhuanShuStr =
+    guChong.zhuanShu === 0
+      ? "未考"
+      : ZHUAN_SHU_CN[guChong.zhuanShu] || String(guChong.zhuanShu);
   const zhuanJi = isXianGu ? "仙蛊" : "凡蛊";
 
   // 是否有合炼路线
@@ -208,12 +213,16 @@ export default function GuChongDetailClient({
           万蛊图录
         </Link>
         <span>/</span>
-        <Link
-          href={zhuanShuLuJing(guChong.zhuanShu)}
-          className="hover:text-[var(--xian-gold)]"
-        >
-          {zhuanShuStr}转
-        </Link>
+        {guChong.zhuanShu > 0 ? (
+          <Link
+            href={zhuanShuLuJing(guChong.zhuanShu)}
+            className="hover:text-[var(--xian-gold)]"
+          >
+            {zhuanShuStr}转
+          </Link>
+        ) : (
+          <span>转数未考</span>
+        )}
         <span>/</span>
         {liuPaiFenLeiLuJing && (
           <>
@@ -278,7 +287,8 @@ export default function GuChongDetailClient({
                   backgroundColor: `${primaryColor}15`,
                 }}
               >
-                {zhuanShuStr}转{zhuanJi}
+                {guChong.zhuanShu === 0 ? "转数未考" : `${zhuanShuStr}转`}
+                {zhuanJi}
               </span>
               <span className="px-2 py-0.5 border border-[var(--xian-line)] font-mono text-[10px] tracking-wider text-[var(--xian-primary)]">
                 {guChong.liuPai}
@@ -373,6 +383,7 @@ export default function GuChongDetailClient({
         </motion.div>
 
         {/* ========== 区块一·附二：获取途径 ========== */}
+        {huoQuTuJing.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -413,6 +424,7 @@ export default function GuChongDetailClient({
             </p>
           </GuCard>
         </motion.div>
+        )}
 
         {/* ========== 区块一·附：仙蛊唯一 · 天机登记 ========== */}
         {isXianGu && guChong.weiYiXing && (

@@ -74,6 +74,9 @@ export function quGuChongHuoQuTuJing(gu: GuChong): string[] {
     return gu.huoQuTuJing;
   }
 
+  // 原著未明示食性时无从据实推演，留空而不臆造
+  if (!gu.shiWu) return [];
+
   const shengJing = quShengJing(gu);
 
   if (!gu.shiXianGu) {

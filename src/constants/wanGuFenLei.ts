@@ -79,16 +79,25 @@ const LIU_PAI_SLUG: Record<string, string> = {
   悔道: "hui-dao",
   星道: "xing-dao",
   命运道: "ming-yun-dao",
+  炼道: "lian-dao",
+  天道: "tian-dao",
 };
 
-/** 九转分类；只列出图录中确实有蛊虫的转数 */
+/** 取转数文案；0 表示原著未明示、待考 */
+export function zhuanShuWenZi(zhuanShu: number): string {
+  if (zhuanShu === 0) return "未考";
+  return ZHUAN_SHU_WEN_ZI[zhuanShu] ?? String(zhuanShu);
+}
+
+/** 九转分类；只列出图录中确实有蛊虫且有明确转数的分类（0 转待考不建分类页） */
 export const ZHUAN_SHU_FEN_LEI: ZhuanShuFenLei[] = Array.from(
   new Set(guChongList.map((gu) => gu.zhuanShu))
 )
+  .filter((zhuanShu) => zhuanShu > 0)
   .sort((a, b) => a - b)
   .map((zhuanShu) => ({
     zhuanShu,
-    wenZi: ZHUAN_SHU_WEN_ZI[zhuanShu] ?? String(zhuanShu),
+    wenZi: zhuanShuWenZi(zhuanShu),
     shuLiang: guChongList.filter((gu) => gu.zhuanShu === zhuanShu).length,
   }));
 

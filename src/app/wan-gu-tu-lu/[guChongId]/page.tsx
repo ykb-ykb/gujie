@@ -45,10 +45,11 @@ export async function generateMetadata({
     };
   }
 
-  const zhuan = ZHUAN_SHU_CN[gu.zhuanShu] ?? String(gu.zhuanShu);
+  const zhuan = gu.zhuanShu === 0 ? "未考" : ZHUAN_SHU_CN[gu.zhuanShu] ?? String(gu.zhuanShu);
+  const zhuanBiao = gu.zhuanShu === 0 ? "转数未考" : `${zhuan}转`;
   const leiBie = gu.shiXianGu ? "仙蛊" : "凡蛊";
-  const title = `${gu.mingCheng}（${zhuan}转${leiBie}·${gu.liuPai}）— 万蛊图录 | 蛊界`;
-  const description = `${gu.mingCheng}，《蛊真人》${zhuan}转${leiBie}，属${gu.liuPai}。${gu.miaoShu}`.slice(
+  const title = `${gu.mingCheng}（${zhuanBiao}${leiBie}${gu.liuPai ? `·${gu.liuPai}` : ""}）— 万蛊图录 | 蛊界`;
+  const description = `${gu.mingCheng}，《蛊真人》${zhuanBiao}${leiBie}${gu.liuPai ? `，属${gu.liuPai}` : ""}。${gu.miaoShu}`.slice(
     0,
     150
   );
@@ -56,7 +57,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    keywords: [gu.mingCheng, "蛊真人", `${zhuan}转${leiBie}`, gu.liuPai, "万蛊图录"],
+    keywords: [gu.mingCheng, "蛊真人", `${zhuanBiao}${leiBie}`, gu.liuPai, "万蛊图录"].filter(Boolean),
     alternates: { canonical: guChongLuJing(gu.id) },
     openGraph: {
       title,
@@ -71,7 +72,21 @@ export async function generateMetadata({
 async function GuChongNeiRong({ params }: GuChongPageProps) {
   const { guChongId } = await params;
   const gu = ChaZhao(guChongId);
-  const zhuanWen = gu ? ZHUAN_SHU_CN[gu.zhuanShu] ?? gu.zhuanShu : "";
+  const zhuanWen = gu
+    ? gu.zhuanShu === 0
+      ? "转数未考"
+      : `${ZHUAN_SHU_CN[gu.zhuanShu] ?? gu.zhuanShu}转`
+    : "";
+
+  const mianBao = gu
+    ? [
+        { name: "万蛊图录", item: jueDuiUrl("/wan-gu-tu-lu") },
+        ...(gu.zhuanShu > 0
+          ? [{ name: zhuanWen, item: jueDuiUrl(zhuanShuLuJing(gu.zhuanShu)) }]
+          : []),
+        { name: gu.mingCheng, item: jueDuiUrl(guChongLuJing(gu.id)) },
+      ]
+    : [];
 
   const jsonLd = gu
     ? {
@@ -79,7 +94,7 @@ async function GuChongNeiRong({ params }: GuChongPageProps) {
         "@graph": [
           {
             "@type": "Article",
-            headline: `${gu.mingCheng}（${zhuanWen}转${gu.shiXianGu ? "仙蛊" : "凡蛊"}）`,
+            headline: `${gu.mingCheng}（${zhuanWen}${gu.shiXianGu ? "仙蛊" : "凡蛊"}）`,
             description: gu.miaoShu,
             keywords: [gu.mingCheng, "蛊真人", gu.liuPai, "万蛊图录"].join(","),
             url: jueDuiUrl(guChongLuJing(gu.id)),
@@ -87,31 +102,17 @@ async function GuChongNeiRong({ params }: GuChongPageProps) {
             about: {
               "@type": "Thing",
               name: gu.mingCheng,
-              description: `${gu.liuPai}·${gu.zhuanShu}转`,
+              description: [gu.liuPai, zhuanWen].filter(Boolean).join("·"),
             },
           },
           {
             "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "万蛊图录",
-                item: jueDuiUrl("/wan-gu-tu-lu"),
-              },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: `${zhuanWen}转`,
-                item: jueDuiUrl(zhuanShuLuJing(gu.zhuanShu)),
-              },
-              {
-                "@type": "ListItem",
-                position: 3,
-                name: gu.mingCheng,
-                item: jueDuiUrl(guChongLuJing(gu.id)),
-              },
-            ],
+            itemListElement: mianBao.map((xiang, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: xiang.name,
+              item: xiang.item,
+            })),
           },
         ],
       }

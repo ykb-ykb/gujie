@@ -25,6 +25,8 @@ export enum GuChongLeiXing {
   XIAO_HAO = "消耗",
   ZHEN_CHA = "侦查",
   ZHI_LIAO = "治疗",
+  /** 原著未明示类型，待考 */
+  WEI_ZHI = "未考",
 }
 
 /** 合炼类型枚举 */
@@ -81,8 +83,8 @@ export interface GuChong {
   id: string;
   /** 蛊虫名称，必须使用原著术语 */
   mingCheng: string;
-  /** 转数：1-5凡蛊，6-10仙蛊 */
-  zhuanShu: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  /** 转数：1-5凡蛊，6-10仙蛊；0 表示原著未明示、待考 */
+  zhuanShu: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   /** 流派归属 */
   liuPai: string;
   /** 类型：攻击/防御/移动/辅助/消耗/侦查/治疗 */

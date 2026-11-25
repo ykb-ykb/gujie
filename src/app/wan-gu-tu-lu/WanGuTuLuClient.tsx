@@ -55,6 +55,11 @@ function zhuanShuToChinese(zhuanShu: number): string {
   return map[zhuanShu] || String(zhuanShu);
 }
 
+// ========== 转数标识（0 转表示原著未明示） ==========
+function zhuanShuBiaoShi(zhuanShu: number): string {
+  return zhuanShu === 0 ? "转数未考" : `${zhuanShuToChinese(zhuanShu)}转`;
+}
+
 // ========== 蛊虫卡片组件 ==========
 function GuChongCard({
   guChong,
@@ -86,7 +91,7 @@ function GuChongCard({
       <Link
         href={`/wan-gu-tu-lu/${guChong.id}`}
         className="block h-full"
-        aria-label={`${guChong.mingCheng}，${zhuanShuToChinese(guChong.zhuanShu)}转${
+        aria-label={`${guChong.mingCheng}，${zhuanShuBiaoShi(guChong.zhuanShu)}${
           isXianGu ? "仙蛊" : "凡蛊"
         }，${guChong.liuPai}`}
       >
@@ -117,7 +122,7 @@ function GuChongCard({
               backgroundColor: badgeBg,
             }}
           >
-            {zhuanShuToChinese(guChong.zhuanShu)}转
+            {zhuanShuBiaoShi(guChong.zhuanShu)}
             {isXianGu && <span className="ml-0.5">·仙</span>}
           </div>
           <span
@@ -467,7 +472,7 @@ export default function WanGuTuLuPage({
       // 搜索：蛊虫名称、转数、流派、类型（第五十七章）
       if (ci) {
         const leiXingWen = gu.shiXianGu ? "仙蛊" : "凡蛊";
-        const zhuanShuWen = `${gu.zhuanShu}转`;
+        const zhuanShuWen = gu.zhuanShu === 0 ? "未考" : `${gu.zhuanShu}转`;
         const mingZhong =
           gu.mingCheng.toLowerCase().includes(ci) ||
           gu.liuPai.toLowerCase().includes(ci) ||

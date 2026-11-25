@@ -43,7 +43,7 @@ function chouJieGuo(shiLiao: DuShiShiLiao): DuShiJieGuo {
 /** 在指定转数的凡蛊中随机取一只 */
 function xuanFanGu(zhuanShu: number): string | null {
   const chi = guChongList.filter(
-    (gu) => !gu.shiXianGu && gu.zhuanShu === zhuanShu
+    (gu) => !gu.shiXianGu && gu.zhuanShu === zhuanShu && gu.miaoShu.length > 0
   );
   if (chi.length === 0) return null;
   return chi[Math.floor(Math.random() * chi.length)].id;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { GuChong } from "@/types";
-import { ZHUAN_SHU_WEN_ZI, guChongLuJing } from "@/constants/wanGuFenLei";
+import { zhuanShuWenZi, guChongLuJing } from "@/constants/wanGuFenLei";
 
 /**
  * 公开图录里的蛊虫链接卡
@@ -10,7 +10,8 @@ import { ZHUAN_SHU_WEN_ZI, guChongLuJing } from "@/constants/wanGuFenLei";
  * 213 只蛊虫等于互相孤岛。这里把「可点击」变成「可抓取」。
  */
 export default function GuChongLianJieKa({ gu }: { gu: GuChong }) {
-  const zhuanShu = ZHUAN_SHU_WEN_ZI[gu.zhuanShu] ?? String(gu.zhuanShu);
+  const zhuanShu =
+    gu.zhuanShu === 0 ? "转数未考" : `${zhuanShuWenZi(gu.zhuanShu)}转`;
   const yanSe = gu.shiXianGu ? "var(--xian-gold)" : "var(--xian-primary)";
 
   return (
@@ -38,7 +39,7 @@ export default function GuChongLianJieKa({ gu }: { gu: GuChong }) {
               : "var(--xian-inset)",
           }}
         >
-          {zhuanShu}转{gu.shiXianGu ? "·仙" : ""}
+          {zhuanShu}{gu.shiXianGu ? "·仙" : ""}
         </span>
         <span className="truncate font-mono text-[9px] text-[var(--xian-muted)]/70">
           {gu.leiXing}
