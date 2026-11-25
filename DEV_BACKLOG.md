@@ -42,7 +42,9 @@
 - [ ] **站内支付恢复**：需合规商户通道，当前 `SHI_SHE_ZHI_FU_KAI_QI = false` 保持关闭
 - [ ] **地灵对话接真实大模型**：现为 `src/lib/diLingAI.ts` 确定性规则引擎
 - [ ] **公开页继续深挖**：势力关系网、章节志 ↔ 图鉴互链、搜索分页与空结果引导
-- [ ] **待人工拍板**：向百度/Google 提交 sitemap；确认 `NEXT_PUBLIC_SITE_URL` 已指向正式域名
+- [x] **IndexNow（Bing/Yandex 等）**：2026-11-25 已推送全站 1114 条 URL，HTTP 200；密钥文件 `public/c8f6530172bea94d.txt`
+- [x] **正式域名**：`NEXT_PUBLIC_SITE_URL` 已指向 `https://gujie.online`，canonical 已抽查正确
+- [ ] **待人工拍板**：Google Search Console / 百度站长平台提交 sitemap——需账号登录做站点验证；拿到验证码（HTML 标签或验证文件内容）后由我配置并部署
 
 ---
 
