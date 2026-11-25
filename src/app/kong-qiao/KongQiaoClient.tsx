@@ -204,6 +204,7 @@ export default function KongQiaoClient() {
   const weiYangGuChong = useXiuShiStore((s) => s.weiYangGuChong);
   const piLiangWeiYangFanGu = useXiuShiStore((s) => s.piLiangWeiYangFanGu);
   const sheDingBenMingGu = useXiuShiStore((s) => s.sheDingBenMingGu);
+  const xianQiaoTuNa = useXiuShiStore((s) => s.xianQiaoTuNa);
 
   const [msg, setMsg] = useState<string>("");
 
@@ -212,7 +213,7 @@ export default function KongQiaoClient() {
   const nengLiangMing = shiXianJing ? "仙元" : "真元";
   const nengLiangDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
   const yuLiang = getNengLiangYuLiang(xiuShi);
-  const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
   const chengShu = getKongQiaoChengShu(xiuShi);
   const rongLiang = getKongQiaoRongLiang(xiuShi);
   const zhanYong = getKongQiaoZhanYong(xiuShi.kongQiaoFanGu);
@@ -233,6 +234,10 @@ export default function KongQiaoClient() {
   };
   const handlePiLiang = () => {
     const jieGuo = piLiangWeiYangFanGu();
+    setMsg(jieGuo.msg);
+  };
+  const handleTuNa = () => {
+    const jieGuo = xianQiaoTuNa();
     setMsg(jieGuo.msg);
   };
 
@@ -281,7 +286,7 @@ export default function KongQiaoClient() {
             <div className="grid grid-cols-3 gap-3 text-center mb-4">
               <div>
                 <div className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider mb-1">
-                  空窍成数
+                  {shiXianJing ? "仙窍" : "空窍"}成数
                 </div>
                 <div className="title-serif text-base text-[var(--xian-ink)]">
                   {chengShu} 成
@@ -313,6 +318,18 @@ export default function KongQiaoClient() {
                   </span>
                 </div>
                 <NengLiangTiao yuLiang={yuLiang} shangXian={shangXian} />
+                {shiXianJing && (
+                  <div className="flex justify-end pt-1.5">
+                    <button
+                      type="button"
+                      disabled={yuLiang >= shangXian}
+                      onClick={handleTuNa}
+                      className="px-2.5 py-1 border border-[var(--xian-primary)] text-[var(--xian-primary)] font-mono text-[10px] tracking-wider disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      仙窍吐纳（元石 × {xiuShi.zhuanShu * 5}）
+                    </button>
+                  </div>
+                )}
               </div>
               {kongQiaoYaLi > 0 && (
                 <div>
@@ -365,6 +382,9 @@ export default function KongQiaoClient() {
                     </div>
                     <div className="title-serif text-base text-[var(--xian-gold)]">
                       {xiuShi.xianQiaoLeiXing}
+                    </div>
+                    <div className="font-mono text-[9px] text-[var(--xian-muted)] mt-1">
+                      本源·{xiuShi.xianQiaoLiuPai || "未定"}
                     </div>
                   </div>
                   <div>

@@ -191,6 +191,8 @@ interface XiuShiState {
   chuFaZouHuoRuMo: () => { ok: boolean; msg: string };
   /** 打坐修行一轮：凡境 1-5 推进小境界（游戏化补全）；单次结算时间/压力/进度/真元 */
   daZuoXiuXing: (yongZhenYuan?: boolean) => { ok: boolean; msg: string };
+  /** 仙窍吐纳：六转以上蛊仙以元石温养仙窍、恢复仙元（游戏化补全） */
+  xianQiaoTuNa: () => { ok: boolean; msg: string };
 
   // ===== 天庭功勋 =====
   /** 天庭功勋值 */
@@ -734,6 +736,42 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     return { ok: true, msg: r.msg };
   },
 
+  xianQiaoTuNa: () => {
+    const { xiuShi } = get();
+    if (xiuShi.zhuanShu < 6 || !xiuShi.xianQiaoLeiXing) {
+      return { ok: false, msg: "尚未开辟仙窍，无法吐纳仙元。" };
+    }
+    const shangXian = getNengLiangShangXian(
+      xiuShi.zhuanShu,
+      xiuShi.ziZhi,
+      xiuShi.kongQiaoChengShu
+    );
+    const dongQian = getNengLiangYuLiang(xiuShi);
+    if (dongQian >= shangXian) {
+      return { ok: false, msg: "仙元已满，无需吐纳。" };
+    }
+    const haoFei = xiuShi.zhuanShu * 5;
+    if (xiuShi.yuanShi < haoFei) {
+      return {
+        ok: false,
+        msg: `吐纳需以元石温养仙窍，需元石 × ${haoFei}，当前仅有 ${xiuShi.yuanShi}。`,
+      };
+    }
+    const huiFu = Math.max(10, Math.round(shangXian * 0.15));
+    const xinYuLiang = Math.min(shangXian, dongQian + huiFu);
+    set((state) => ({
+      xiuShi: {
+        ...state.xiuShi,
+        yuanShi: state.xiuShi.yuanShi - haoFei,
+        zhenYuanYuLiang: xinYuLiang,
+      },
+    }));
+    return {
+      ok: true,
+      msg: `仙窍吐纳毕：消耗元石 × ${haoFei}，仙元 +${xinYuLiang - dongQian}（${xinYuLiang}/${shangXian}）。（游戏化补全）`,
+    };
+  },
+
   // ===== 天庭功勋 =====
   gongXunZhi: 0,
   gongXunDengJi: "新晋",
@@ -877,7 +915,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     const { xiuShi } = get();
     const haoFei = Number.isFinite(shuLiang) ? Math.trunc(shuLiang) : 0;
     if (haoFei <= 0) return false;
-    const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+    const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
     const dongQian = getNengLiangYuLiang(xiuShi);
     if (dongQian < haoFei) return false;
     set((state) => ({
@@ -893,7 +931,7 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     const { xiuShi } = get();
     const huiFu = Number.isFinite(shuLiang) ? Math.trunc(shuLiang) : 0;
     if (huiFu <= 0) return;
-    const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+    const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
     const dongQian = getNengLiangYuLiang(xiuShi);
     set((state) => ({
       xiuShi: {

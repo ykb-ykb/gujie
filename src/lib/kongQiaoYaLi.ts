@@ -241,7 +241,7 @@ export function jiSuanKongQiaoHuanJie(
     xiuShiKouFei = {
       ...xiuShi,
       zhenYuanYuLiang: Math.min(
-        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu),
         zhenYuan - peiZhi.XIAO_HAO
       ),
     };

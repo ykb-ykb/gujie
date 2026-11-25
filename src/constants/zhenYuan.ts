@@ -52,13 +52,23 @@ export function getNengLiangMingCheng(zhuanShu: number): "真元" | "仙元" {
   return guiFanZhuanShu(zhuanShu) >= 6 ? "仙元" : "真元";
 }
 
-/** 真元 / 仙元上限（按资质成数折算，六成为基准） */
+/**
+ * 真元 / 仙元上限（按元海成数折算，六成为基准）
+ *
+ * kongQiaoChengShu 传入存档中实际掷出的空窍成数；缺省时按资质下限推导。
+ * 为兼容旧档，实际成数低于资质下限时仍取资质下限——只会抬升、绝不压低上限。
+ */
 export function getNengLiangShangXian(
   zhuanShu: number,
-  ziZhi: ZiZhiDengJi = ZiZhiDengJi.YI_DENG
+  ziZhi: ZiZhiDengJi = ZiZhiDengJi.YI_DENG,
+  kongQiaoChengShu?: number
 ): number {
   const zhuan = guiFanZhuanShu(zhuanShu);
-  const chengShu = ZI_ZHI_ZHEN_YUAN_CHENG_SHU[ziZhi] ?? 6;
+  const ziZhiCheng = ZI_ZHI_ZHEN_YUAN_CHENG_SHU[ziZhi] ?? 6;
+  const chengShu =
+    typeof kongQiaoChengShu === "number" && Number.isFinite(kongQiaoChengShu)
+      ? Math.min(10, Math.max(ziZhiCheng, Math.floor(kongQiaoChengShu)))
+      : ziZhiCheng;
   const jiChu = ZHEN_YUAN_JI_ZHUN * Math.pow(2, zhuan - 1);
   return Math.max(1, Math.round(jiChu * (chengShu / 6)));
 }
@@ -74,9 +84,18 @@ export function getNengLiangDengJiMing(zhuanShu: number): string {
  * 取当前余量：存档里没有记录时按满值处理（老存档兼容）
  */
 export function getNengLiangYuLiang(
-  xiuShi: { zhuanShu: number; ziZhi: ZiZhiDengJi; zhenYuanYuLiang?: number }
+  xiuShi: {
+    zhuanShu: number;
+    ziZhi: ZiZhiDengJi;
+    zhenYuanYuLiang?: number;
+    kongQiaoChengShu?: number;
+  }
 ): number {
-  const shangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const shangXian = getNengLiangShangXian(
+    xiuShi.zhuanShu,
+    xiuShi.ziZhi,
+    xiuShi.kongQiaoChengShu
+  );
   const yuLiang =
     typeof xiuShi.zhenYuanYuLiang === "number" && Number.isFinite(xiuShi.zhenYuanYuLiang)
       ? xiuShi.zhenYuanYuLiang

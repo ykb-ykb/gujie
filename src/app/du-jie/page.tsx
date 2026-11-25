@@ -44,7 +44,7 @@ export default function DuJiePage() {
   const peiZhi = getDuJiePeiZhi(xiuShi.zhuanShu);
   const wenAn = DU_JIE_WEN_AN[peiZhi.leiXing];
   const daoJiShi = xiuShi.zaiJieDaoJiShi ?? 0;
-  const xianYuanShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const xianYuanShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
   const xianYuanYuLiang = getNengLiangYuLiang(xiuShi);
   const zhuXiuDaoHen =
     xiuShi.daoHenLieBiao.find((d) => d.leiXing === xiuShi.zhuXiuLiuPai)?.shuLiang ?? 0;

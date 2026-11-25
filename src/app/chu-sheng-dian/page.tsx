@@ -401,16 +401,25 @@ export default function ChuShengDianPage() {
         const suiJi = Math.floor(100000 + Math.random() * 900000).toString();
         const xianJiBianHao = `${yuJianZhi}-${liuJianZhi}-${suiJi}`;
 
+        // 空窍成数只在真正新档开窍时按原著资质区间随机一次；旧档不重写。
+        // 真元上限按实际掷出的成数计算，避免「蛊位按成数、真元按资质下限」两条链不一致。
+        const xinKongQiaoChengShu = !yiCeZiZhi
+          ? suiJiKongQiaoChengShu(ziZhi, shiJueTi)
+          : null;
+
         updateXiuShi({
           xianJiBianHao,
           zhuanShu: 1,
           xiaoJingJie: "初阶",
           ziZhi,
-          zhenYuanYuLiang: getNengLiangShangXian(1, ziZhi),
+          zhenYuanYuLiang: getNengLiangShangXian(
+            1,
+            ziZhi,
+            xinKongQiaoChengShu ?? undefined
+          ),
           shiJueTi,
-          // 空窍成数只在真正新档开窍时按原著资质区间随机一次；旧档不重写。
-          ...(!yiCeZiZhi
-            ? { kongQiaoChengShu: suiJiKongQiaoChengShu(ziZhi, shiJueTi) }
+          ...(xinKongQiaoChengShu !== null
+            ? { kongQiaoChengShu: xinKongQiaoChengShu }
             : {}),
           // 隐藏身份天外之魔仅在真正新档开窍时极低概率觉醒；旧档不补发。
           ...(!yiCeZiZhi && shiFouTianWaiZhiMo()

@@ -84,7 +84,7 @@ export default function GuDouPage() {
   } | null>(null);
 
   const nengLiangMing = getNengLiangMingCheng(xiuShi.zhuanShu);
-  const zhenYuanShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const zhenYuanShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
   const zhenYuanDongQian = getNengLiangYuLiang(xiuShi);
   const ziZhiXiShu = ZI_ZHI_XI_SHU[xiuShi.ziZhi] ?? 0;
   const kongQiaoChengShu = getKongQiaoChengShu(xiuShi);

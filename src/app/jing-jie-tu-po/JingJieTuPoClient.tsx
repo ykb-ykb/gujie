@@ -33,6 +33,7 @@ import {
 } from "@/types/liuPai";
 import Link from "next/link";
 import { qingLingXiuXingJinDu } from "@/lib/xiuXing";
+import { guChongList } from "@/data/mock";
 
 /**
  * 境界突破页面
@@ -81,6 +82,19 @@ const ZI_ZHI_FAN_JING_LV: Record<string, number> = {
 const SHENG_XIAN_XIAO_HAO_YUAN_SHI = 3000; // 举办升仙仪式耗元石（凝聚毕生真元冲关）
 const SHENG_XIAN_SHI_BAI_SHOU_YUAN = 20; // 升仙失败：三气反噬折损寿元
 
+// ========== 升仙福地品级（游戏化补全） ==========
+// 原著：六转蛊仙开辟仙窍福地，福地分上/中/下三等，以方圆亩数与仙元产量区分。
+// 此处以资质、十绝体定等，作为开仙窍时的品质判定。
+function getShengXianFuDiPinJi(
+  ziZhi: ZiZhiDengJi,
+  shiJueTi: string
+): "下等福地" | "中等福地" | "上等福地" {
+  if (shiJueTi && shiJueTi !== "无") return "上等福地";
+  if (ziZhi === ZiZhiDengJi.JIA_DENG) return "上等福地";
+  if (ziZhi === ZiZhiDengJi.YI_DENG) return "中等福地";
+  return "下等福地";
+}
+
 // 道痕数量映射流派境界（与仙籍页阈值保持一致）
 function getLiuPaiJingJieByDaoHen(daoHen: number): LiuPaiJingJie {
   if (daoHen >= 300000) return "无上大宗师";
@@ -126,11 +140,24 @@ const SHI_JUE_TI_HUAN_JIE = [
 ];
 
 // ========== 凡境突破数据生成 ==========
+/** 统计空窍中「存活且为指定转数」的凡蛊数量：陨落蛊不计，仙蛊不入空窍另计 */
+function jiSuanYinGuShu(
+  kongQiaoFanGu: readonly { guChongId: string; zhuangTai: string }[]
+): Record<number, number> {
+  const ji: Record<number, number> = {};
+  for (const gu of kongQiaoFanGu) {
+    if (!gu || gu.zhuangTai === "陨落") continue;
+    const zhuan = guChongList.find((g) => g.id === gu.guChongId)?.zhuanShu;
+    if (typeof zhuan === "number") ji[zhuan] = (ji[zhuan] ?? 0) + 1;
+  }
+  return ji;
+}
+
 function getFanJingTuPoData(
   currentZhuan: number,
   ziZhi: ZiZhiDengJi,
   yuanShi: number,
-  guChongCount: number,
+  yinGuShu: Record<number, number>,
   xiaoJingJie: string,
   zhenYuanYuLiang: number,
   zhenYuanShangXian: number
@@ -189,8 +216,8 @@ function getFanJingTuPoData(
           {
             leiXing: "蛊虫",
             miaoShu: "二转蛊虫 × 1（作为引蛊）",
-            shiFouManZu: guChongCount >= 1,
-            jinDu: `${guChongCount}/1`,
+            shiFouManZu: (yinGuShu[2] ?? 0) >= 1,
+            jinDu: `${yinGuShu[2] ?? 0}/1`,
           },
         ],
         fangShi: "以二转蛊虫为引，引导真元淬炼空窍。",
@@ -216,8 +243,8 @@ function getFanJingTuPoData(
           {
             leiXing: "蛊虫",
             miaoShu: "三转蛊虫 × 1",
-            shiFouManZu: guChongCount >= 1,
-            jinDu: `${guChongCount}/1`,
+            shiFouManZu: (yinGuShu[3] ?? 0) >= 1,
+            jinDu: `${yinGuShu[3] ?? 0}/1`,
           },
           {
             leiXing: "特殊",
@@ -248,8 +275,8 @@ function getFanJingTuPoData(
           {
             leiXing: "蛊虫",
             miaoShu: "四转蛊虫 × 1",
-            shiFouManZu: guChongCount >= 1,
-            jinDu: `${guChongCount}/1`,
+            shiFouManZu: (yinGuShu[4] ?? 0) >= 1,
+            jinDu: `${yinGuShu[4] ?? 0}/1`,
           },
           {
             leiXing: "流派境界",
@@ -465,7 +492,7 @@ function DangQianJingJieCard() {
 
   // 真元（六转以下）/ 仙元（六转及以上）
   const nengLiangMingCheng = getNengLiangMingCheng(xiuShi.zhuanShu);
-  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
   const nengLiangYuLiang = getNengLiangYuLiang(xiuShi);
   const yuanQiYuLiang =
     nengLiangShangXian > 0
@@ -777,10 +804,10 @@ function XiaCiTuPoCard({
         xiuShi.zhuanShu,
         xiuShi.ziZhi,
         xiuShi.yuanShi,
-        xiuShi.kongQiaoFanGu.length,
+        jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
         xiuShi.xiaoJingJie,
         getNengLiangYuLiang(xiuShi),
-        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi)
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)
       );
     }
     return getXianJingTuPoData(
@@ -788,7 +815,7 @@ function XiaCiTuPoCard({
       daoHenShuLiang,
       xiuShi.duJieCiShu ?? 0,
       getNengLiangYuLiang(xiuShi),
-      getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
+      getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu),
       getLiuPaiJingJieByDaoHen(daoHenShuLiang),
       xiuShi.xianQiaoLeiXing,
       xiuShi.xianYuanShi
@@ -1875,10 +1902,10 @@ function NaQiJieDuan({ onComplete, isSuccess }: { onComplete: () => void; isSucc
 }
 
 // ========== 升仙弹窗 - 师法自然阶段 ==========
-function ShiFaZiRanJieDuan({ onComplete }: { onComplete: (liuPai: string) => void }) {
+function ShiFaZiRanJieDuan({ onComplete, liuPai = "力道" }: { onComplete: (liuPai: string) => void; liuPai?: string }) {
   const [faZeSuipian, setFaZeSuipian] = useState<string[]>([]);
   const [jinDu, setJinDu] = useState(0);
-  const [liuPaiQingXiang, setLiuPaiQingXiang] = useState("力道");
+  const [liuPaiQingXiang, setLiuPaiQingXiang] = useState(liuPai);
 
   // 预计算粒子的随机属性（避免渲染期调用Math.random）
   const particleData = useMemo(() => {
@@ -2586,14 +2613,16 @@ function ShengXianTanChuang({
   isOpen,
   onClose,
   ziZhi,
+  zhuXiuLiuPai,
 }: {
   isOpen: boolean;
-  onClose: (success: boolean) => void;
+  onClose: (success: boolean, xianQiaoLiuPai: string) => void;
   ziZhi: ZiZhiDengJi;
+  zhuXiuLiuPai: string;
 }) {
   const [jieDuan, setJieDuan] = useState<ShengXianJieDuan>(ShengXianJieDuan.SUI_QIAO);
   const [overallSuccess, setOverallSuccess] = useState(true);
-  const [xianQiaoLiuPai, setXianQiaoLiuPai] = useState("力道");
+  const [xianQiaoLiuPai, setXianQiaoLiuPai] = useState(zhuXiuLiuPai || "力道");
 
   // 碎窍阶段完成
   const handleSuiQiaoComplete = (success: boolean) => {
@@ -2620,7 +2649,7 @@ function ShengXianTanChuang({
 
   // 炸窍阶段完成
   const handleZhaQiaoComplete = () => {
-    onClose(overallSuccess);
+    onClose(overallSuccess, xianQiaoLiuPai);
   };
 
   if (!isOpen) return null;
@@ -2687,7 +2716,7 @@ function ShengXianTanChuang({
             <NaQiJieDuan onComplete={handleNaQiComplete} isSuccess={overallSuccess} />
           )}
           {jieDuan === ShengXianJieDuan.SHI_FA_ZI_RAN && (
-            <ShiFaZiRanJieDuan onComplete={handleShiFaZiRanComplete} />
+            <ShiFaZiRanJieDuan onComplete={handleShiFaZiRanComplete} liuPai={zhuXiuLiuPai} />
           )}
           {jieDuan === ShengXianJieDuan.ZHA_QIAO && (
             <ZhaQiaoJieDuan
@@ -2751,10 +2780,10 @@ export default function JingJieTuPoPage({
         xiuShi.zhuanShu,
         xiuShi.ziZhi,
         xiuShi.yuanShi,
-        xiuShi.kongQiaoFanGu.length,
+        jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
         xiuShi.xiaoJingJie,
         getNengLiangYuLiang(xiuShi),
-        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi)
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)
       );
       conditions = data.conditions;
     } else {
@@ -2763,7 +2792,7 @@ export default function JingJieTuPoPage({
         daoHenShuLiang,
         xiuShi.duJieCiShu ?? 0,
         getNengLiangYuLiang(xiuShi),
-        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu),
         getLiuPaiJingJieByDaoHen(daoHenShuLiang),
         xiuShi.xianQiaoLeiXing,
         xiuShi.xianYuanShi
@@ -2825,10 +2854,10 @@ export default function JingJieTuPoPage({
           xiuShi.zhuanShu,
           xiuShi.ziZhi,
           xiuShi.yuanShi,
-          xiuShi.kongQiaoFanGu.length,
+          jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
           xiuShi.xiaoJingJie,
           getNengLiangYuLiang(xiuShi),
-          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi)
+          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)
         );
 
         // 道痕冲突减益计算
@@ -2943,7 +2972,7 @@ export default function JingJieTuPoPage({
           daoHenShuLiang,
           xiuShi.duJieCiShu ?? 0,
           getNengLiangYuLiang(xiuShi),
-          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi),
+          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu),
           getLiuPaiJingJieByDaoHen(daoHenShuLiang),
           xiuShi.xianQiaoLeiXing,
           xiuShi.xianYuanShi
@@ -3041,7 +3070,7 @@ export default function JingJieTuPoPage({
   };
 
   // 升仙弹窗关闭
-  const handleShengXianClose = (success: boolean) => {
+  const handleShengXianClose = (success: boolean, xianQiaoLiuPai = "力道") => {
     setShowShengXian(false);
     setIsTuPoing(false);
     if (success) {
@@ -3056,21 +3085,23 @@ export default function JingJieTuPoPage({
       }
       // 升仙成功：生命本质蜕变，寿元大幅增长，仙元补满（青提仙元）
       const newMaxShouYuan = getMaxShouYuan(6);
+      const fuDiPinJi = getShengXianFuDiPinJi(xiuShi.ziZhi, xiuShi.shiJueTi);
       updateXiuShi({
         zhuanShu: 6,
         ...qingLingXiuXingJinDu(),
         xianQiaoLeiXing: "福地",
-        fuDiDengJi: "下等福地",
+        fuDiDengJi: fuDiPinJi,
+        xianQiaoLiuPai,
         zaiJieDaoJiShi: 0,
         duJieCiShu: 0,
         shouYuanShengYu: newMaxShouYuan, // 升仙即满寿
-        zhenYuanYuLiang: getNengLiangShangXian(6, xiuShi.ziZhi), // 升仙成功仙元补满
+        zhenYuanYuLiang: getNengLiangShangXian(6, xiuShi.ziZhi, xiuShi.kongQiaoChengShu), // 升仙成功仙元补满
       });
       useXiuShiStore.getState().chongZhiKongQiaoYaLi();
       setTuPoJieGuo({
         chengGong: true,
         wuDaoHen: false,
-        wenAn: `升仙成功！凡躯化仙，已辟「下等福地」，寿元满至 ${newMaxShouYuan} 年，青提仙元补满。可前往仙籍查看仙窍。`,
+        wenAn: `升仙成功！碎窍纳气，凡躯化仙，已辟「${fuDiPinJi}」，仙窍本源归于${xianQiaoLiuPai}。寿元满至 ${newMaxShouYuan} 年，青提仙元补满。可前往仙窍查看。`,
       });
     } else {
       // 升仙失败：三气反噬，折损寿元，主修道痕受损一成
@@ -3205,6 +3236,7 @@ export default function JingJieTuPoPage({
         isOpen={showShengXian}
         onClose={handleShengXianClose}
         ziZhi={xiuShi.ziZhi}
+        zhuXiuLiuPai={xiuShi.zhuXiuLiuPai}
       />
     </div>
   );

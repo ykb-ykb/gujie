@@ -130,7 +130,7 @@ function XiuShiPanel() {
 
   // 真元（六转以下）/ 仙元（六转及以上）
   const nengLiangMingCheng = getNengLiangMingCheng(xiuShi.zhuanShu);
-  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
   const nengLiangYuLiang = getNengLiangYuLiang(xiuShi);
   const nengLiangPercent =
     nengLiangShangXian > 0

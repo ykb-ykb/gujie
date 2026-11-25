@@ -136,7 +136,7 @@ export default function XiuXingKa() {
         />
       </label>
       <div className="font-mono text-[10px] text-[var(--xian-muted)] mb-3 text-right">
-        当前真元 {getNengLiangYuLiang(xiuShi)} / {getNengLiangShangXian(zhuanShu, xiuShi.ziZhi)}
+        当前真元 {getNengLiangYuLiang(xiuShi)} / {getNengLiangShangXian(zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)}
       </div>
 
       <button

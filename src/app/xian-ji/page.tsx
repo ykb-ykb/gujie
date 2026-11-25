@@ -268,7 +268,7 @@ function ShuXingMianBan() {
   // 真元（六转以下）/ 仙元（六转及以上）：同一份能量的两种称谓
   const nengLiangMingCheng = getNengLiangMingCheng(xiuShi.zhuanShu);
   const nengLiangDengJi = getNengLiangDengJiMing(xiuShi.zhuanShu);
-  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi);
+  const nengLiangShangXian = getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
   const nengLiangYuLiang = getNengLiangYuLiang(xiuShi);
   const nengLiangBaiFenBi =
     nengLiangShangXian > 0
@@ -982,7 +982,7 @@ function GuChongGaiLan() {
               仙蛊 {xianGuShuLiang} 只
             </div>
             <div className="font-mono text-[10px] text-[var(--xian-muted)]">
-              空窍 {kongQiaoZhanYong}/{kongQiaoRongLiang} 蛊位
+              {xiuShi.zhuanShu >= 6 ? "仙窍" : "空窍"} {kongQiaoZhanYong}/{kongQiaoRongLiang} 蛊位
             </div>
           </div>
         </div>
