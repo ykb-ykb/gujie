@@ -571,7 +571,20 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["酒虫"],
+        muBiaoGuChong: "白虫茧",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "低",
+      },
+      {
+        yuanGuChong: ["白虫茧"],
+        muBiaoGuChong: "蒙汗蝶",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "qiang-qu-gu",
@@ -749,6 +762,12 @@ export const guChongList: GuChong[] = [
         heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
         fengXianDengJi: "中",
       },
+      {
+        yuanGuChong: ["月芒蛊"],
+        muBiaoGuChong: "幻影月蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
     ],
   },
   {
@@ -775,7 +794,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["精铁骨蛊"],
+        muBiaoGuChong: "铁骨蛊",
+        heLianLeiXing: HeLianLeiXing.NI_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "lai-tu-ha-ma",
@@ -801,7 +827,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["黑豕蛊", "青丝蛊"],
+        muBiaoGuChong: "黑鬃蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "di-cang-hua-gu",
@@ -828,7 +861,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["白豕蛊", "玉皮蛊"],
+        muBiaoGuChong: "白玉蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "you-ying-sui-xing-gu",
@@ -870,7 +910,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["月光蛊", "玉皮蛊"],
+        muBiaoGuChong: "月霓裳",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "jiu-ye-sheng-ji-cao",
@@ -898,7 +945,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["月光蛊", "旋风蛊"],
+        muBiaoGuChong: "月旋蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "si-wei-jiu-chong",
@@ -912,7 +966,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["酒虫", "酒虫", "酸甜苦辣四味美酒"],
+        muBiaoGuChong: "四味酒虫",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "yue-hen-gu",
@@ -926,7 +987,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["月光蛊", "痕石蛊"],
+        muBiaoGuChong: "月痕蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "luo-xuan-gu-qiang-gu",
@@ -940,7 +1008,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["骨枪蛊"],
+        muBiaoGuChong: "螺旋骨枪蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "shui-zhao-gu",
@@ -1010,7 +1085,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["鱼鳞蛊", "隐石蛊"],
+        muBiaoGuChong: "隐鳞蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "gui-huo-gu",
@@ -1404,7 +1486,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["月芒蛊"],
+        muBiaoGuChong: "黄金月",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "shuang-lin-yue-gu",
@@ -1488,7 +1577,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["照影蛊"],
+        muBiaoGuChong: "留影存声蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "gang-zong-gu",
@@ -1502,7 +1598,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["黑鬃蛊"],
+        muBiaoGuChong: "钢鬃蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "tian-peng-gu",
@@ -1516,7 +1619,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["白玉蛊", "水行防御蛊虫"],
+        muBiaoGuChong: "天蓬蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "qi-xiang-jiu-chong",
@@ -1530,7 +1640,20 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["邀月蛊"],
+        muBiaoGuChong: "七香酒虫",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "低",
+      },
+      {
+        yuanGuChong: ["四味酒虫", "四味酒虫", "七种香料"],
+        muBiaoGuChong: "七香酒虫",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "tian-yuan-bao-lian-gu",
@@ -1572,7 +1695,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["风气蛊"],
+        muBiaoGuChong: "力气蛊",
+        heLianLeiXing: HeLianLeiXing.NI_LIAN,
+        fengXianDengJi: "低",
+      },
+    ],
   },
   {
     id: "dan-shi-gu",
@@ -2210,7 +2340,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["幻影月蛊"],
+        muBiaoGuChong: "月影蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "xue-kuang-gu",
@@ -2236,7 +2373,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["七香酒虫", "七香酒虫", "九种百兽王的眼珠"],
+        muBiaoGuChong: "九眼酒虫",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "xue-lu-gu",
@@ -2379,7 +2523,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["金背狼皮蛊"],
+        muBiaoGuChong: "天青狼皮蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "heng-chong-zhi-zhuang-gu",
@@ -2392,7 +2543,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["横冲蛊", "直撞蛊"],
+        muBiaoGuChong: "横冲直撞蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "jin-xia-gu",
@@ -2471,7 +2629,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["木魅蛊", "百年寿蛊"],
+        muBiaoGuChong: "百年木魅",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "you-long-gu",
@@ -2575,7 +2740,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["火眼蛊", "目击蛊"],
+        muBiaoGuChong: "炎瞳蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "liu-shi-nian-shou-gu",
@@ -2911,7 +3083,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["百年木魅", "千年寿蛊"],
+        muBiaoGuChong: "千年木魅",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "dian-jin-gu",
@@ -3481,7 +3660,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["名声蛊"],
+        muBiaoGuChong: "气遁蛊",
+        heLianLeiXing: HeLianLeiXing.NI_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "te-yi-gu",
@@ -3733,7 +3919,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["金杯银盏蛊", "旁推侧引蛊", "移步换形蛊"],
+        muBiaoGuChong: "推杯换盏蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "nuo-yi-gu",
@@ -3851,7 +4044,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["血滴子"],
+        muBiaoGuChong: "血神子",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "li-xue-long-fu",
@@ -4519,7 +4719,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["观往仙蛊", "历历在目仙蛊"],
+        muBiaoGuChong: "极往",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "li-li-zai-mu-xian-gu",
@@ -4614,7 +4821,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["神游蛊"],
+        muBiaoGuChong: "定仙游蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "jiang-shan-ru-gu",
@@ -4627,7 +4841,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["江如故", "山如故"],
+        muBiaoGuChong: "江山如故",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
   },
   {
     id: "si-shui-liu-nian",
@@ -5197,7 +5418,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["星光蛊"],
+        muBiaoGuChong: "星念蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "高",
+      },
+    ],
   },
   {
     id: "tai-du-gu",
@@ -5918,7 +6146,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["宿命蛊", "运道仙蛊"],
+        muBiaoGuChong: "命运蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "高",
+      },
+    ],
   },
 
   // ---------- 原著补录：其他（据《蛊真人》蛊虫名录） ----------
@@ -6420,7 +6655,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["大力蛊", "屙屎蛊"],
+        muBiaoGuChong: "大力屙屎蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第278章",
   },
   {
@@ -6490,7 +6732,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["刃蛊", "饮刃酒", "正反狙神针", "浮生火"],
+        muBiaoGuChong: "万我仙蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第807章（人祖传说）、第1563章；第1569、1752章列为仙材",
   },
   {
@@ -7176,7 +7425,20 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["单窍火炭蛊"],
+        muBiaoGuChong: "双窍火炉蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "低",
+      },
+      {
+        yuanGuChong: ["双窍火炉蛊"],
+        muBiaoGuChong: "三窍火屋蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第123章",
   },
   {
@@ -7694,7 +7956,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["鱼鳞蛊"],
+        muBiaoGuChong: "鳞甲蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第123章",
   },
   {
@@ -7764,7 +8033,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["仙风蛊", "明星蛊", "明星蛊", "明星蛊", "明星蛊", "明星蛊", "明星蛊", "明星蛊"],
+        muBiaoGuChong: "定星蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第307章",
   },
   {
@@ -8254,7 +8530,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["蓄力蛊"],
+        muBiaoGuChong: "惯力蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第316章",
   },
   {
@@ -10956,7 +11239,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["蓝海海水", "人祖双手", "忧患蛊", "辛苦蛊", "悲伤蛊", "智慧蛊", "愚蠢蛊"],
+        muBiaoGuChong: "财富蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第1474章",
   },
   {
@@ -11293,7 +11583,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["酒虫"],
+        muBiaoGuChong: "邀月蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第164章",
   },
   {
@@ -11923,7 +12220,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["金杯蛊", "银盏蛊"],
+        muBiaoGuChong: "金杯银盏蛊",
+        heLianLeiXing: HeLianLeiXing.HE_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第422章",
   },
   {
@@ -14233,7 +14537,14 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [],
+    heLianLuXian: [
+      {
+        yuanGuChong: ["天网蛊"],
+        muBiaoGuChong: "九转天网蛊",
+        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
+        fengXianDengJi: "中",
+      },
+    ],
     yuanZhuChuChu: "原著·第2227章",
   },
   {
