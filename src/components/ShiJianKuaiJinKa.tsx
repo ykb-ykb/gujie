@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import GuCard from "@/components/GuCard";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { formatNianYue } from "@/lib/shiJieShiJian";
@@ -15,6 +16,7 @@ export default function ShiJianKuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) 
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const kuaiJinShiJieYue = useXiuShiStore((s) => s.kuaiJinShiJieYue);
   const daoJiShi = Math.max(0, xiuShi.zaiJieDaoJiShi ?? 0);
+  const jieJiangLin = shiGuXian && daoJiShi <= 0;
   const [danWei, setDanWei] = useState<"nian" | "yue">("nian");
   const [ziDingYiShu, setZiDingYiShu] = useState("");
   const [fanKui, setFanKui] = useState<{ ok: boolean; msg: string } | null>(
@@ -64,15 +66,38 @@ export default function ShiJianKuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) 
         <h3 className="title-serif text-sm text-[var(--xian-gold)] tracking-wider">
           {shiGuXian ? "时间快进" : "凡俗时间跳过"}
         </h3>
-        <span className="font-mono text-[10px] text-[var(--xian-muted)]">
-          {shiGuXian ? `距灾劫 ${formatNianYue(daoJiShi)}` : "只推进蛊界历"}
+        <span
+          className="font-mono text-[10px]"
+          style={{
+            color: jieJiangLin ? "var(--xian-danger)" : "var(--xian-muted)",
+          }}
+        >
+          {jieJiangLin
+            ? "灾劫临头"
+            : shiGuXian
+              ? `距灾劫 ${formatNianYue(daoJiShi)}`
+              : "只推进蛊界历"}
         </span>
       </div>
-      <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mb-3">
-        {shiGuXian
-          ? "游戏化补全：累计满十二个月扣一年寿元（至少保留一年），灾劫倒计时同步推进。"
-          : "游戏化补全：仙窍未辟，不触发灾劫。跳过时间只推进蛊界历，累计满十二个月扣一年寿元（至少保留一年）。"}
-      </p>
+      {jieJiangLin ? (
+        <div className="mb-3 border border-[var(--xian-danger)]/60 bg-[var(--xian-danger)]/5 p-3">
+          <p className="font-mono text-[10px] text-[var(--xian-danger)] leading-relaxed mb-2">
+            灾劫已至，天机凝滞：须先应劫，蛊界时间方能继续流转。
+          </p>
+          <Link
+            href="/du-jie"
+            className="inline-block px-3 py-1.5 border border-[var(--xian-danger)] text-[var(--xian-danger)] font-mono text-[10px] tracking-widest"
+          >
+            前往仙窍应劫
+          </Link>
+        </div>
+      ) : (
+        <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed mb-3">
+          {shiGuXian
+            ? "游戏化补全：累计满十二个月扣一年寿元（至少保留一年），灾劫倒计时同步推进。"
+            : "游戏化补全：仙窍未辟，不触发灾劫。跳过时间只推进蛊界历，累计满十二个月扣一年寿元（至少保留一年）。"}
+        </p>
+      )}
       <div className="flex items-center justify-between mb-2">
         <span className="font-mono text-[10px] text-[var(--xian-muted)]">
           {shiGuXian ? "快进单位" : "跳过单位"}
@@ -136,7 +161,7 @@ export default function ShiJianKuaiJinKa({ shiGuXian }: { shiGuXian: boolean }) 
           {shiGuXian ? "快进" : "跳过"}
         </button>
       </div>
-      {shiGuXian && (
+      {shiGuXian && !jieJiangLin && (
         <button
           type="button"
           onClick={() => kuaiJin(Math.ceil(daoJiShi * 12 - 1e-6))}
