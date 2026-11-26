@@ -20,6 +20,8 @@ export interface ShiYongJieGuo {
   ok: boolean;
   xiuShi: XiuShi;
   msg: string;
+  /** 待由 store 层结算的道痕增量（含互斥与爆体校验，纯函数不直接写入） */
+  daoHen?: { liuPai: string; shuLiang: number };
 }
 
 const YUN_LUO = "陨落";
@@ -70,17 +72,9 @@ function yingYongXiaoGuo(xiuShi: XiuShi, xiaoGuo: ShiYongXiaoGuo): XiuShi {
       next.xianQiaoYaLi = 0;
       break;
     }
-    case "jiaDaoHen": {
-      const lieBiao = [...(next.daoHenLieBiao ?? [])];
-      const xiu = lieBiao.find((d) => d.liuPaiId === next.zhuXiuLiuPai);
-      if (xiu) {
-        lieBiao[lieBiao.indexOf(xiu)] = { ...xiu, shuLiang: xiu.shuLiang + zhi };
-      } else {
-        lieBiao.push({ liuPaiId: next.zhuXiuLiuPai, leiXing: "主修", shuLiang: zhi });
-      }
-      next.daoHenLieBiao = lieBiao;
+    case "jiaDaoHen":
+      // 道痕增量不在此写入：交由 store 层 zengJiaDaoHen 做互斥/爆体校验后结算
       break;
-    }
     case "wenAn":
     default:
       break;
@@ -117,5 +111,13 @@ export function shiYongGuChongGuiZe(xiuShi: XiuShi, guChongId: string): ShiYongJ
   }
 
   const hou = xiaoGuo.leiXing === "wenAn" ? "" : `（效果：${xiaoGuo.miaoShu}）`;
-  return { ok: true, xiuShi: next, msg: `催动「${gu.mingCheng}」成功，蛊已消耗${hou}。` };
+  return {
+    ok: true,
+    xiuShi: next,
+    msg: `催动「${gu.mingCheng}」成功，蛊已消耗${hou}。`,
+    daoHen:
+      xiaoGuo.leiXing === "jiaDaoHen"
+        ? { liuPai: xiuShi.zhuXiuLiuPai, shuLiang: xiaoGuo.zhi }
+        : undefined,
+  };
 }

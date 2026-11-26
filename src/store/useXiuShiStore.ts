@@ -2554,11 +2554,16 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     };
   },
 
-  /** 消耗蛊一次性催动：纯函数校验与生效，失败不写，成功仅写一次。 */
+  /** 消耗蛊一次性催动：纯函数校验与生效，失败不写；道痕类效果经 zengJiaDaoHen 做互斥/爆体校验。 */
   shiYongGuChong: (guChongId: string): { ok: boolean; msg: string } => {
     const result = shiYongGuChongGuiZe(get().xiuShi, guChongId);
-    if (result.ok) set({ xiuShi: result.xiuShi });
-    return { ok: result.ok, msg: result.msg };
+    if (!result.ok) return { ok: false, msg: result.msg };
+    set({ xiuShi: result.xiuShi });
+    if (result.daoHen) {
+      const daoHenJieGuo = get().zengJiaDaoHen(result.daoHen.liuPai, result.daoHen.shuLiang);
+      return { ok: true, msg: `${result.msg}${daoHenJieGuo.msg}` };
+    }
+    return { ok: true, msg: result.msg };
   },
 
   /* ========== 背包材料系统 ========== */
