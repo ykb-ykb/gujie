@@ -44,7 +44,9 @@
 - [ ] **公开页继续深挖**：势力关系网、章节志 ↔ 图鉴互链、搜索分页与空结果引导
 - [x] **IndexNow（Bing/Yandex 等）**：2026-11-25 已推送全站 1114 条 URL，HTTP 200；密钥文件 `public/c8f6530172bea94d.txt`
 - [x] **正式域名**：`NEXT_PUBLIC_SITE_URL` 已指向 `https://gujie.online`，canonical 已抽查正确
-- [ ] **待人工拍板**：Google Search Console / 百度站长平台提交 sitemap——需账号登录做站点验证；拿到验证码（HTML 标签或验证文件内容）后由我配置并部署
+- [x] **百度站点验证**：2026-11-26 已上线 `<meta name="baidu-site-verification" content="codeva-bS3L3t6SUn">`
+- [ ] **百度 sitemap 提交**：在百度站长平台点「验证」通过后，于「普通收录 → sitemap」提交 `https://gujie.online/sitemap.xml`
+- [ ] **Google Search Console**：校园网打不开，待换网络后用「HTML 标记」验证并提交 sitemap
 
 ---
 
