@@ -267,7 +267,7 @@ export default function DuJiePage() {
               </p>
             ))}
             <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
-              主修道痕每积累一份当次奖励数量，成功率增加 5 个百分点，至多增加 20 个百分点；失败损毁比例同为游戏化规则。
+              主修道痕越多，应劫成功率越高：道痕加成按指数收敛（百道约 +16、千道约 +21、万道约 +24、十万道约 +26），封顶 +30 个百分点；失败损毁比例同为游戏化规则。
             </p>
           </div>
         </GuCard>
