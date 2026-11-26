@@ -90,6 +90,8 @@ export interface ShaZhaoJieGuo {
   haoFei: number;
   fanShi: number;
   wenAn: string;
+  /** 本次实际判定用的成功率（0~1），前置条件不足时缺省 */
+  chengGongLv?: number;
 }
 
 /** 类型系数：攻击最狠，辅助最虚 */

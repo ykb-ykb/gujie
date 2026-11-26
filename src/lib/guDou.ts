@@ -154,6 +154,8 @@ export function jiSuanShaZhao(
   }
 
   // 成功率：基础六成 + 资质；道痕/流派境界/蛊虫/空窍成数按统一指数公式叠加
+  // muBiaoZhuan 传自身转数——语义是「手上有与自身境界同级的蛊」；
+  // 不传杀招所需转数，因为所需蛊必然持有，那样 +2/只 会恒成立、失去区分度。
   const jiChuLv = Math.min(95, (0.6 + ziZhiXiShu) * 100);
   const chengGongLv = xiuShi
     ? jiSuanZhanDouChengGongLv(xiuShi, "guDouShaZhao", jiChuLv, xiuShi.zhuanShu).lv / 100
@@ -172,6 +174,7 @@ export function jiSuanShaZhao(
       haoFei,
       fanShi: Math.round(zongZhuanShu * 2.5),
       wenAn: `杀招「${shaZhao.mingCheng}」崩了！蛊力反噬本体。`,
+      chengGongLv,
     };
   }
 
@@ -181,6 +184,7 @@ export function jiSuanShaZhao(
     haoFei,
     fanShi: 0,
     wenAn: `杀招「${shaZhao.mingCheng}」应势而成！`,
+    chengGongLv,
   };
 }
 

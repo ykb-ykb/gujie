@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  jiSuanDunZou,
   jiSuanKeYongShaZhao,
   jiSuanShaZhao,
   jiSuanShaZhaoHaoFei,
@@ -106,4 +107,38 @@ test("丁等二转真元 7、二成空窍：万我耗 4 可放，真元 3 放不
   assert.equal(noEnergy.chengGong, false);
   assert.equal(noEnergy.haoFei, 0);
   assert.match(noEnergy.wenAn, /真元不足/);
+});
+
+function xiuShiWithDaoHen(daoHen: number): XiuShi {
+  return {
+    zhuanShu: 3,
+    ziZhi: "乙等",
+    zhuXiuLiuPai: "力道",
+    daoHenLieBiao:
+      daoHen > 0 ? [{ liuPaiId: "力道", leiXing: "力道", shuLiang: daoHen }] : [],
+    kongQiaoFanGu: WAN_WO_IDS.map((id) => gu(id)),
+    xianQiaoXianGu: [],
+    kongQiaoChengShu: 5,
+  } as unknown as XiuShi;
+}
+
+test("杀招传入 xiuShi 后成功率落在 [25,95]，且道痕越高越高", () => {
+  const di = jiSuanShaZhao("sz-002", WAN_WO_IDS, 999, 0.12, 0.5, 6, xiuShiWithDaoHen(0));
+  const gao = jiSuanShaZhao("sz-002", WAN_WO_IDS, 999, 0.12, 0.5, 6, xiuShiWithDaoHen(10000));
+  for (const r of [di, gao]) {
+    const lv = r.chengGongLv!;
+    assert.ok(lv >= 0.25 && lv <= 0.95);
+  }
+  assert.ok(gao.chengGongLv! > di.chengGongLv!);
+});
+
+test("遁走不传 xiuShi 时与旧实现等值", () => {
+  for (const [ziZhi, duiShou] of [
+    [0.12, 3],
+    [0, 5],
+    [0.2, 9],
+  ] as const) {
+    const old = Math.max(0.15, Math.min(0.8, 0.45 + ziZhi - duiShou * 0.05));
+    assert.ok(Math.abs(jiSuanDunZou(ziZhi, duiShou) - old) < 1e-12);
+  }
 });

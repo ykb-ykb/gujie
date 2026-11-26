@@ -357,9 +357,9 @@ const ZHAN_DOU_PEI_ZHI: Record<
   ZhanDouXingWei,
   { xingWeiMing: string; aMax: number; gCap: number; min: number; max: number }
 > = {
-  // 杀招本身已有六成底子，实力加成只做小幅抬升
-  guDouShaZhao: { xingWeiMing: "蛊斗杀招", aMax: 10, gCap: 12, min: 40, max: 95 },
-  guDouDunZou: { xingWeiMing: "蛊斗遁走", aMax: 8, gCap: 10, min: 15, max: 85 },
+  // 杀招本身已有六成底子，实力加成只做小幅抬升；下限 25 让道痕互斥能真正咬掉收益
+  guDouShaZhao: { xingWeiMing: "蛊斗杀招", aMax: 10, gCap: 12, min: 25, max: 95 },
+  guDouDunZou: { xingWeiMing: "蛊斗遁走", aMax: 8, gCap: 10, min: 15, max: 80 },
   yeWaiYingZhan: { xingWeiMing: "野外迎战", aMax: 15, gCap: 14, min: 5, max: 95 },
   yeWaiTaoPao: { xingWeiMing: "野外脱身", aMax: 10, gCap: 10, min: 10, max: 90 },
 };
