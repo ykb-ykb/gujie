@@ -2182,15 +2182,24 @@ function ZhaQiaoJieDuan({
   onComplete,
   liuPai,
   isSuccess,
+  fuDiPinJi,
 }: {
   onComplete: () => void;
   liuPai: string;
   isSuccess: boolean;
+  fuDiPinJi: string;
 }) {
   const [phase, setPhase] = useState<"build" | "explode" | "result">("build");
   const [guangDu, setGuangDu] = useState(0);
+  // 回调走 ref、effect 只跑一次：父级重渲染/StrictMode 重挂载都不会二次触发结算
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   useEffect(() => {
+    let doneTimer: ReturnType<typeof setTimeout> | null = null;
+    let finished = false;
     // 蓄力阶段 - 约1.5秒
     const buildTimer = setTimeout(() => {
       setPhase("explode");
@@ -2199,15 +2208,18 @@ function ZhaQiaoJieDuan({
     // 爆炸阶段
     const explodeTimer = setTimeout(() => {
       setPhase("result");
-      setTimeout(() => onComplete(), 2500);
+      if (!finished) {
+        finished = true;
+        doneTimer = setTimeout(() => onCompleteRef.current(), 2500);
+      }
     }, 2200);
 
     // 光效动画
     const guangTimer = setInterval(() => {
       setGuangDu((prev) => {
-        if (phase === "build") {
+        if (phaseRef.current === "build") {
           return Math.min(70, prev + 3);
-        } else if (phase === "explode") {
+        } else if (phaseRef.current === "explode") {
           return Math.min(100, prev + 15);
         }
         return prev;
@@ -2218,8 +2230,9 @@ function ZhaQiaoJieDuan({
       clearTimeout(buildTimer);
       clearTimeout(explodeTimer);
       clearInterval(guangTimer);
+      if (doneTimer) clearTimeout(doneTimer);
     };
-  }, [onComplete, phase]);
+  }, []);
 
   const xianQiaoMingCheng = useMemo(() => {
     if (!isSuccess) return "";
@@ -2586,7 +2599,7 @@ function ZhaQiaoJieDuan({
                 {xianQiaoMingCheng}
               </motion.p>
               <p className="font-mono text-sm text-white/80 mb-4">
-                六转 · 初阶 · 下等福地
+                六转 · 初阶 · {fuDiPinJi}
               </p>
               <motion.p
                 initial={{ opacity: 0 }}
@@ -2663,11 +2676,13 @@ function ShengXianTanChuang({
   onClose,
   zhuXiuLiuPai,
   chengGongLv,
+  fuDiPinJi,
 }: {
   isOpen: boolean;
   onClose: (success: boolean, xianQiaoLiuPai: string) => void;
   zhuXiuLiuPai: string;
   chengGongLv: number;
+  fuDiPinJi: string;
 }) {
   const [jieDuan, setJieDuan] = useState<ShengXianJieDuan>(ShengXianJieDuan.SUI_QIAO);
   const [overallSuccess, setOverallSuccess] = useState(true);
@@ -2772,6 +2787,7 @@ function ShengXianTanChuang({
               onComplete={handleZhaQiaoComplete}
               liuPai={xianQiaoLiuPai}
               isSuccess={overallSuccess}
+              fuDiPinJi={fuDiPinJi}
             />
           )}
         </div>
@@ -2793,6 +2809,8 @@ export default function JingJieTuPoPage({
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
   const [showShengXian, setShowShengXian] = useState(false);
   const [isTuPoing, setIsTuPoing] = useState(false);
+  // 升仙结算闸门：无论弹窗内部回调重复几次，只允许结算一次（货币安全最终防线）
+  const jieSuanRef = useRef(false);
   const [tuPoJieGuo, setTuPoJieGuo] = useState<{
     chengGong: boolean;
     wuDaoHen: boolean;
@@ -2875,6 +2893,7 @@ export default function JingJieTuPoPage({
         setIsTuPoing(false);
         return;
       }
+      jieSuanRef.current = false;
       setShowShengXian(true);
       return;
     }
@@ -2981,7 +3000,7 @@ export default function JingJieTuPoPage({
               baoTi: true,
             });
           } else {
-            let shiBaiWenAn = data.shiBaiHouGuo || `真元反噬，突破失败。${ziYuanBuZu ? "元石不足以偿付损耗。" : `消耗元石 ${xiaoHao} 块。`}`;
+            let shiBaiWenAn = `${data.shiBaiHouGuo}${ziYuanBuZu ? "元石不足以偿付损耗。" : `消耗元石 ${xiaoHao} 块。`}`;
             if (chongTuJianYi > 0) {
               shiBaiWenAn += `（道痕冲突使成功率下降 ${(chongTuJianYi * 100).toFixed(0)}%）`;
             }
@@ -3102,6 +3121,8 @@ export default function JingJieTuPoPage({
 
   // 升仙弹窗结束：在此一次性结算资源与成败（动画途中刷新/关页不会白扣）
   const handleShengXianClose = (success: boolean, xianQiaoLiuPai = "力道") => {
+    if (jieSuanRef.current) return;
+    jieSuanRef.current = true;
     setShowShengXian(false);
     setIsTuPoing(false);
 
@@ -3149,12 +3170,13 @@ export default function JingJieTuPoPage({
       });
     } else {
       // 升仙失败：三气反噬，真元耗散，折损寿元，主修道痕受损一成
-      const xinDaoHen = xiuShi.daoHenLieBiao.map((d) =>
-        d.leiXing === xiuShi.zhuXiuLiuPai
+      const cur = useXiuShiStore.getState().xiuShi;
+      const xinDaoHen = cur.daoHenLieBiao.map((d) =>
+        d.leiXing === cur.zhuXiuLiuPai
           ? { ...d, shuLiang: Math.floor(d.shuLiang * 0.9) }
           : d
       );
-      const shouYuan = Math.max(0, xiuShi.shouYuanShengYu - SHENG_XIAN_SHI_BAI_SHOU_YUAN);
+      const shouYuan = Math.max(0, cur.shouYuanShengYu - SHENG_XIAN_SHI_BAI_SHOU_YUAN);
       updateXiuShi({
         shouYuanShengYu: shouYuan,
         daoHenLieBiao: xinDaoHen,
@@ -3281,6 +3303,7 @@ export default function JingJieTuPoPage({
         isOpen={showShengXian}
         onClose={handleShengXianClose}
         zhuXiuLiuPai={xiuShi.zhuXiuLiuPai}
+        fuDiPinJi={getShengXianFuDiPinJi(xiuShi.ziZhi, xiuShi.shiJueTi)}
         chengGongLv={jiSuanTuPoChengGongLv(xiuShi).lv}
       />
     </div>
