@@ -456,6 +456,8 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "舍利",
     miaoShu: "人道消耗蛊，以舍利为食，形如一枚青铜色的舍利子。蛊师吞服炼化，可直接把一转修为推高一个小境界，省去数月苦修。此蛊有价无市，家族多留给出色子弟；根基不稳者强行服用，反倒容易留下隐患。",
+    // 游戏化补全：原著有推高小境界之效，数值化效果仅供玩法
+    shiYongXiaoGuo: { leiXing: "shengXiaoJingJie", zhi: 1, miaoShu: "吞服炼化，修为推高一个小境界。" },
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1040,6 +1042,8 @@ export const guChongList: GuChong[] = [
     shiWu: "舍利",
     miaoShu:
       "人道二转舍利蛊，色如赤铁，为舍利一系之次。以舍利为食，蛊身如铁丸，沉手。蛊师吞服炼化，可淬炼根骨、充盈空窍，令资质修为更进一层。舍利蛊一转青铜、五转紫晶，越往上越难求，散修得一枚赤铁已算天大机缘。",
+    // 游戏化补全：原著有推高小境界之效，数值化效果仅供玩法
+    shiYongXiaoGuo: { leiXing: "shengXiaoJingJie", zhi: 1, miaoShu: "吞服炼化，修为推高一个小境界。" },
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -1892,6 +1896,8 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "舍利",
     miaoShu: "消耗类蛊虫，能直接提升三转蛊师一个小境界。",
+    // 游戏化补全：原著有推高小境界之效，数值化效果仅供玩法
+    shiYongXiaoGuo: { leiXing: "shengXiaoJingJie", zhi: 1, miaoShu: "吞服炼化，修为推高一个小境界。" },
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -2092,6 +2098,8 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "人兽精血",
     miaoShu: "人道消耗类蛊虫，以人兽精血为食，炼成时便注定只用一次。催动后以自身血肉生机为薪，强行撞开三转瓶颈，让蛊师在绝境中破阶。此蛊阴损，用过者往往元气难复，故被正道视为禁术。",
+    // 游戏化补全：原著为强行撞开瓶颈之效，数值化效果仅供玩法（不替代境界突破）
+    shiYongXiaoGuo: { leiXing: "shengXiaoJingJie", zhi: 1, miaoShu: "催动后撞开瓶颈，修为推高一个小境界；用后元气大伤。" },
     yuanZhuChuChu: "原著·方源用于强行突破三转。",
     xiangXiSheDing: [
       "消耗类蛊虫，只用一次。",
@@ -2403,6 +2411,8 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "舍利",
     miaoShu: "消耗类蛊虫，能直接提升四转蛊师一个小境界，得自信王传承。",
+    // 游戏化补全：原著有推高小境界之效，数值化效果仅供玩法
+    shiYongXiaoGuo: { leiXing: "shengXiaoJingJie", zhi: 1, miaoShu: "吞服炼化，修为推高一个小境界。" },
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
@@ -3773,6 +3783,8 @@ export const guChongList: GuChong[] = [
     leiXing: GuChongLeiXing.XIAO_HAO,
     shiWu: "舍利",
     miaoShu: "消耗类蛊虫，瞬间提升一个小境界，仅对五转蛊师有效，可在仙鹤门购得。",
+    // 游戏化补全：原著有推高小境界之效，数值化效果仅供玩法
+    shiYongXiaoGuo: { leiXing: "shengXiaoJingJie", zhi: 1, miaoShu: "吞服炼化，修为推高一个小境界。" },
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,

@@ -51,6 +51,27 @@ export interface HeLianLuXian {
   fengXianDengJi: "低" | "中" | "高";
 }
 
+/**
+ * 消耗蛊使用效果（游戏化补全）
+ * 原著有催动效果描述，但无量化数值；数值化效果一律标「游戏化补全」，
+ * 仅在 GuChong.shiYongXiaoGuo 显式给出时才允许玩家一次性催动该蛊。
+ */
+export interface ShiYongXiaoGuo {
+  /** 效果类型：回真元/仙元、延寿元、加修行进度、推进一个小境界、治疗、加道痕、仅文案 */
+  leiXing:
+    | "jiaZhenYuan"
+    | "jiaShouYuan"
+    | "jiaXiuXingJinDu"
+    | "shengXiaoJingJie"
+    | "zhiLiao"
+    | "jiaDaoHen"
+    | "wenAn";
+  /** 效果数值（wenAn 类型忽略） */
+  zhi: number;
+  /** 原著效果描述（展示给玩家） */
+  miaoShu: string;
+}
+
 /** 炼蛊方法接口 */
 export interface LianGuFangFa {
   /** 炼蛊步骤描述 */
@@ -109,6 +130,8 @@ export interface GuChong {
   yuanZhuChuChu?: string;
   /** 原著详细设定（形貌、食性、能力、持有者、弱点等） */
   xiangXiSheDing?: string[];
+  /** 消耗蛊一次性催动效果（仅消耗类有效；缺省表示不可催动/待考据补全） */
+  shiYongXiaoGuo?: ShiYongXiaoGuo;
   /** 持有历史（仅仙蛊） */
   chiYouLiShi?: ChiYouLiShi[];
 }

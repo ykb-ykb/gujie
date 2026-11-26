@@ -84,6 +84,7 @@ import {
   YING_JIE_SHI_BAI_ZENG_YA,
 } from "@/lib/xianQiaoYaLi";
 import { daZuoXiuXingGuiZe } from "@/lib/xiuXing";
+import { shiYongGuChongGuiZe } from "@/lib/shiYongGuChong";
 
 /** 退还货币（服务端复验未过时归还本地预扣的托管款/费用） */
 function tuHuanHuoBi(huoBi: HuoBiLeiXing, shuLiang: number): void {
@@ -400,6 +401,8 @@ interface XiuShiState {
   huoDeGuChong: (guChongId: string) => { ok: boolean; msg: string };
   /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验 */
   heLianGuChong: (muBiaoGuChongId: string, yuanGuChongIds: string[]) => { ok: boolean; msg: string };
+  /** 催动消耗蛊：一次性消耗并生效，失败不写 */
+  shiYongGuChong: (guChongId: string) => { ok: boolean; msg: string };
   /** 每日签到：连签有加成，第七日额外奖励；断签重置为一日 */
   qianDao: () => { ok: boolean; msg: string; lianXuTianShu?: number };
 
@@ -2536,6 +2539,13 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       yuanGuChongIds,
       new Date().toLocaleString("zh-CN", { hour12: false }),
     );
+    if (result.ok) set({ xiuShi: result.xiuShi });
+    return { ok: result.ok, msg: result.msg };
+  },
+
+  /** 消耗蛊一次性催动：纯函数校验与生效，失败不写，成功仅写一次。 */
+  shiYongGuChong: (guChongId: string): { ok: boolean; msg: string } => {
+    const result = shiYongGuChongGuiZe(get().xiuShi, guChongId);
     if (result.ok) set({ xiuShi: result.xiuShi });
     return { ok: result.ok, msg: result.msg };
   },

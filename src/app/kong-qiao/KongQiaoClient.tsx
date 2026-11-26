@@ -25,6 +25,7 @@ import {
 import { getDuJiePeiZhi } from "@/lib/duJieGuiZe";
 import { duQuXianQiaoYaLi, HUAN_JIE_XIAO_HAO_XIAN_YUAN } from "@/lib/xianQiaoYaLi";
 import { formatNianYue } from "@/lib/shiJieShiJian";
+import { GuChongLeiXing } from "@/types/guChong";
 import type { ChiYouGuChong } from "@/types/guChong";
 
 /**
@@ -79,14 +80,22 @@ function GuChongHang({
   youBenMing,
   onWeiYang,
   onBenMing,
+  onShiYong,
 }: {
   gu: ChiYouGuChong;
   shiFouXianGu: boolean;
   youBenMing: boolean;
   onWeiYang: (id: string) => void;
   onBenMing: (id: string) => void;
+  onShiYong?: (id: string) => void;
 }) {
   const yunLuo = gu.zhuangTai === "陨落";
+  const guDingYi = guChongList.find((g) => g.id === gu.guChongId);
+  const keShiYong =
+    !!onShiYong &&
+    !!guDingYi &&
+    guDingYi.leiXing === GuChongLeiXing.XIAO_HAO &&
+    !!guDingYi.shiYongXiaoGuo;
   return (
     <div className="py-2.5 border-b border-[var(--xian-line)]/50 last:border-b-0">
       <div className="flex items-center justify-between gap-2">
@@ -106,6 +115,16 @@ function GuChongHang({
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {keShiYong && (
+            <button
+              type="button"
+              disabled={yunLuo}
+              onClick={() => onShiYong!(gu.guChongId)}
+              className="px-2 py-1 border border-[var(--xian-gold)] text-[var(--xian-gold)] font-mono text-[10px] tracking-wider disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              使用
+            </button>
+          )}
           <button
             type="button"
             disabled={yunLuo || gu.baoShiDu >= 100}
@@ -141,6 +160,7 @@ function GuChongLieBiao({
   youBenMing,
   onWeiYang,
   onBenMing,
+  onShiYong,
   onPiLiang,
   piLiangLabel,
   emptyShuoMing,
@@ -151,6 +171,7 @@ function GuChongLieBiao({
   youBenMing: boolean;
   onWeiYang: (id: string) => void;
   onBenMing: (id: string) => void;
+  onShiYong?: (id: string) => void;
   onPiLiang?: () => void;
   piLiangLabel?: string;
   emptyShuoMing: string;
@@ -189,6 +210,7 @@ function GuChongLieBiao({
               youBenMing={youBenMing}
               onWeiYang={onWeiYang}
               onBenMing={onBenMing}
+              onShiYong={onShiYong}
             />
           ))}
         </div>
@@ -205,6 +227,7 @@ export default function KongQiaoClient() {
   const weiYangGuChong = useXiuShiStore((s) => s.weiYangGuChong);
   const piLiangWeiYangFanGu = useXiuShiStore((s) => s.piLiangWeiYangFanGu);
   const sheDingBenMingGu = useXiuShiStore((s) => s.sheDingBenMingGu);
+  const shiYongGuChong = useXiuShiStore((s) => s.shiYongGuChong);
   const xianQiaoTuNa = useXiuShiStore((s) => s.xianQiaoTuNa);
   const huanJieXianQiaoYaLi = useXiuShiStore((s) => s.huanJieXianQiaoYaLi);
 
@@ -234,6 +257,10 @@ export default function KongQiaoClient() {
   };
   const handleBenMing = (id: string, shiFouXianGu: boolean) => {
     const jieGuo = sheDingBenMingGu(id, shiFouXianGu);
+    setMsg(jieGuo.msg);
+  };
+  const handleShiYong = (id: string) => {
+    const jieGuo = shiYongGuChong(id);
     setMsg(jieGuo.msg);
   };
   const handlePiLiang = () => {
@@ -477,6 +504,7 @@ export default function KongQiaoClient() {
             youBenMing={fanYouBenMing}
             onWeiYang={(id) => handleWeiYang(id, false)}
             onBenMing={(id) => handleBenMing(id, false)}
+            onShiYong={handleShiYong}
             onPiLiang={handlePiLiang}
             piLiangLabel="一键喂养"
             emptyShuoMing="空窍中尚无凡蛊，可于坊市、赌石坊或蛊斗中获取。"
@@ -496,6 +524,7 @@ export default function KongQiaoClient() {
             youBenMing={xianYouBenMing}
             onWeiYang={(id) => handleWeiYang(id, true)}
             onBenMing={(id) => handleBenMing(id, true)}
+            onShiYong={handleShiYong}
             emptyShuoMing={
               yiPiXianQiao
                 ? "仙窍中尚无仙蛊。仙蛊天生地养，需六转蛊仙方可豢养。"
