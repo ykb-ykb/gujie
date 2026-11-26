@@ -66,7 +66,9 @@ const XIAO_JING_JIE_LIST = [
 
 // ========== 升仙仪式消耗与代价（游戏化补全） ==========
 const SHENG_XIAN_XIAO_HAO_YUAN_SHI = 3000; // 举办升仙仪式耗元石（凝聚毕生真元冲关）
-const SHENG_XIAN_SHI_BAI_SHOU_YUAN = 20; // 升仙失败：三气反噬折损寿元
+// 升仙失败：三气反噬折损「当前寿元一成」（至少 1 年）。
+// 不用固定 20 年：五转寿元上限仅 100 年，固定扣 20 年最多冲 5 次，低资质玩家必被卡死。
+const SHENG_XIAN_SHI_BAI_SHOU_YUAN_LV = 0.1;
 
 // ========== 凡境突破元石损耗（游戏化补全；五转升仙另计，不在表内） ==========
 const FAN_JING_TU_PO_XIAO_HAO: Record<number, number> = {
@@ -292,7 +294,7 @@ function getFanJingTuPoData(
         fangShi:
           "凝聚毕生真元与道痕，举办升仙仪式，冲破凡仙之隔。（游戏化补全：原著升仙需渡劫，此处仅展示成功率与门槛，实际流程以升仙弹窗为准）",
         // 成功率统一由 @/lib/chengGongLv 计算
-        shiBaiHouGuo: `升仙失败，三气反噬：寿元折损 ${SHENG_XIAN_SHI_BAI_SHOU_YUAN} 年，主修道痕受损一成，已耗元石与真元不退还。（游戏化补全）`,
+        shiBaiHouGuo: `升仙失败，三气反噬：折损当前寿元一成（至少 1 年），主修道痕受损一成，已耗元石与真元不退还。（游戏化补全）`,
       };
     default:
       return {
@@ -3176,7 +3178,8 @@ export default function JingJieTuPoPage({
           ? { ...d, shuLiang: Math.floor(d.shuLiang * 0.9) }
           : d
       );
-      const shouYuan = Math.max(0, cur.shouYuanShengYu - SHENG_XIAN_SHI_BAI_SHOU_YUAN);
+      const sunShi = Math.max(1, Math.floor(cur.shouYuanShengYu * SHENG_XIAN_SHI_BAI_SHOU_YUAN_LV));
+      const shouYuan = Math.max(1, cur.shouYuanShengYu - sunShi);
       updateXiuShi({
         shouYuanShengYu: shouYuan,
         daoHenLieBiao: xinDaoHen,
@@ -3185,7 +3188,7 @@ export default function JingJieTuPoPage({
       setTuPoJieGuo({
         chengGong: false,
         wuDaoHen: false,
-        wenAn: `升仙失败，三气反噬！寿元折损 ${SHENG_XIAN_SHI_BAI_SHOU_YUAN} 年，主修道痕受损一成，所耗元石与真元不退还。重整旗鼓后方可再次举办升仙仪式。`,
+        wenAn: `升仙失败，三气反噬！折损寿元 ${sunShi} 年（当前寿元一成，至少 1 年），主修道痕受损一成，所耗元石与真元不退还。重整旗鼓后方可再次举办升仙仪式。`,
       });
     }
   };
