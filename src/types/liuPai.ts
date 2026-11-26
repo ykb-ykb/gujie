@@ -75,6 +75,22 @@ export const LIU_PAI_JING_JIE_JIE_TI = [
 
 export type LiuPaiJingJie = typeof LIU_PAI_JING_JIE_JIE_TI[number];
 
+/**
+ * 道痕数量映射流派境界（单一来源）。
+ * 阈值与仙籍页、突破页保持一致：0→无，>0→普通，≥1000→大师，
+ * ≥10000→宗师，≥100000→大宗师，≥300000→无上大宗师。
+ * 流派境界不作为独立存档字段，始终由主修流派道痕推导。
+ */
+export function getLiuPaiJingJieByDaoHen(daoHen: number): LiuPaiJingJie {
+  const d = Number.isFinite(daoHen) ? Math.max(0, daoHen) : 0;
+  if (d >= 300000) return "无上大宗师";
+  if (d >= 100000) return "大宗师";
+  if (d >= 10000) return "宗师";
+  if (d >= 1000) return "大师";
+  if (d > 0) return "普通";
+  return "无";
+}
+
 // ========== 道痕互斥法则 ==========
 
 /**

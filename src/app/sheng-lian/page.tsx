@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import { guChongList } from "@/data/mock";
+import { jiSuanHeLianChengGongLv } from "@/lib/chengGongLv";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import { HeLianLeiXing } from "@/types/guChong";
 
@@ -97,7 +98,9 @@ export default function ShengLianPage() {
       setTiShi("蛊方中的源蛊无法解析，未开炉、未消耗。");
       return;
     }
-    const jieGuo = heLianGuChong(lu.muBiaoId, yuanIds);
+    const leiXingStr =
+      lu.leiXing === HeLianLeiXing.SHENG_LIAN ? "shengLian" : "heLian";
+    const jieGuo = heLianGuChong(lu.muBiaoId, yuanIds, leiXingStr);
     setTiShi(jieGuo.msg);
   };
 
@@ -143,6 +146,13 @@ export default function ShengLianPage() {
         ) : (
           luXianList.map((lu, i) => {
             const keLian = lu.queShu.length === 0;
+            const leiXingStr =
+              lu.leiXing === HeLianLeiXing.SHENG_LIAN ? "shengLian" : "heLian";
+            const lvMingXi = jiSuanHeLianChengGongLv(
+              xiuShi,
+              lu.muBiaoZhuanShu,
+              leiXingStr
+            );
             const shuLiang = new Map<string, number>();
             for (const ming of lu.yuanMing) shuLiang.set(ming, (shuLiang.get(ming) ?? 0) + 1);
             const yuanZhanShi = [...shuLiang]
@@ -171,6 +181,17 @@ export default function ShengLianPage() {
 
                   <div className="mt-2 font-mono text-[10px] text-[var(--xian-muted)]">
                     路线：{lu.leiXing} · 风险：{lu.fengXian}
+                    <span
+                      className={`ml-3 ${
+                        lvMingXi.lv >= 50
+                          ? "text-[var(--xian-primary)]"
+                          : lvMingXi.lv >= 20
+                          ? "text-[var(--xian-gold)]"
+                          : "text-[var(--xian-danger)]"
+                      }`}
+                    >
+                      成功率 {lvMingXi.lv.toFixed(1)}%
+                    </span>
                     {!keLian && (
                       <span className="text-[var(--xian-danger)] ml-3">
                         缺：{lu.queShu.join("、")}

@@ -399,8 +399,12 @@ interface XiuShiState {
   jieSuanGuDouShengLi: (duiShouId: string) => { ok: boolean; msg: string; jiangLi: string[] };
   /** 获得蛊虫：仙蛊唯一性校验，若唯一仙蛊已被持有则禁止获取 */
   huoDeGuChong: (guChongId: string) => { ok: boolean; msg: string };
-  /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验 */
-  heLianGuChong: (muBiaoGuChongId: string, yuanGuChongIds: string[]) => { ok: boolean; msg: string };
+  /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验；掷骰判定成败，失败亦耗蛊材 */
+  heLianGuChong: (
+    muBiaoGuChongId: string,
+    yuanGuChongIds: string[],
+    leiXing?: "heLian" | "shengLian",
+  ) => { ok: boolean; msg: string; chengGong?: boolean; chengGongLv?: number };
   /** 催动消耗蛊：一次性消耗并生效，失败不写 */
   shiYongGuChong: (guChongId: string) => { ok: boolean; msg: string };
   /** 每日签到：连签有加成，第七日额外奖励；断签重置为一日 */
@@ -2528,19 +2532,26 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     };
   },
 
-  /** 合炼由纯函数精确校验和消耗，失败不写，成功仅写一次。 */
+  /** 合炼由纯函数精确校验和消耗；校验通过掷骰判定，失败亦写（蛊材损毁），成功仅写一次。 */
   heLianGuChong: (
     muBiaoGuChongId: string,
     yuanGuChongIds: string[],
-  ): { ok: boolean; msg: string } => {
+    leiXing: "heLian" | "shengLian" = "heLian",
+  ) => {
     const result = jiSuanHeLianXiaoHao(
       get().xiuShi,
       muBiaoGuChongId,
       yuanGuChongIds,
       new Date().toLocaleString("zh-CN", { hour12: false }),
+      leiXing,
     );
     if (result.ok) set({ xiuShi: result.xiuShi });
-    return { ok: result.ok, msg: result.msg };
+    return {
+      ok: result.ok,
+      msg: result.msg,
+      chengGong: result.chengGong,
+      chengGongLv: result.chengGongLv,
+    };
   },
 
   /** 消耗蛊一次性催动：纯函数校验与生效，失败不写，成功仅写一次。 */

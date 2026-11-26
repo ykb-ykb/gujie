@@ -3,7 +3,15 @@
  *
  * 道痕奖励沿用仙籍页既有数值；首劫即刻、仙元消耗、成败概率、
  * 道痕加成与应劫间隔均为游戏化规则，并非原著明确数值。
+ *
+ * 成功率随主修道痕提升而提升：道痕加成采用指数收敛项（上限 30），
+ * 取代旧版线性 +20 上限，统一走 @/lib/chengGongLv 的共享公式核。
  */
+
+import { jiSuanDaoHenZhiShuJiaCheng } from "@/lib/chengGongLv";
+
+/** 渡劫道痕指数加成上限（取代旧版线性 +20） */
+const DU_JIE_DAO_HEN_A_MAX = 30;
 
 export const DU_JIE_SHUN_XU = ["地灾", "天劫", "浩劫", "万劫"] as const;
 
@@ -65,23 +73,22 @@ export function getDuJiePeiZhi(zhuanShu: number): DuJiePeiZhi {
   return DU_JIE_PEI_ZHI[DU_JIE_SHUN_XU[index]];
 }
 
-/** 主修道痕提供至多 20 个百分点加成，每积累一份当次奖励数量增加 5 点。 */
+/** 主修道痕加成：指数收敛、上限 30（取代旧版线性 +20），随实力提升而提升。 */
 export function getDuJieDaoHenJiaCheng(
   zhuanShu: number,
   zhuXiuDaoHen: number
 ): number {
-  const peiZhi = getDuJiePeiZhi(zhuanShu);
-  const daoHen = Number.isFinite(zhuXiuDaoHen) ? Math.max(0, zhuXiuDaoHen) : 0;
-  return Math.min(20, Math.floor((daoHen / peiZhi.daoHenJiangLi) * 5));
+  return jiSuanDaoHenZhiShuJiaCheng(zhuXiuDaoHen, DU_JIE_DAO_HEN_A_MAX);
 }
 
 export function jiSuanYingJieChengGongLv(
   zhuanShu: number,
   zhuXiuDaoHen: number
 ): number {
-  return (
-    getDuJiePeiZhi(zhuanShu).jiChuChengGongLv +
-    getDuJieDaoHenJiaCheng(zhuanShu, zhuXiuDaoHen)
+  const base = getDuJiePeiZhi(zhuanShu).jiChuChengGongLv;
+  return Math.min(
+    95,
+    Math.max(5, base + getDuJieDaoHenJiaCheng(zhuanShu, zhuXiuDaoHen))
   );
 }
 

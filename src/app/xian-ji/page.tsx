@@ -19,7 +19,7 @@ import {
   selectFengXian,
   selectKongQiaoYaLi,
 } from "@/store/useXiuShiStore";
-import { LiuPaiJingJie, jianCeLiuPaiZuHuChi, jianCeBaoTiFengXian } from "@/types/liuPai";
+import { LiuPaiJingJie, getLiuPaiJingJieByDaoHen, jianCeLiuPaiZuHuChi, jianCeBaoTiFengXian } from "@/types/liuPai";
 import type { DaoHenHuChiDui } from "@/types/liuPai";
 import { getChengHu } from "@/constants/chengHu";
 import { useThemeStore } from "@/store/themeStore";
@@ -57,16 +57,6 @@ const JingJieTuPoClient = dynamic(
  * 修士个人信息面板，展示完整的修士信息
  * 白金黄视觉主题：珍珠白背景、纯白卡片、暗金边框、亮金高光
  */
-
-// ========== 道痕数量映射流派境界 ==========
-function getLiuPaiJingJieByDaoHen(daoHen: number): LiuPaiJingJie {
-  if (daoHen >= 300000) return "无上大宗师";
-  if (daoHen >= 100000) return "大宗师";
-  if (daoHen >= 10000) return "宗师";
-  if (daoHen >= 1000) return "大师";
-  if (daoHen > 0) return "普通";
-  return "无";
-}
 
 // ========== 中文数字转数 ==========
 function zhuanShuToChinese(zhuanShu: number): string {

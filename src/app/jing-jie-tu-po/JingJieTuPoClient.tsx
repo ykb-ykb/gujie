@@ -30,7 +30,9 @@ import { ZiZhiDengJi, GuShiXiaoJingJie, type LiuPaiJingJie } from "@/types";
 import {
   jiSuanDaoHenChongTuJianYi,
   jianCeBaoTiFengXian,
+  getLiuPaiJingJieByDaoHen,
 } from "@/types/liuPai";
+import { jiSuanTuPoChengGongLv, type ChengGongLvMingXi } from "@/lib/chengGongLv";
 import Link from "next/link";
 import { qingLingXiuXingJinDu } from "@/lib/xiuXing";
 import { guChongList } from "@/data/mock";
@@ -93,16 +95,6 @@ function getShengXianFuDiPinJi(
   if (ziZhi === ZiZhiDengJi.JIA_DENG) return "上等福地";
   if (ziZhi === ZiZhiDengJi.YI_DENG) return "中等福地";
   return "下等福地";
-}
-
-// 道痕数量映射流派境界（与仙籍页阈值保持一致）
-function getLiuPaiJingJieByDaoHen(daoHen: number): LiuPaiJingJie {
-  if (daoHen >= 300000) return "无上大宗师";
-  if (daoHen >= 100000) return "大宗师";
-  if (daoHen >= 10000) return "宗师";
-  if (daoHen >= 1000) return "大师";
-  if (daoHen > 0) return "普通";
-  return "无";
 }
 
 // ========== 凡境道痕出现概率（第四十九章 49.1：1/100000） ==========
@@ -788,7 +780,13 @@ function XiaCiTuPoCard({
   );
   const daoHenShuLiang = zhuXiuDaoHen?.shuLiang || 0;
 
-  // 获取突破数据
+  // 动态成功率明细（随道痕/流派境界/蛊虫/空窍成数提升而提升）
+  const tuPoMingXi = useMemo<ChengGongLvMingXi | null>(() => {
+    if (isMaxLevel) return null;
+    return jiSuanTuPoChengGongLv(xiuShi);
+  }, [xiuShi, isMaxLevel]);
+
+  // 获取突破数据；chengGongLv 统一改用动态公式结果（已含道痕冲突乘算减益）
   const tuPoData = useMemo(() => {
     if (isMaxLevel) {
       return {
@@ -799,28 +797,35 @@ function XiaCiTuPoCard({
         shiBaiHouGuo: "无",
       };
     }
+    const lv = tuPoMingXi?.lv ?? 0;
     if (isFanJing) {
-      return getFanJingTuPoData(
-        xiuShi.zhuanShu,
-        xiuShi.ziZhi,
-        xiuShi.yuanShi,
-        jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
-        xiuShi.xiaoJingJie,
-        getNengLiangYuLiang(xiuShi),
-        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)
-      );
+      return {
+        ...getFanJingTuPoData(
+          xiuShi.zhuanShu,
+          xiuShi.ziZhi,
+          xiuShi.yuanShi,
+          jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
+          xiuShi.xiaoJingJie,
+          getNengLiangYuLiang(xiuShi),
+          getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)
+        ),
+        chengGongLv: lv,
+      };
     }
-    return getXianJingTuPoData(
-      xiuShi.zhuanShu,
-      daoHenShuLiang,
-      xiuShi.duJieCiShu ?? 0,
-      getNengLiangYuLiang(xiuShi),
-      getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu),
-      getLiuPaiJingJieByDaoHen(daoHenShuLiang),
-      xiuShi.xianQiaoLeiXing,
-      xiuShi.xianYuanShi
-    );
-  }, [xiuShi, isFanJing, isMaxLevel, daoHenShuLiang]);
+    return {
+      ...getXianJingTuPoData(
+        xiuShi.zhuanShu,
+        daoHenShuLiang,
+        xiuShi.duJieCiShu ?? 0,
+        getNengLiangYuLiang(xiuShi),
+        getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu),
+        getLiuPaiJingJieByDaoHen(daoHenShuLiang),
+        xiuShi.xianQiaoLeiXing,
+        xiuShi.xianYuanShi
+      ),
+      chengGongLv: lv,
+    };
+  }, [xiuShi, isFanJing, isMaxLevel, daoHenShuLiang, tuPoMingXi]);
 
   // 是否是升仙突破（五转→六转）
   const isShengXian = xiuShi.zhuanShu === 5;
@@ -930,7 +935,7 @@ function XiaCiTuPoCard({
                   : "text-[var(--xian-danger)]"
               }`}
             >
-              {tuPoData.chengGongLv}%
+              {tuPoData.chengGongLv.toFixed(1)}%
             </span>
           </div>
           <div className="w-full h-2 bg-[var(--xian-line)] skew-progress overflow-hidden">
@@ -950,6 +955,63 @@ function XiaCiTuPoCard({
             />
           </div>
         </div>
+
+        {/* 成功率加成明细 */}
+        {tuPoMingXi && (
+          <div className="mb-4 font-mono text-[10px] text-[var(--xian-muted)] space-y-1">
+            <div className="flex justify-between">
+              <span>基础率</span>
+              <span className="text-[var(--xian-primary)]/80">
+                {tuPoMingXi.base.toFixed(1)}%
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>主修道痕（{tuPoMingXi.zhuXiuDaoHen}）</span>
+              <span className="text-[var(--xian-primary)]">
+                +{tuPoMingXi.daoHenBonus.toFixed(1)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>流派境界（{tuPoMingXi.liuPaiJingJie}）</span>
+              <span className="text-[var(--xian-primary)]">
+                +{tuPoMingXi.jingJieBonus.toFixed(1)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>持有蛊虫</span>
+              <span className="text-[var(--xian-primary)]">
+                +{tuPoMingXi.guChongBonus.toFixed(1)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>空窍成数</span>
+              <span
+                className={
+                  tuPoMingXi.kongQiaoBonus >= 0
+                    ? "text-[var(--xian-primary)]"
+                    : "text-[var(--xian-danger)]"
+                }
+              >
+                {tuPoMingXi.kongQiaoBonus >= 0 ? "+" : ""}
+                {tuPoMingXi.kongQiaoBonus.toFixed(1)}
+              </span>
+            </div>
+            {tuPoMingXi.chongTuJianYi > 0 && (
+              <div className="flex justify-between">
+                <span>道痕冲突</span>
+                <span className="text-[var(--xian-danger)]">
+                  -{(tuPoMingXi.chongTuJianYi * 100).toFixed(0)}%
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-[var(--xian-line)] pt-1 mt-1">
+              <span className="text-[var(--xian-primary)]">最终</span>
+              <span className="text-[var(--xian-gold)] font-bold">
+                {tuPoMingXi.lv.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* 失败后果 */}
         <div className="mb-5 p-3 bg-[var(--xian-danger)]/10 border border-[var(--xian-danger)]/30">
@@ -1280,10 +1342,11 @@ function ShiJueTiPanel() {
 }
 
 // ========== 升仙弹窗 - 碎窍阶段 ==========
-function SuiQiaoJieDuan({ onComplete, ziZhi }: { onComplete: (success: boolean) => void; ziZhi: ZiZhiDengJi }) {
+function SuiQiaoJieDuan({ onComplete, ziZhi, chengGongLv }: { onComplete: (success: boolean) => void; ziZhi: ZiZhiDengJi; chengGongLv: number }) {
   const [zhenYuan, setZhenYuan] = useState(100);
   const [kongQiaoPoSui, setKongQiaoPoSui] = useState(0);
-  const successRate = ZI_ZHI_SHENG_XIAN_LV[ziZhi] || 0.1;
+  // 动态成功率（随道痕/流派境界/蛊虫/空窍成数提升）；缺省回退资质基础率
+  const successRate = chengGongLv > 0 ? chengGongLv : ZI_ZHI_SHENG_XIAN_LV[ziZhi] || 0.1;
 
   useEffect(() => {
     // 真元外泄动画 - 约2秒完成
@@ -2614,11 +2677,13 @@ function ShengXianTanChuang({
   onClose,
   ziZhi,
   zhuXiuLiuPai,
+  chengGongLv,
 }: {
   isOpen: boolean;
   onClose: (success: boolean, xianQiaoLiuPai: string) => void;
   ziZhi: ZiZhiDengJi;
   zhuXiuLiuPai: string;
+  chengGongLv: number;
 }) {
   const [jieDuan, setJieDuan] = useState<ShengXianJieDuan>(ShengXianJieDuan.SUI_QIAO);
   const [overallSuccess, setOverallSuccess] = useState(true);
@@ -2710,7 +2775,7 @@ function ShengXianTanChuang({
         {/* 阶段内容 */}
         <div className="relative w-full h-full max-w-lg mx-auto">
           {jieDuan === ShengXianJieDuan.SUI_QIAO && (
-            <SuiQiaoJieDuan onComplete={handleSuiQiaoComplete} ziZhi={ziZhi} />
+            <SuiQiaoJieDuan onComplete={handleSuiQiaoComplete} ziZhi={ziZhi} chengGongLv={chengGongLv} />
           )}
           {jieDuan === ShengXianJieDuan.NA_QI && (
             <NaQiJieDuan onComplete={handleNaQiComplete} isSuccess={overallSuccess} />
@@ -2860,9 +2925,10 @@ export default function JingJieTuPoPage({
           getNengLiangShangXian(xiuShi.zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)
         );
 
-        // 道痕冲突减益计算
-        const chongTuJianYi = jiSuanDaoHenChongTuJianYi(xiuShi.daoHenLieBiao);
-        const shiJiChengGongLv = Math.max(1, data.chengGongLv * (1 - chongTuJianYi));
+        // 动态成功率（已含道痕、流派境界、蛊虫、空窍成数与冲突乘算减益）
+        const tuPoMingXi = jiSuanTuPoChengGongLv(xiuShi);
+        const chongTuJianYi = tuPoMingXi.chongTuJianYi;
+        const shiJiChengGongLv = tuPoMingXi.lv;
 
         // 爆体风险检测（重度冲突道痕过量时）
         const baoTiJianCe = jianCeBaoTiFengXian(xiuShi.daoHenLieBiao);
@@ -2977,9 +3043,10 @@ export default function JingJieTuPoPage({
           xiuShi.xianQiaoLeiXing,
           xiuShi.xianYuanShi
         );
-        // 道痕冲突减益计算
-        const chongTuJianYi = jiSuanDaoHenChongTuJianYi(xiuShi.daoHenLieBiao);
-        const shiJiChengGongLv = Math.max(0.5, data.chengGongLv * (1 - chongTuJianYi));
+        // 动态成功率（已含道痕、流派境界、蛊虫、空窍成数与冲突乘算减益）
+        const tuPoMingXi = jiSuanTuPoChengGongLv(xiuShi);
+        const chongTuJianYi = tuPoMingXi.chongTuJianYi;
+        const shiJiChengGongLv = tuPoMingXi.lv;
 
         // 仙窍崩解风险（重度冲突道痕过量时）
         const baoTiJianCe = jianCeBaoTiFengXian(xiuShi.daoHenLieBiao);
@@ -3237,6 +3304,7 @@ export default function JingJieTuPoPage({
         onClose={handleShengXianClose}
         ziZhi={xiuShi.ziZhi}
         zhuXiuLiuPai={xiuShi.zhuXiuLiuPai}
+        chengGongLv={jiSuanTuPoChengGongLv(xiuShi).lv}
       />
     </div>
   );
