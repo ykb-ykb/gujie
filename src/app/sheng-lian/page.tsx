@@ -30,6 +30,8 @@ export default function ShengLianPage() {
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
   const heLianGuChong = useXiuShiStore((s) => s.heLianGuChong);
   const [tiShi, setTiShi] = useState("");
+  // 低成功率路线先上膛、再确认，避免误点一次就损毁蛊材
+  const [daiQueRen, setDaiQueRen] = useState<string | null>(null);
 
   // 存活的持有蛊虫（含重复数量）
   const chiYou = useMemo(
@@ -90,7 +92,7 @@ export default function ShengLianPage() {
     return jieGuo;
   }, [chiYou]);
 
-  const handleShengLian = (lu: ShengLianLuXian) => {
+  const handleShengLian = (lu: ShengLianLuXian, luJian: string) => {
     const yuanIds = lu.yuanMing
       .map((ming) => guChongList.find((gu) => gu.mingCheng === ming)?.id)
       .filter((id): id is string => Boolean(id));
@@ -100,6 +102,19 @@ export default function ShengLianPage() {
     }
     const leiXingStr =
       lu.leiXing === HeLianLeiXing.SHENG_LIAN ? "shengLian" : "heLian";
+    const lvMingXi = jiSuanHeLianChengGongLv(
+      xiuShi,
+      lu.muBiaoZhuanShu,
+      leiXingStr
+    );
+    if (lvMingXi.lv < 50 && daiQueRen !== luJian) {
+      setDaiQueRen(luJian);
+      setTiShi(
+        `炼「${lu.muBiaoMing}」成功率仅 ${lvMingXi.lv.toFixed(1)}%，失败则蛊材尽毁。再点一次「确认开炉」方炼。`,
+      );
+      return;
+    }
+    setDaiQueRen(null);
     const jieGuo = heLianGuChong(lu.muBiaoId, yuanIds, leiXingStr);
     setTiShi(jieGuo.msg);
   };
@@ -153,6 +168,8 @@ export default function ShengLianPage() {
               lu.muBiaoZhuanShu,
               leiXingStr
             );
+            const luJian = `${lu.leiXing}-${lu.muBiaoId}-${i}`;
+            const yiShangTang = daiQueRen === luJian;
             const shuLiang = new Map<string, number>();
             for (const ming of lu.yuanMing) shuLiang.set(ming, (shuLiang.get(ming) ?? 0) + 1);
             const yuanZhanShi = [...shuLiang]
@@ -201,12 +218,18 @@ export default function ShengLianPage() {
 
                   <div className="mt-3">
                     <GuButton
-                      variant={keLian ? "gold" : "ghost"}
+                      variant={!keLian ? "ghost" : yiShangTang ? "blood" : "gold"}
                       className="w-full"
                       disabled={!keLian}
-                      onClick={() => handleShengLian(lu)}
+                      onClick={() => handleShengLian(lu, luJian)}
                     >
-                      {keLian ? "开 炉 炼 制" : "蛊材未齐"}
+                      {!keLian
+                        ? "蛊材未齐"
+                        : yiShangTang
+                        ? `确认开炉（成功率 ${lvMingXi.lv.toFixed(1)}%，失败蛊材尽毁）`
+                        : lvMingXi.lv < 50
+                        ? "开炉炼制（有失败之险）"
+                        : "开 炉 炼 制"}
                     </GuButton>
                   </div>
                 </GuCard>
