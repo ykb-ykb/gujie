@@ -2,16 +2,19 @@
  * 野外遇袭结算逻辑（纯函数）
  * 严格遵循《仙网中枢》扩展包六·第五十四章 54.4
  *
- * 所有概率与文案硬编码，无外部副作用。
- * 支持六种遭遇类型：太古荒兽 / 上古荒兽 / 魔道蛊师 / 正道修士 / 散修 / 秘境守卫
+ * 基础概率仍由境界差/区域危险等级决定；传入 xiuShi 后，
+ * 再按统一指数公式叠加道痕、流派境界、蛊虫、空窍成数加成。
+ * 无外部副作用。支持六种遭遇类型：太古荒兽 / 上古荒兽 / 魔道蛊师 / 正道修士 / 散修 / 秘境守卫
  */
 
 import type {
+  XiuShi,
   YeWaiYuXiShiJian,
   YuXiXuanZe,
   YuXiJieGuo,
   YuXiLeiXing,
 } from "@/types";
+import { jiSuanZhanDouChengGongLv } from "@/lib/chengGongLv";
 import {
   YU_XI_SHI_JIAN_CHI,
   YU_XI_LEI_XING_QUAN_ZHONG,
@@ -23,35 +26,41 @@ function xianZhi(zhi: number, zuiXiao: number, zuiDa: number): number {
 }
 
 /**
- * 迎战成功率：以境界差为主
+ * 迎战成功率：以境界差为主，实力加成走统一指数公式
  * 基础胜率 50%，每差一转增减 15%
  * 最低 5%，最高 95%
  */
 export function jiSuanYingZhanShengLv(
   dangQianZhuanShu: number,
-  weiXieZhuanShu: number
+  weiXieZhuanShu: number,
+  xiuShi?: XiuShi
 ): number {
-  return xianZhi(
-    0.5 + (dangQianZhuanShu - weiXieZhuanShu) * 0.15,
-    0.05,
-    0.95
+  const jiChu =
+    xianZhi(0.5 + (dangQianZhuanShu - weiXieZhuanShu) * 0.15, 0.05, 0.95) * 100;
+  if (!xiuShi) return jiChu / 100;
+  return (
+    jiSuanZhanDouChengGongLv(xiuShi, "yeWaiYingZhan", jiChu, weiXieZhuanShu).lv /
+    100
   );
 }
 
 /**
- * 逃跑成功率：以境界差为主
+ * 逃跑成功率：以境界差为主，实力加成走统一指数公式
  * 基础脱逃率 55%，每差一转增减 10%
  * 最低 10%，最高 90%
  * 逃跑比迎战更容易脱身，但失败损失更重
  */
 export function jiSuanTaoPaoShengLv(
   dangQianZhuanShu: number,
-  weiXieZhuanShu: number
+  weiXieZhuanShu: number,
+  xiuShi?: XiuShi
 ): number {
-  return xianZhi(
-    0.55 + (dangQianZhuanShu - weiXieZhuanShu) * 0.1,
-    0.1,
-    0.9
+  const jiChu =
+    xianZhi(0.55 + (dangQianZhuanShu - weiXieZhuanShu) * 0.1, 0.1, 0.9) * 100;
+  if (!xiuShi) return jiChu / 100;
+  return (
+    jiSuanZhanDouChengGongLv(xiuShi, "yeWaiTaoPao", jiChu, weiXieZhuanShu).lv /
+    100
   );
 }
 
@@ -178,13 +187,15 @@ export function jieSuanYuXi(canShu: {
   shiJian: YeWaiYuXiShiJian;
   dangQianZhuanShu: number;
   xuanZe: YuXiXuanZe;
+  xiuShi?: XiuShi;
 }): YuXiJieGuo {
-  const { shiJian, dangQianZhuanShu, xuanZe } = canShu;
+  const { shiJian, dangQianZhuanShu, xuanZe, xiuShi } = canShu;
 
   if (xuanZe === "迎战") {
     const shengLv = jiSuanYingZhanShengLv(
       dangQianZhuanShu,
-      shiJian.weiXieZhuanShu
+      shiJian.weiXieZhuanShu,
+      xiuShi
     );
     const shengLi = Math.random() < shengLv;
     const shengWang = jiSuanShengWang(shiJian, "迎战", shengLi);
@@ -210,7 +221,8 @@ export function jieSuanYuXi(canShu: {
   if (xuanZe === "逃跑") {
     const shengLv = jiSuanTaoPaoShengLv(
       dangQianZhuanShu,
-      shiJian.weiXieZhuanShu
+      shiJian.weiXieZhuanShu,
+      xiuShi
     );
     const tuoShen = Math.random() < shengLv;
     const shengWang = jiSuanShengWang(shiJian, "逃跑", tuoShen);

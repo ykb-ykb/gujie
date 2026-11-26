@@ -1,5 +1,6 @@
 import { guChongList, shaZhaoList } from "@/data/mock";
 import type { GuChong, ShaZhao, XiuShi } from "@/types";
+import { jiSuanZhanDouChengGongLv } from "@/lib/chengGongLv";
 import {
   GU_DOU_LEI_XING_XI_SHU,
   LIU_PAI_YA_ZHI,
@@ -107,6 +108,7 @@ export function jiSuanShaZhao(
   ziZhiXiShu = 0,
   suiJiZhi = Math.random(),
   kongQiaoChengShu = 6,
+  xiuShi?: XiuShi,
 ): ShaZhaoJieGuo {
   const shaZhao = shaZhaoList.find((s) => s.id === shaZhaoId);
   if (!shaZhao) {
@@ -151,8 +153,11 @@ export function jiSuanShaZhao(
     };
   }
 
-  // 成功率：核心杀招稳一些，十成功力之外留一点失手余地
-  const chengGongLv = Math.min(0.95, 0.6 + ziZhiXiShu);
+  // 成功率：基础六成 + 资质；道痕/流派境界/蛊虫/空窍成数按统一指数公式叠加
+  const jiChuLv = Math.min(95, (0.6 + ziZhiXiShu) * 100);
+  const chengGongLv = xiuShi
+    ? jiSuanZhanDouChengGongLv(xiuShi, "guDouShaZhao", jiChuLv, xiuShi.zhuanShu).lv / 100
+    : jiChuLv / 100;
   const chengGong = suiJiZhi < chengGongLv;
 
   const zongZhuanShu = suoXuMing.reduce((he, ming) => {
@@ -184,9 +189,21 @@ export function jiSuanTiaoXi(zhenYuan: number, shangXian: number): number {
   return Math.min(shangXian, zhenYuan + Math.max(3, Math.ceil(shangXian * 0.25)));
 }
 
-/** 遁走成功率：资质越高越容易跑掉，转数差越大越难 */
-export function jiSuanDunZou(ziZhiXiShu: number, duiShouZhuanShu: number): number {
-  return Math.max(0.15, Math.min(0.8, 0.45 + ziZhiXiShu - duiShouZhuanShu * 0.05));
+/** 遁走成功率：资质越高越容易跑掉，转数差越大越难；实力加成走统一公式 */
+export function jiSuanDunZou(
+  ziZhiXiShu: number,
+  duiShouZhuanShu: number,
+  xiuShi?: XiuShi,
+): number {
+  const jiChu = Math.max(
+    15,
+    Math.min(80, (0.45 + ziZhiXiShu - duiShouZhuanShu * 0.05) * 100),
+  );
+  if (!xiuShi) return jiChu / 100;
+  return (
+    jiSuanZhanDouChengGongLv(xiuShi, "guDouDunZou", jiChu, duiShouZhuanShu).lv /
+    100
+  );
 }
 
 /** 敌人一次出手的伤害 */

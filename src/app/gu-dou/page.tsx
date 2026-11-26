@@ -254,7 +254,8 @@ export default function GuDouPage() {
       zhanDou.zhenYuan,
       ziZhiXiShu,
       undefined,
-      kongQiaoChengShu
+      kongQiaoChengShu,
+      xiuShi
     );
 
     if (jieGuo.haoFei <= 0 && !jieGuo.chengGong) {
@@ -310,7 +311,7 @@ export default function GuDouPage() {
 
   function dunZou() {
     if (!zhanDou || zhanDou.jieDuan !== "jiaoZhan") return;
-    const gaiLv = jiSuanDunZou(ziZhiXiShu, zhanDou.duiShou.zhuanShu);
+    const gaiLv = jiSuanDunZou(ziZhiXiShu, zhanDou.duiShou.zhuanShu, xiuShi);
     if (Math.random() < gaiLv) {
       setJieSuan({
         sheng: false,

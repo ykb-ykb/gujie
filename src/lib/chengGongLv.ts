@@ -32,7 +32,11 @@ export type ChengGongXingWei =
   | "xianJingTuPo" // 仙境突破（6→7 … 8→9、9→尊者）
   | "heLian" // 合炼
   | "shengLian" // 升炼
-  | "duJie"; // 渡劫
+  | "duJie" // 渡劫
+  | "guDouShaZhao" // 蛊斗杀招
+  | "guDouDunZou" // 蛊斗遁走
+  | "yeWaiYingZhan" // 野外迎战
+  | "yeWaiTaoPao"; // 野外逃跑
 
 /** 各因子明细（供前端展示） */
 export interface ChengGongLvMingXi {
@@ -339,5 +343,50 @@ export function jiSuanDuJieChengGongLv(
       max: 95,
     },
     cur,
+  );
+}
+
+/** 战斗类行为：基础率由调用方给出（已含对手强度/资质/境界差等对局因素） */
+export type ZhanDouXingWei =
+  | "guDouShaZhao"
+  | "guDouDunZou"
+  | "yeWaiYingZhan"
+  | "yeWaiTaoPao";
+
+const ZHAN_DOU_PEI_ZHI: Record<
+  ZhanDouXingWei,
+  { xingWeiMing: string; aMax: number; gCap: number; min: number; max: number }
+> = {
+  // 杀招本身已有六成底子，实力加成只做小幅抬升
+  guDouShaZhao: { xingWeiMing: "蛊斗杀招", aMax: 10, gCap: 12, min: 40, max: 95 },
+  guDouDunZou: { xingWeiMing: "蛊斗遁走", aMax: 8, gCap: 10, min: 15, max: 85 },
+  yeWaiYingZhan: { xingWeiMing: "野外迎战", aMax: 15, gCap: 14, min: 5, max: 95 },
+  yeWaiTaoPao: { xingWeiMing: "野外脱身", aMax: 10, gCap: 10, min: 10, max: 90 },
+};
+
+/**
+ * 战斗类成功率：与突破共用同一套指数公式，仅基础率由调用方传入。
+ * 返回 0~100 的百分比（调用方按需 /100）。
+ */
+export function jiSuanZhanDouChengGongLv(
+  xiuShi: XiuShi,
+  xingWei: ZhanDouXingWei,
+  jiChuBaiFen: number,
+  muBiaoZhuan: number,
+): ChengGongLvMingXi {
+  const cfg = ZHAN_DOU_PEI_ZHI[xingWei];
+  const base = Number.isFinite(jiChuBaiFen) ? jiChuBaiFen : cfg.min;
+  return jiSuanChengGongLvCore(
+    xiuShi,
+    {
+      xingWei,
+      xingWeiMing: cfg.xingWeiMing,
+      base,
+      aMax: cfg.aMax,
+      gCap: cfg.gCap,
+      min: cfg.min,
+      max: cfg.max,
+    },
+    Math.max(1, Math.trunc(muBiaoZhuan) || 1),
   );
 }

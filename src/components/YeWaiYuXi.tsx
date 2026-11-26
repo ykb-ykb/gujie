@@ -10,6 +10,7 @@ import {
   jiSuanYingZhanShengLv,
   jiSuanTaoPaoShengLv,
 } from "@/lib/yeWaiYuXi";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
 
 /**
  * 野外遇袭弹窗
@@ -70,19 +71,20 @@ export default function YeWaiYuXi({
   onClose,
 }: YeWaiYuXiProps) {
   const [jieGuo, setJieGuo] = useState<YuXiJieGuo | null>(null);
+  const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
   const yingZhanLv = Math.round(
-    jiSuanYingZhanShengLv(dangQianZhuanShu, shiJian.weiXieZhuanShu) * 100
+    jiSuanYingZhanShengLv(dangQianZhuanShu, shiJian.weiXieZhuanShu, xiuShi) * 100
   );
   const taoPaoLv = Math.round(
-    jiSuanTaoPaoShengLv(dangQianZhuanShu, shiJian.weiXieZhuanShu) * 100
+    jiSuanTaoPaoShengLv(dangQianZhuanShu, shiJian.weiXieZhuanShu, xiuShi) * 100
   );
 
   const leiXingYanSe =
     LEI_XING_YAN_SE[shiJian.leiXing] || LEI_XING_YAN_SE["太古荒兽"];
 
   const chuShou = (xuanZe: YuXiXuanZe) => {
-    setJieGuo(jieSuanYuXi({ shiJian, dangQianZhuanShu, xuanZe }));
+    setJieGuo(jieSuanYuXi({ shiJian, dangQianZhuanShu, xuanZe, xiuShi }));
   };
 
   return (
