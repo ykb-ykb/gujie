@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import WarningBanner from "@/components/WarningBanner";
 import GuCard from "@/components/GuCard";
@@ -64,25 +64,17 @@ const XIAO_JING_JIE_LIST = [
   GuShiXiaoJingJie.DIAN_FENG,
 ];
 
-// ========== 资质对应升仙成功率 ==========
-const ZI_ZHI_SHENG_XIAN_LV: Record<string, number> = {
-  [ZiZhiDengJi.JIA_DENG]: 5,
-  [ZiZhiDengJi.YI_DENG]: 2,
-  [ZiZhiDengJi.BING_DENG]: 0.5,
-  [ZiZhiDengJi.DING_DENG]: 0.1,
-};
-
-// ========== 资质对应凡境突破成功率 ==========
-const ZI_ZHI_FAN_JING_LV: Record<string, number> = {
-  [ZiZhiDengJi.JIA_DENG]: 90,
-  [ZiZhiDengJi.YI_DENG]: 70,
-  [ZiZhiDengJi.BING_DENG]: 50,
-  [ZiZhiDengJi.DING_DENG]: 30,
-};
-
 // ========== 升仙仪式消耗与代价（游戏化补全） ==========
 const SHENG_XIAN_XIAO_HAO_YUAN_SHI = 3000; // 举办升仙仪式耗元石（凝聚毕生真元冲关）
 const SHENG_XIAN_SHI_BAI_SHOU_YUAN = 20; // 升仙失败：三气反噬折损寿元
+
+// ========== 凡境突破元石损耗（游戏化补全；五转升仙另计，不在表内） ==========
+const FAN_JING_TU_PO_XIAO_HAO: Record<number, number> = {
+  1: 1,
+  2: 3,
+  3: 10,
+  4: 50,
+};
 
 // ========== 升仙福地品级（游戏化补全） ==========
 // 原著：六转蛊仙开辟仙窍福地，福地分上/中/下三等，以方圆亩数与仙元产量区分。
@@ -147,7 +139,6 @@ function jiSuanYinGuShu(
 
 function getFanJingTuPoData(
   currentZhuan: number,
-  ziZhi: ZiZhiDengJi,
   yuanShi: number,
   yinGuShu: Record<number, number>,
   xiaoJingJie: string,
@@ -157,11 +148,8 @@ function getFanJingTuPoData(
   target: string;
   conditions: QianZhiTiaoJian[];
   fangShi: string;
-  chengGongLv: number;
   shiBaiHouGuo: string;
 } {
-  const baseLv = ZI_ZHI_FAN_JING_LV[ziZhi] || 30;
-
   switch (currentZhuan) {
     case 1:
       return {
@@ -186,8 +174,7 @@ function getFanJingTuPoData(
           },
         ],
         fangShi: "以真元冲击空窍壁障，冲破则晋升二转。",
-        chengGongLv: baseLv,
-        shiBaiHouGuo: "真元溃散，空窍震荡，休养三日方可复原。",
+        shiBaiHouGuo: "真元溃散，空窍震荡，本次突破未成（已耗元石不退还）。",
       };
     case 2:
       return {
@@ -213,8 +200,7 @@ function getFanJingTuPoData(
           },
         ],
         fangShi: "以二转蛊虫为引，引导真元淬炼空窍。",
-        chengGongLv: baseLv - 10,
-        shiBaiHouGuo: "真元反噬，损失 50% 真元，寿元 -1 年。",
+        shiBaiHouGuo: "真元反噬，本次突破未成（已耗元石不退还）。",
       };
     case 3:
       return {
@@ -245,8 +231,7 @@ function getFanJingTuPoData(
           },
         ],
         fangShi: "三转蛊虫为核，元石为辅，淬炼空窍至四转。",
-        chengGongLv: baseLv - 20,
-        shiBaiHouGuo: "空窍受损，需休养 30 天方能再次尝试。",
+        shiBaiHouGuo: "空窍受损，本次突破未成（已耗元石不退还）。",
       };
     case 4:
       return {
@@ -278,8 +263,7 @@ function getFanJingTuPoData(
           },
         ],
         fangShi: "以四转蛊虫为引，凝聚毕生真元冲击五转关隘。",
-        chengGongLv: baseLv - 30,
-        shiBaiHouGuo: "空窍产生裂痕，再次失败则倒退至三转。",
+        shiBaiHouGuo: "空窍震荡，本次突破未成（已耗元石不退还）。",
       };
     case 5:
       // 升仙门槛（游戏化补全）：五转巅峰 + 真元蓄满 + 元石足够举办仪式
@@ -307,7 +291,7 @@ function getFanJingTuPoData(
         ],
         fangShi:
           "凝聚毕生真元与道痕，举办升仙仪式，冲破凡仙之隔。（游戏化补全：原著升仙需渡劫，此处仅展示成功率与门槛，实际流程以升仙弹窗为准）",
-        chengGongLv: ZI_ZHI_SHENG_XIAN_LV[ziZhi] ?? 0.1,
+        // 成功率统一由 @/lib/chengGongLv 计算
         shiBaiHouGuo: `升仙失败，三气反噬：寿元折损 ${SHENG_XIAN_SHI_BAI_SHOU_YUAN} 年，主修道痕受损一成，已耗元石与真元不退还。（游戏化补全）`,
       };
     default:
@@ -315,7 +299,6 @@ function getFanJingTuPoData(
         target: "未知",
         conditions: [],
         fangShi: "",
-        chengGongLv: 0,
         shiBaiHouGuo: "",
       };
   }
@@ -342,7 +325,6 @@ function getXianJingTuPoData(
   target: string;
   conditions: QianZhiTiaoJian[];
   fangShi: string;
-  chengGongLv: number;
   shiBaiHouGuo: string;
 } {
   const xiaoHao = XIAN_JING_TU_PO_XIAN_YUAN_SHI[currentZhuan] || 0;
@@ -378,8 +360,7 @@ function getXianJingTuPoData(
           },
         ],
         fangShi: "积累青提仙元，渡劫淬炼仙窍，福地扩张。",
-        chengGongLv: 40,
-        shiBaiHouGuo: "仙窍受损，福地缩水，沉睡百年方能苏醒。",
+        shiBaiHouGuo: "仙窍受损，本次突破未成（已耗仙元石不退还）。",
       };
     case 7:
       return {
@@ -417,8 +398,7 @@ function getXianJingTuPoData(
           },
         ],
         fangShi: "红枣仙元圆满，领悟洞天奥妙，福地升华为洞天。",
-        chengGongLv: 25,
-        shiBaiHouGuo: "洞天崩解，仙窍重创，道痕损毁半数。",
+        shiBaiHouGuo: "洞天震荡，仙窍受创，本次突破未成（已耗仙元石不退还）。",
       };
     case 8:
       return {
@@ -456,15 +436,13 @@ function getXianJingTuPoData(
           },
         ],
         fangShi: "汇聚天地气运，突破天道封锁，令仙窍本源质变产出黄杏仙元，成就九转尊者之位。",
-        chengGongLv: 1,
-        shiBaiHouGuo: "身死道消，灰飞烟灭，万载修为付之东流。",
+        shiBaiHouGuo: "突破天道封锁失败，仙窍重创，本次突破未成（已耗仙元石不退还）。",
       };
     default:
       return {
         target: "九转·尊者（已至巅峰）",
         conditions: [],
         fangShi: "已达蛊修巅峰，无上进之路。",
-        chengGongLv: 0,
         shiBaiHouGuo: "无",
       };
   }
@@ -802,7 +780,6 @@ function XiaCiTuPoCard({
       return {
         ...getFanJingTuPoData(
           xiuShi.zhuanShu,
-          xiuShi.ziZhi,
           xiuShi.yuanShi,
           jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
           xiuShi.xiaoJingJie,
@@ -1342,13 +1319,18 @@ function ShiJueTiPanel() {
 }
 
 // ========== 升仙弹窗 - 碎窍阶段 ==========
-function SuiQiaoJieDuan({ onComplete, ziZhi, chengGongLv }: { onComplete: (success: boolean) => void; ziZhi: ZiZhiDengJi; chengGongLv: number }) {
+function SuiQiaoJieDuan({ onComplete, chengGongLv }: { onComplete: (success: boolean) => void; chengGongLv: number }) {
   const [zhenYuan, setZhenYuan] = useState(100);
   const [kongQiaoPoSui, setKongQiaoPoSui] = useState(0);
-  // 动态成功率（随道痕/流派境界/蛊虫/空窍成数提升）；缺省回退资质基础率
-  const successRate = chengGongLv > 0 ? chengGongLv : ZI_ZHI_SHENG_XIAN_LV[ziZhi] || 0.1;
+  // 动态成功率（随道痕/流派境界/蛊虫/空窍成数提升），统一来自 @/lib/chengGongLv
+  const successRate = chengGongLv > 0 ? chengGongLv : 0.1;
+  // 判定回调走 ref：避免父组件重渲染导致 effect 重启、重复掷骰或动画回放
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
+    let judgeTimer: ReturnType<typeof setTimeout> | null = null;
+    let judged = false;
     // 真元外泄动画 - 约2秒完成
     const zhenYuanTimer = setInterval(() => {
       setZhenYuan((prev) => {
@@ -1365,11 +1347,14 @@ function SuiQiaoJieDuan({ onComplete, ziZhi, chengGongLv }: { onComplete: (succe
       setKongQiaoPoSui((prev) => {
         if (prev >= 100) {
           clearInterval(poSuiTimer);
-          // 碎窍完成后判定成功率
-          setTimeout(() => {
-            const roll = Math.random() * 100;
-            onComplete(roll < successRate);
-          }, 400);
+          // 碎窍完成后仅判定一次成功率
+          if (!judged) {
+            judged = true;
+            judgeTimer = setTimeout(() => {
+              const roll = Math.random() * 100;
+              onCompleteRef.current(roll < successRate);
+            }, 400);
+          }
           return 100;
         }
         return Math.min(100, prev + 4);
@@ -1379,8 +1364,9 @@ function SuiQiaoJieDuan({ onComplete, ziZhi, chengGongLv }: { onComplete: (succe
     return () => {
       clearInterval(zhenYuanTimer);
       clearInterval(poSuiTimer);
+      if (judgeTimer) clearTimeout(judgeTimer);
     };
-  }, [successRate, onComplete]);
+  }, [successRate]);
 
   // 震动强度随碎裂进度增加
   const shakeIntensity = kongQiaoPoSui > 50 ? 8 : kongQiaoPoSui > 30 ? 4 : 2;
@@ -2675,13 +2661,11 @@ function ZhaQiaoJieDuan({
 function ShengXianTanChuang({
   isOpen,
   onClose,
-  ziZhi,
   zhuXiuLiuPai,
   chengGongLv,
 }: {
   isOpen: boolean;
   onClose: (success: boolean, xianQiaoLiuPai: string) => void;
-  ziZhi: ZiZhiDengJi;
   zhuXiuLiuPai: string;
   chengGongLv: number;
 }) {
@@ -2775,7 +2759,7 @@ function ShengXianTanChuang({
         {/* 阶段内容 */}
         <div className="relative w-full h-full max-w-lg mx-auto">
           {jieDuan === ShengXianJieDuan.SUI_QIAO && (
-            <SuiQiaoJieDuan onComplete={handleSuiQiaoComplete} ziZhi={ziZhi} chengGongLv={chengGongLv} />
+            <SuiQiaoJieDuan onComplete={handleSuiQiaoComplete} chengGongLv={chengGongLv} />
           )}
           {jieDuan === ShengXianJieDuan.NA_QI && (
             <NaQiJieDuan onComplete={handleNaQiComplete} isSuccess={overallSuccess} />
@@ -2843,7 +2827,6 @@ export default function JingJieTuPoPage({
     if (isFanJing) {
       const data = getFanJingTuPoData(
         xiuShi.zhuanShu,
-        xiuShi.ziZhi,
         xiuShi.yuanShi,
         jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
         xiuShi.xiaoJingJie,
@@ -2881,12 +2864,9 @@ export default function JingJieTuPoPage({
     setIsTuPoing(true);
 
     if (isShengXianTuPo) {
-      // 升仙大关：举办仪式先耗元石、凝聚毕生真元（冲关瞬间清零），
-      // 成败由升仙弹窗流程判定，失败另行反噬（见 handleShengXianClose）
-      const kouKuanOk = useXiuShiStore
-        .getState()
-        .consumeHuoBi("元石", SHENG_XIAN_XIAO_HAO_YUAN_SHI);
-      if (!kouKuanOk) {
+      // 升仙大关：成败与资源结算统一放到 handleShengXianClose，
+      // 动画途中刷新/关页不会白扣元石与真元（此处仅做一次余额校验）
+      if (useXiuShiStore.getState().xiuShi.yuanShi < SHENG_XIAN_XIAO_HAO_YUAN_SHI) {
         setTuPoJieGuo({
           chengGong: false,
           wuDaoHen: false,
@@ -2895,7 +2875,6 @@ export default function JingJieTuPoPage({
         setIsTuPoing(false);
         return;
       }
-      updateXiuShi({ zhenYuanYuLiang: 0 });
       setShowShengXian(true);
       return;
     }
@@ -2917,7 +2896,6 @@ export default function JingJieTuPoPage({
         }
         const data = getFanJingTuPoData(
           xiuShi.zhuanShu,
-          xiuShi.ziZhi,
           xiuShi.yuanShi,
           jiSuanYinGuShu(xiuShi.kongQiaoFanGu),
           xiuShi.xiaoJingJie,
@@ -2940,14 +2918,7 @@ export default function JingJieTuPoPage({
 
         if (success) {
           // 扣除元石（凡境突破消耗元石）
-          const fanJingXiaoHao: Record<number, number> = {
-            1: 1,
-            2: 3,
-            3: 10,
-            4: 50,
-            5: 100,
-          };
-          const xiaoHao = fanJingXiaoHao[xiuShi.zhuanShu] ?? 0;
+          const xiaoHao = FAN_JING_TU_PO_XIAO_HAO[xiuShi.zhuanShu] ?? 0;
           if (xiaoHao > 0) {
             const kouKuanOk = useXiuShiStore.getState().consumeHuoBi("元石", xiaoHao);
             if (!kouKuanOk) {
@@ -2989,14 +2960,7 @@ export default function JingJieTuPoPage({
           });
         } else {
           // 失败也消耗元石（第四十七章：突破失败资源损耗）
-          const fanJingXiaoHao: Record<number, number> = {
-            1: 1,
-            2: 3,
-            3: 10,
-            4: 50,
-            5: 100,
-          };
-          const xiaoHao = fanJingXiaoHao[xiuShi.zhuanShu] ?? 0;
+          const xiaoHao = FAN_JING_TU_PO_XIAO_HAO[xiuShi.zhuanShu] ?? 0;
           let ziYuanBuZu = false;
           if (xiaoHao > 0) {
             const kouKuanOk = useXiuShiStore.getState().consumeHuoBi("元石", xiaoHao);
@@ -3136,21 +3100,34 @@ export default function JingJieTuPoPage({
     }
   };
 
-  // 升仙弹窗关闭
+  // 升仙弹窗结束：在此一次性结算资源与成败（动画途中刷新/关页不会白扣）
   const handleShengXianClose = (success: boolean, xianQiaoLiuPai = "力道") => {
     setShowShengXian(false);
     setIsTuPoing(false);
+
+    // 碎窍成功但被空窍爆体打断：整场作废，不扣元石
+    if (success && selectYiBaoTi(useXiuShiStore.getState())) {
+      setTuPoJieGuo({
+        chengGong: false,
+        wuDaoHen: false,
+        wenAn: "升仙期间空窍爆体，本次突破中止。先将压力降至 60 以下。",
+        baoTi: true,
+      });
+      return;
+    }
+
+    // 仪式元石在此扣除；不足则整场作废，不产生任何损耗
+    if (!useXiuShiStore.getState().consumeHuoBi("元石", SHENG_XIAN_XIAO_HAO_YUAN_SHI)) {
+      setTuPoJieGuo({
+        chengGong: false,
+        wuDaoHen: false,
+        wenAn: `元石不足（举办升仙仪式需 ${SHENG_XIAN_XIAO_HAO_YUAN_SHI} 块），仪式中止，未造成损耗。`,
+      });
+      return;
+    }
+
     if (success) {
-      if (selectYiBaoTi(useXiuShiStore.getState())) {
-        setTuPoJieGuo({
-          chengGong: false,
-          wuDaoHen: false,
-          wenAn: "升仙期间空窍爆体，本次突破中止。先将压力降至 60 以下。",
-          baoTi: true,
-        });
-        return;
-      }
-      // 升仙成功：生命本质蜕变，寿元大幅增长，仙元补满（青提仙元）
+      // 升仙成功：生命本质蜕变，寿元满、仙元补满（青提仙元）
       const newMaxShouYuan = getMaxShouYuan(6);
       const fuDiPinJi = getShengXianFuDiPinJi(xiuShi.ziZhi, xiuShi.shiJueTi);
       updateXiuShi({
@@ -3168,10 +3145,10 @@ export default function JingJieTuPoPage({
       setTuPoJieGuo({
         chengGong: true,
         wuDaoHen: false,
-        wenAn: `升仙成功！碎窍纳气，凡躯化仙，已辟「${fuDiPinJi}」，仙窍本源归于${xianQiaoLiuPai}。寿元满至 ${newMaxShouYuan} 年，青提仙元补满。可前往仙窍查看。`,
+        wenAn: `升仙成功！碎窍纳气，凡躯化仙，已辟「${fuDiPinJi}」，仙窍本源归于${xianQiaoLiuPai}。寿元满至 ${newMaxShouYuan} 年，青提仙元补满。首劫已至，宜速应劫。可前往仙窍查看。`,
       });
     } else {
-      // 升仙失败：三气反噬，折损寿元，主修道痕受损一成
+      // 升仙失败：三气反噬，真元耗散，折损寿元，主修道痕受损一成
       const xinDaoHen = xiuShi.daoHenLieBiao.map((d) =>
         d.leiXing === xiuShi.zhuXiuLiuPai
           ? { ...d, shuLiang: Math.floor(d.shuLiang * 0.9) }
@@ -3181,6 +3158,7 @@ export default function JingJieTuPoPage({
       updateXiuShi({
         shouYuanShengYu: shouYuan,
         daoHenLieBiao: xinDaoHen,
+        zhenYuanYuLiang: 0,
       });
       setTuPoJieGuo({
         chengGong: false,
@@ -3302,7 +3280,6 @@ export default function JingJieTuPoPage({
         key={showShengXian ? "sheng-xian-open" : "sheng-xian-closed"}
         isOpen={showShengXian}
         onClose={handleShengXianClose}
-        ziZhi={xiuShi.ziZhi}
         zhuXiuLiuPai={xiuShi.zhuXiuLiuPai}
         chengGongLv={jiSuanTuPoChengGongLv(xiuShi).lv}
       />
