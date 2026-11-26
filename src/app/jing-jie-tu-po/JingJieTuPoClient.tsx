@@ -294,7 +294,7 @@ function getFanJingTuPoData(
         fangShi:
           "凝聚毕生真元与道痕，举办升仙仪式，冲破凡仙之隔。（游戏化补全：原著升仙需渡劫，此处仅展示成功率与门槛，实际流程以升仙弹窗为准）",
         // 成功率统一由 @/lib/chengGongLv 计算
-        shiBaiHouGuo: `升仙失败，三气反噬：折损当前寿元一成（至少 1 年），主修道痕受损一成，已耗元石与真元不退还。（游戏化补全）`,
+        shiBaiHouGuo: `升仙失败，三气反噬：折损当前寿元一成（至少 1 年），主修道痕受损一成，已耗元石不退还、真元溃散过半。（游戏化补全）`,
       };
     default:
       return {
@@ -3180,15 +3180,17 @@ export default function JingJieTuPoPage({
       );
       const sunShi = Math.max(1, Math.floor(cur.shouYuanShengYu * SHENG_XIAN_SHI_BAI_SHOU_YUAN_LV));
       const shouYuan = Math.max(1, cur.shouYuanShengYu - sunShi);
+      // 真元只溃散过半：若清零，五转巅峰玩家（静修回元未落地时）将无回元途径而永久卡死
+      const canYuZhenYuan = Math.max(1, Math.floor(getNengLiangYuLiang(cur) / 2));
       updateXiuShi({
         shouYuanShengYu: shouYuan,
         daoHenLieBiao: xinDaoHen,
-        zhenYuanYuLiang: 0,
+        zhenYuanYuLiang: canYuZhenYuan,
       });
       setTuPoJieGuo({
         chengGong: false,
         wuDaoHen: false,
-        wenAn: `升仙失败，三气反噬！折损寿元 ${sunShi} 年（当前寿元一成，至少 1 年），主修道痕受损一成，所耗元石与真元不退还。重整旗鼓后方可再次举办升仙仪式。`,
+        wenAn: `升仙失败，三气反噬！折损寿元 ${sunShi} 年（当前寿元一成，至少 1 年），主修道痕受损一成，所耗元石不退还，真元溃散过半（余 ${canYuZhenYuan}）。重整旗鼓后方可再次举办升仙仪式。`,
       });
     }
   };
