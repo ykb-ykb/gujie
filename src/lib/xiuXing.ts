@@ -199,8 +199,21 @@ export function daZuoXiuXingGuiZe(
   if (!keDaZuoZhuanShu(xiuShi.zhuanShu)) {
     return wuXiao("仅凡境一至五转可打坐修行。");
   }
-  if (guiFanHuaXiaoJingJie(xiuShi.xiaoJingJie) === GuShiXiaoJingJie.DIAN_FENG) {
-    return wuXiao("已达本转巅峰，请前往突破。");
+  // 巅峰不等于不能动：允许「静修回元」（只推进时间/压力/回气，不涨进度），
+  // 否则升仙失败清零真元后，五转巅峰将无任何回元途径而永久卡死。
+  const yiDianFeng =
+    guiFanHuaXiaoJingJie(xiuShi.xiaoJingJie) === GuShiXiaoJingJie.DIAN_FENG;
+  if (yiDianFeng) {
+    const yiMan =
+      getNengLiangYuLiang(xiuShi) >=
+      getNengLiangShangXian(
+        xiuShi.zhuanShu,
+        xiuShi.ziZhi,
+        xiuShi.kongQiaoChengShu
+      );
+    if (yiMan) {
+      return wuXiao("真元已满，已达本转巅峰，请前往突破。");
+    }
   }
 
   // 2. 时间（蛊界月数 → 寿元）
@@ -226,8 +239,17 @@ export function daZuoXiuXingGuiZe(
     yaLiShiJian = yaLiR.shiJian;
   }
 
-  // 4. 小境界/进度
-  const xxR = daZuoYiLun(xiuShi2, yongZhenYuan);
+  // 4. 小境界/进度（巅峰只静修回元，不再推进进度）
+  const xxR = yiDianFeng
+    ? {
+        xiuShi: xiuShi2,
+        jinDu: 0,
+        shengDang: false,
+        daoDaDianFeng: true,
+        kouZhenYuan: 0,
+        bianHua: false,
+      }
+    : daZuoYiLun(xiuShi2, yongZhenYuan);
   let xiuShi3 = xxR.xiuShi;
 
   // 5. 真元收支：先消耗辅助所需真元，再回气，最后夹到上限之内
@@ -249,14 +271,16 @@ export function daZuoXiuXingGuiZe(
   const jinDuJiaCheng =
     jiBenJinDu(xiuShi.ziZhi) +
     (xxR.kouZhenYuan > 0 ? DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU : 0);
-  let msg = `打坐一轮，消耗蛊界 ${DA_ZUO_PEI_ZHI.MEI_LUN_GU_JIE_YUE} 个月，寿元 -${timeR.kouNian} 年，修行进度 +${jinDuJiaCheng}。`;
+  let msg = yiDianFeng
+    ? `巅峰静修一轮，消耗蛊界 ${DA_ZUO_PEI_ZHI.MEI_LUN_GU_JIE_YUE} 个月，寿元 -${timeR.kouNian} 年。`
+    : `打坐一轮，消耗蛊界 ${DA_ZUO_PEI_ZHI.MEI_LUN_GU_JIE_YUE} 个月，寿元 -${timeR.kouNian} 年，修行进度 +${jinDuJiaCheng}。`;
   msg += ` 真元 ${yuLiangZhiQian} → ${xinZhenYuan}/${shangXian}${
     shiJiHui > 0 ? `（回气 +${shiJiHui}）` : ""
   }。`;
   if (xxR.shengDang) {
     msg += ` 小境界提升至「${xxR.xiuShi.xiaoJingJie}」。`;
   }
-  if (xxR.daoDaDianFeng) {
+  if (!yiDianFeng && xxR.daoDaDianFeng) {
     msg += " 已达本转巅峰，可前往突破。";
   }
   if (yaLiShiJian.length > 0) {

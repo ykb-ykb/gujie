@@ -52,6 +52,11 @@ export default function XiuXingKa() {
     Math.max(0, suoXu - 1)
   );
   const shiDianFeng = xiuShi.xiaoJingJie === "巅峰";
+  const zhenYuanMan =
+    getNengLiangYuLiang(xiuShi) >=
+    getNengLiangShangXian(zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu);
+  // 巅峰且真元未满：允许静修回元（只回气、不涨进度），避免升仙失败后卡死
+  const keJingXiu = shiDianFeng && !zhenYuanMan;
   const shiShiJueTi = shiFouShiJueTiFanJing(xiuShi);
   const yaLiGao =
     shiShiJueTi && yaLi >= SHI_JUE_TI_KONG_QIAO_YA_LI.WEI_XIAN_YU_ZHI;
@@ -119,7 +124,8 @@ export default function XiuXingKa() {
         </p>
       )}
 
-      {/* 真元辅助开关 */}
+      {/* 真元辅助开关（巅峰静修不涨进度，无需辅助） */}
+      {!shiDianFeng && (
       <label className="flex items-center justify-between gap-3 mb-2 cursor-pointer select-none">
         <span className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
           真元辅助（真元 -{DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO}、回气 +
@@ -135,6 +141,7 @@ export default function XiuXingKa() {
           className="accent-[var(--xian-gold)] shrink-0"
         />
       </label>
+      )}
       <div className="font-mono text-[10px] text-[var(--xian-muted)] mb-3 text-right">
         当前真元 {getNengLiangYuLiang(xiuShi)} / {getNengLiangShangXian(zhuanShu, xiuShi.ziZhi, xiuShi.kongQiaoChengShu)}
       </div>
@@ -142,10 +149,14 @@ export default function XiuXingKa() {
       <button
         type="button"
         onClick={daZuo}
-        disabled={shiDianFeng}
+        disabled={shiDianFeng && zhenYuanMan}
         className="w-full py-2 border border-[var(--xian-gold)] bg-[var(--xian-gold)]/10 text-[var(--xian-gold)] font-mono text-xs tracking-[0.2em] disabled:opacity-40"
       >
-        {shiDianFeng ? "已达本转巅峰，请前往突破" : "打坐一轮"}
+        {shiDianFeng
+          ? keJingXiu
+            ? "巅峰静修（回元）"
+            : "真元已满，请前往突破"
+          : "打坐一轮"}
       </button>
 
       {fanKui && (

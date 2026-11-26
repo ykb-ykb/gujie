@@ -131,6 +131,20 @@ test("巅峰后无变化", () => {
   assert.equal(yi.daoDaDianFeng, true);
 });
 
+test("巅峰真元未满可静修回元（防升仙失败卡死）", () => {
+  const peak = fixture({
+    xiaoJingJie: "巅峰",
+    xiuXingJinDu: 0,
+    zhenYuanYuLiang: 2,
+  });
+  const r = daZuoXiuXingGuiZe(peak, false);
+  assert.equal(r.ok, true);
+  assert.equal(r.msg.includes("静修"), true);
+  assert.equal(r.xiuShi.xiaoJingJie, "巅峰");
+  assert.equal(r.xiuShi.xiuXingJinDu, 0);
+  assert.ok((r.xiuShi.zhenYuanYuLiang ?? 0) > 2);
+});
+
 test("甲等 +2 / 乙丙丁 +1", () => {
   assert.equal(jiBenJinDu("甲等" as XiuShi["ziZhi"]), 2);
   assert.equal(jiBenJinDu("乙等" as XiuShi["ziZhi"]), 1);
