@@ -39,6 +39,11 @@ export const metadata: Metadata = {
     title: "蛊界online | 《蛊真人》蛊虫图鉴与蛊修世界",
     description: `${GU_CHONG_SHOU_LU_SHU} 只蛊虫图鉴、按转数与流派分类、合炼路线、天地秘境、杀招谱与五域地图。`,
   },
+  verification: {
+    other: {
+      "baidu-site-verification": "codeva-bS3L3t6SUn",
+    },
+  },
 };
 
 export default function RootLayout({
