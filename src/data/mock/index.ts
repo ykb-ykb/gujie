@@ -12,7 +12,11 @@ export {
   getShiLiByQuYu,
   getDiDuiShiLiId,
 } from "./shiLiData";
-export { guChongList } from "./guChongData";
+import { guChongList as _guChongListRaw } from "./guChongData";
+import { applyShengLianBuQuan } from "./shengLianBuQuan";
+
+/** 图鉴蛊虫列表：主数据 + 高转仙蛊升炼路线补全（运行时注入，不改动主数据） */
+export const guChongList = applyShengLianBuQuan(_guChongListRaw);
 export {
   materialsList,
   getCaiLiaoById,

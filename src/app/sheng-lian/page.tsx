@@ -120,6 +120,9 @@ export default function ShengLianPage() {
             蛊有九转，凡蛊一至五转，仙蛊六至九转。依蛊方可合炼新蛊，亦可以同名同转之蛊升炼；
             蛊材按方精确消耗，此处只列与汝持有源蛊相关的合炼、升炼路线。
           </p>
+          <p className="font-mono text-[10px] text-[var(--xian-muted)]/70 mt-2 leading-relaxed">
+            仙蛊升炼：六转及以上仙蛊多为天地所生，原著未逐一载其升炼之法；本界依「照理可由低转升炼而得」补全其升炼路线（属游戏化补全），风险皆为「高」，且须已成蛊仙、辟得仙窍方可开炉。春秋蝉、宿命蛊、至尊仙窍等已达上限之奇蛊，不可升炼。
+          </p>
           <Link
             href="/lian-gu-pu"
             className="mt-2 inline-block font-mono text-[10px] text-[var(--xian-gold)] hover:underline"

@@ -199,6 +199,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动得「一牛之力」，维持五呼吸，过后筋骨酸麻。" },
     heLianLuXian: [],
   },
   {
@@ -212,6 +213,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动后力气陡增，气息平和、反噬轻微。" },
     heLianLuXian: [],
   },
   {
@@ -329,6 +331,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动后体力消耗大减，翻山越岭不易疲，可维持一刻钟。" },
     heLianLuXian: [],
   },
   {
@@ -342,6 +345,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动得「一猪之力」，蛮横冲撞可撞塌土墙，维持十呼吸，反噬明显。" },
     heLianLuXian: [],
   },
   {
@@ -355,6 +359,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动后力量渐增，适合搬石、推车、攀崖等久用力气的活计。" },
     heLianLuXian: [],
   },
   {
@@ -394,6 +399,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "其毒阴柔绵长，中者初时不觉，过后四肢发麻。" },
     heLianLuXian: [],
   },
   {
@@ -407,6 +413,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "尾钩蛰人，毒入血脉，痛麻并作。" },
     heLianLuXian: [],
   },
   {
@@ -420,6 +427,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "爆出刺目白光，晃敌眼目、乱其招式，亦可于夜里传讯。" },
     heLianLuXian: [],
   },
   {
@@ -580,12 +588,6 @@ export const guChongList: GuChong[] = [
         heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
         fengXianDengJi: "低",
       },
-      {
-        yuanGuChong: ["白虫茧"],
-        muBiaoGuChong: "蒙汗蝶",
-        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
-        fengXianDengJi: "中",
-      },
     ],
   },
   {
@@ -605,6 +607,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "强取他物，目标越强过程越难、真元消耗越巨，失手则遭力量反噬。" },
     heLianLuXian: [],
   },
   {
@@ -736,6 +739,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动爆为粉红光粉，野兽吸入便发情。" },
     heLianLuXian: [],
   },
 
@@ -761,12 +765,6 @@ export const guChongList: GuChong[] = [
       {
         yuanGuChong: ["月芒蛊"],
         muBiaoGuChong: "霜霖月蛊",
-        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
-        fengXianDengJi: "中",
-      },
-      {
-        yuanGuChong: ["月芒蛊"],
-        muBiaoGuChong: "幻影月蛊",
         heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
         fengXianDengJi: "中",
       },
@@ -1061,6 +1059,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动蛮力骤增，一拳可裂石，只此一瞬，过后力竭手软。" },
     heLianLuXian: [],
   },
   {
@@ -1182,6 +1181,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "吞下后窍壁坚如石垒，修为瞬息攀至自身巅峰、威能陡增；然榨干空窍底蕴潜力，事后元气大伤，非拼命不可轻用。" },
     heLianLuXian: [],
   },
   {
@@ -1362,6 +1362,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "jiaShouYuan", zhi: 10, miaoShu: "延寿约十年（原著未载具体年数，数值为游戏化补全）。以孩童炼成的禁蛊，后遗症极大，正道禁之。" },
     heLianLuXian: [],
   },
   {
@@ -1490,14 +1491,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [
-      {
-        yuanGuChong: ["月芒蛊"],
-        muBiaoGuChong: "黄金月",
-        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
-        fengXianDengJi: "低",
-      },
-    ],
+    heLianLuXian: [],
   },
   {
     id: "shuang-lin-yue-gu",
@@ -1581,6 +1575,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "收录一段时日的光影声响，日后放出分毫不差；存影有限，满则覆写。" },
     heLianLuXian: [
       {
         yuanGuChong: ["照影蛊"],
@@ -1720,6 +1715,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "吞服炼化可壮大魂魄、增长胆识，见血不慌、临阵不乱。" },
     heLianLuXian: [],
   },
   {
@@ -1860,6 +1856,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "催动可撕毁一桩约定、作废一道规矩，誓言虫契亦能啃去一角；破规越多反噬越重。" },
     heLianLuXian: [],
   },
   {
@@ -1873,6 +1870,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "使用后全身骨骼化为玉骨。" },
     heLianLuXian: [],
   },
   {
@@ -1886,6 +1884,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "永久增加一鳄之力。" },
     heLianLuXian: [],
   },
   {
@@ -2429,6 +2428,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "提升力气（一钧三十斤，十钧之力）。" },
     heLianLuXian: [],
   },
   {
@@ -2868,6 +2868,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "吐散空窍真元为元气，沟通两人空窍致真元对耗。" },
     heLianLuXian: [],
   },
   {
@@ -2887,6 +2888,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "用之可令一次炼蛊必成。" },
     heLianLuXian: [],
   },
   {
@@ -3195,6 +3197,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "食道零嘴，炭火烤食，焦香鲜美，无修为效果。" },
     heLianLuXian: [],
   },
   {
@@ -3233,6 +3236,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "其毒猛烈至极，难有针对手段，稍有不慎便毒发身亡、化为青光散去。" },
     heLianLuXian: [],
   },
   {
@@ -3827,6 +3831,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
+    shiYongXiaoGuo: { leiXing: "wenAn", zhi: 1, miaoShu: "可控制五转蛊师为己所用。" },
     heLianLuXian: [],
   },
   {
@@ -4836,7 +4841,7 @@ export const guChongList: GuChong[] = [
     heLianLuXian: [
       {
         yuanGuChong: ["神游蛊"],
-        muBiaoGuChong: "定仙游蛊",
+        muBiaoGuChong: "定仙游",
         heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
         fengXianDengJi: "中",
       },
@@ -7444,12 +7449,6 @@ export const guChongList: GuChong[] = [
         heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
         fengXianDengJi: "低",
       },
-      {
-        yuanGuChong: ["双窍火炉蛊"],
-        muBiaoGuChong: "三窍火屋蛊",
-        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
-        fengXianDengJi: "中",
-      },
     ],
     yuanZhuChuChu: "原著·第123章",
   },
@@ -8507,15 +8506,15 @@ export const guChongList: GuChong[] = [
     id: "great-thief",
     mingCheng: "大盗仙蛊",
     zhuanShu: 7,
-    liuPai: "",
-    leiXing: GuChongLeiXing.WEI_ZHI,
-    shiWu: "",
-    miaoShu: "",
+    liuPai: "偷道",
+    leiXing: GuChongLeiXing.FU_ZHU,
+    shiWu: "真元",
+    miaoShu: "偷道七转仙蛊，盗天魔尊所创偷道之核心蛊虫，能盗取他人蛊虫与随身珍物。方源曾以之为本命蛊（后更换）。",
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
     heLianLuXian: [],
-    yuanZhuChuChu: "原著·第1524章",
+    yuanZhuChuChu: "原著·第1524章；流派与转数经方源持有仙蛊名录补正为偷道·七转。",
   },
   {
     id: "groundmat-grass-gu",
@@ -10082,15 +10081,15 @@ export const guChongList: GuChong[] = [
     id: "self-love-immortal-gu",
     mingCheng: "自爱仙蛊",
     zhuanShu: 7,
-    liuPai: "智道",
-    leiXing: GuChongLeiXing.WEI_ZHI,
-    shiWu: "",
-    miaoShu: "",
+    liuPai: "偷道",
+    leiXing: GuChongLeiXing.FU_ZHU,
+    shiWu: "真元",
+    miaoShu: "偷道七转仙蛊，能偷取他人对宿主的喜爱与善意，使目标对宿主心生好感、放下戒心。方源于宝黄天所得。",
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
     heLianLuXian: [],
-    yuanZhuChuChu: "原著·第1403章",
+    yuanZhuChuChu: "原著·第1403章；流派经原著偷道归类补正为偷道·七转。",
   },
   {
     id: "self-will-gu",
@@ -10599,16 +10598,16 @@ export const guChongList: GuChong[] = [
   {
     id: "steal-life-gu",
     mingCheng: "偷生仙蛊",
-    zhuanShu: 0,
-    liuPai: "",
-    leiXing: GuChongLeiXing.WEI_ZHI,
-    shiWu: "",
-    miaoShu: "",
+    zhuanShu: 8,
+    liuPai: "偷道",
+    leiXing: GuChongLeiXing.FU_ZHU,
+    shiWu: "真元",
+    miaoShu: "偷道八转仙蛊，形如猩红色蜜蜂，能吸取他人寿元补充宿主本身。与盗天魔尊、沙枭一系渊源深厚，方源借用并曾改良。",
     shiXianGu: true,
     weiYiXing: true,
     yiDaShangXian: false,
     heLianLuXian: [],
-    yuanZhuChuChu: "原著·第1511章",
+    yuanZhuChuChu: "原著·第1511章；转数与流派经原著考据补正为偷道·八转。",
   },
   {
     id: "suffering-gu",
@@ -14549,14 +14548,7 @@ export const guChongList: GuChong[] = [
     shiXianGu: false,
     weiYiXing: false,
     yiDaShangXian: false,
-    heLianLuXian: [
-      {
-        yuanGuChong: ["天网蛊"],
-        muBiaoGuChong: "九转天网蛊",
-        heLianLeiXing: HeLianLeiXing.SHENG_LIAN,
-        fengXianDengJi: "中",
-      },
-    ],
+    heLianLuXian: [],
     yuanZhuChuChu: "原著·第2227章",
   },
   {
