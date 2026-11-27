@@ -195,7 +195,7 @@ export default function XinShouYinDao() {
                     size="sm"
                     onClick={() => {
                       if (shiZuiHou) {
-                        guanBi();
+                        guanBi("/xian-ji");
                         return;
                       }
                       setBuZhou((i) => i + 1);

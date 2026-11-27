@@ -741,10 +741,10 @@ export default function GuDouPage() {
                     <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
                       败而不馁：修为未失，元石可再赚。可
                       <Link
-                        href="/shen-shi-zhong-shu"
+                        href="/xian-ji"
                         className="text-[var(--xian-gold)] hover:underline mx-1"
                       >
-                        回神识中枢
+                        回仙籍打坐
                       </Link>
                       调息整备，或择弱敌再战。
                     </p>
@@ -761,6 +761,25 @@ export default function GuDouPage() {
                       >
                         修为已达巅峰，前往突破 →
                       </Link>
+                    </div>
+                  )}
+                {jieSuan.sheng &&
+                  !(
+                    (jieSuan.zhuanShu ?? 0) >= 1 &&
+                    (jieSuan.zhuanShu ?? 0) <= 5 &&
+                    jieSuan.xiaoJingJie === "巅峰"
+                  ) && (
+                    <div className="border-t border-[var(--xian-line)] pt-3 mb-4">
+                      <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+                        胜后仍有进益：可
+                        <Link
+                          href="/xian-ji"
+                          className="text-[var(--xian-gold)] hover:underline mx-1"
+                        >
+                          回仙籍
+                        </Link>
+                        打坐炼化真元，或收起再择敌手。
+                      </p>
                     </div>
                   )}
                 <GuButton
