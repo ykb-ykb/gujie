@@ -273,7 +273,11 @@ function RuKouKaPian() {
     {
       key: "gu-dou",
       title: "蛊斗",
-      desc: `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下`,
+      // 凡境把每日道痕钩子放在入口卡上，回中枢即可见，不必点进去才知道有日限收益。
+      desc:
+        xiuShi.zhuanShu <= 5
+          ? `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下 · 每日3胜各+1道痕`
+          : `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下`,
       icon: "⚔",
       path: "/gu-dou",
       color: "var(--xian-danger)",
