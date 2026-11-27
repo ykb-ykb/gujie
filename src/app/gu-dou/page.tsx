@@ -709,6 +709,20 @@ export default function GuDouPage() {
                     ))}
                   </div>
                 )}
+                {!jieSuan.sheng && (
+                  <div className="border-t border-[var(--xian-line)] pt-3 mb-4">
+                    <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed">
+                      败而不馁：修为未失，元石可再赚。可
+                      <Link
+                        href="/shen-shi-zhong-shu"
+                        className="text-[var(--xian-gold)] hover:underline mx-1"
+                      >
+                        回神识中枢
+                      </Link>
+                      调息整备，或择弱敌再战。
+                    </p>
+                  </div>
+                )}
                 <GuButton
                   variant="gold"
                   className="w-full"
