@@ -164,6 +164,36 @@ test("首通：已巅峰玩家剩余轮数转真元，回真元至少 3（与调
   }
 });
 
+test("首通按点推进：甲等与乙等首通后小境界与进度完全一致（不吃资质）", () => {
+  const jia = jieSuanGuDouShengLiGuiZe(
+    fixture({ ziZhi: "甲等" as XiuShi["ziZhi"] }),
+    duiShou("gd-02"),
+    0.9,
+    NOW,
+  );
+  const yi = jieSuanGuDouShengLiGuiZe(
+    fixture({ ziZhi: "乙等" as XiuShi["ziZhi"] }),
+    duiShou("gd-02"),
+    0.9,
+    NOW,
+  );
+  assert.equal(jia.xiuShi.zhuanShu, yi.xiuShi.zhuanShu);
+  assert.equal(jia.xiuShi.xiaoJingJie, yi.xiuShi.xiaoJingJie);
+  assert.equal(jia.xiuShi.xiuXingJinDu, yi.xiuShi.xiuXingJinDu);
+});
+
+test("首通：已巅峰且真元已满仍给可见提示（P3 零成长不静默）", () => {
+  const shangXian = getNengLiangShangXian(1, "乙等" as XiuShi["ziZhi"], undefined);
+  const old = fixture({
+    xiaoJingJie: "巅峰",
+    zhuanShu: 1,
+    zhenYuanYuLiang: shangXian,
+  });
+  const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-02"), 0.9, NOW);
+  assert.equal(result.xiuShi.zhenYuanYuLiang, shangXian);
+  assert.ok(result.jiangLi.some((t) => t.includes("首通已记")));
+});
+
 test("首通：临近巅峰时部分修为推进，剩余轮数转真元不蒸发", () => {
   // 一转高阶、进度 2/3：首轮升巅峰（tuiJin=1），后续轮无法再修 → 剩余转真元
   const old = fixture({

@@ -106,6 +106,29 @@ export function daZuoYiLun(
   xiuShi: XiuShi,
   yongZhenYuan: boolean
 ): DaZuoYiLunJieGuo {
+  const zuZhenYuan =
+    yongZhenYuan &&
+    getNengLiangYuLiang(xiuShi) >= DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO;
+  const zengLiang =
+    jiBenJinDu(xiuShi.ziZhi) +
+    (zuZhenYuan ? DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU : 0);
+  const jieGuo = tuiJinJinDu(xiuShi, zengLiang);
+  return jieGuo.bianHua && zuZhenYuan
+    ? { ...jieGuo, kouZhenYuan: DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO }
+    : jieGuo;
+}
+
+/**
+ * 逐点推进：每次固定 +1 点（游戏化补全）。
+ * 供蛊斗首通按点结算使用，避免按轮发时甲等资质每轮 +2、奖励随资质跳变。
+ * 语义与打坐单轮一致：凡境 1-5、非巅峰、单点最多升一档、溢出归零、不扣真元。
+ */
+export function tuiJinYiDian(xiuShi: XiuShi): DaZuoYiLunJieGuo {
+  return tuiJinJinDu(xiuShi, 1);
+}
+
+/** 按给定增量推进小境界/进度（内部共享内核，不含资质与真元逻辑）。 */
+function tuiJinJinDu(xiuShi: XiuShi, zengLiang: number): DaZuoYiLunJieGuo {
   const wuBianHua = (jinDu: number, daoDaDianFeng = false): DaZuoYiLunJieGuo => ({
     xiuShi,
     jinDu,
@@ -131,13 +154,6 @@ export function daZuoYiLun(
   }
 
   const dangJinDu = guiFanHuaJinDu(xiuShi.xiuXingJinDu, suoXu);
-  const zuZhenYuan =
-    yongZhenYuan &&
-    getNengLiangYuLiang(xiuShi) >= DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO;
-  const zengLiang =
-    jiBenJinDu(xiuShi.ziZhi) +
-    (zuZhenYuan ? DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_JIN_DU : 0);
-
   let xinJinDu = dangJinDu + zengLiang;
   let shengDang = false;
   let xinXiao: XiaoJingJie = dangXiao;
@@ -148,7 +164,7 @@ export function daZuoYiLun(
       XIAO_JING_JIE_SHUN_XU[
         Math.min(idx + 1, XIAO_JING_JIE_SHUN_XU.length - 1)
       ];
-    xinJinDu = 0; // 单轮最多升一档，溢出归零
+    xinJinDu = 0; // 单次最多升一档，溢出归零
   }
 
   return {
@@ -156,7 +172,7 @@ export function daZuoYiLun(
     jinDu: xinJinDu,
     shengDang,
     daoDaDianFeng: xinXiao === GuShiXiaoJingJie.DIAN_FENG,
-    kouZhenYuan: zuZhenYuan ? DA_ZUO_PEI_ZHI.ZHEN_YUAN_FU_ZHU_XIAO_HAO : 0,
+    kouZhenYuan: 0,
     bianHua: true,
   };
 }

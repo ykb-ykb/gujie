@@ -1,7 +1,7 @@
 import { getCaiLiaoById, guChongList } from "@/data/mock";
 import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
 import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
-import { daZuoYiLun } from "@/lib/xiuXing";
+import { tuiJinYiDian } from "@/lib/xiuXing";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
@@ -102,8 +102,10 @@ function jiSuanGuDouShouTongChengZhang(
   );
   let dangQian = xiuShi;
   let tuiJin = 0;
+  // 按点推进（每轮固定 +1 点），而非按打坐轮发：后者甲等每轮 +2，
+  // 会让首通奖励随资质跳变（甲比乙多跳 1 转 +1 小境界），污染回流归因。
   for (let i = 0; i < lunShu; i += 1) {
-    const jieGuo = daZuoYiLun(dangQian, false);
+    const jieGuo = tuiJinYiDian(dangQian);
     if (!jieGuo.bianHua) break;
     dangQian = jieGuo.xiuShi;
     tuiJin += 1;
@@ -138,7 +140,11 @@ function jiSuanGuDouShouTongChengZhang(
   }
 
   if (wenAnPian.length === 0) {
-    return { patch: {}, wenAn: null };
+    // 已巅峰且真元已满：无数值成长也要给可见反馈，避免玩家以为首通没结算。
+    return {
+      patch: {},
+      wenAn: "首通已记：修为已至巅峰、真元已满，暂无额外成长（游戏化补全）",
+    };
   }
   return {
     patch,
