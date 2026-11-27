@@ -665,7 +665,7 @@ function RuMenKeYe() {
       biaoTi: "得首只凡蛊",
       miaoShu: `空窍既开，须有蛊傍身；可去赌石坊切石，或在蛊斗中赢下一只。${xiuShi.zhuXiuLiuPai}一路，尤为要紧。`,
       yiWanCheng: xiuShi.kongQiaoFanGu.length > 0,
-      path: "/du-shi-fang",
+      path: "/gu-dou",
     });
   }
 
