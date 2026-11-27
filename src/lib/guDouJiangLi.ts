@@ -6,6 +6,24 @@ import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
 
+/**
+ * 把 now（store 传入 `new Date().toLocaleString("zh-CN", { hour12: false })`）
+ * 格式化为本地日期 YYYY-MM-DD，与签到的 geShi 一致；解析失败时兜底取首个日期片段。
+ */
+function geShiRiQi(now: string): string {
+  const d = new Date(now);
+  if (!Number.isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate(),
+    ).padStart(2, "0")}`;
+  }
+  const m = /(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(now ?? "");
+  if (m) {
+    return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  }
+  return "1970-01-01";
+}
+
 /** 旧档只读兼容：坏根值按空记录，坏单键按零；不在读取时写回。 */
 export function duQuGuDouShengLiCiShu(
   xiuShi: XiuShi,
@@ -128,6 +146,67 @@ function jiSuanGuDouShouTongChengZhang(
   };
 }
 
+/**
+ * 蛊斗接主循环 · 每日道痕产出（游戏化补全）：
+ * 让「重复打赢」也能稳定推进道痕成长，避免首通后蛊斗只剩递减元石、与主循环脱钩。
+ *
+ * 规则（单变量、不掺爆体校验）：
+ * - 凡境一至五转：每日前 3 场蛊斗胜利，每场 +1 主修道痕；第 4 胜起当日不再给。
+ * - 跨天自动重置（按本地日期 YYYY-MM-DD 比对）；旧档缺字段按今日 0 处理，不回填。
+ * - 六转及以上：不发道痕（首通已给仙元石，仙境道痕另由渡劫/炼化产出）。
+ * - 道痕写入复用 zengJiaDaoHen 的纯逻辑（按 leiXing 累加，否则新增），
+ *   但跳过爆体互斥校验：主修道痕 +1 不新增互斥对，保持单变量，避免与压力系统耦合。
+ */
+function jiSuanGuDouDaoHen(
+  xiuShi: XiuShi,
+  now: string,
+): { patch: Partial<XiuShi>; wenAn: string | null } {
+  const zhuan = Number.isFinite(xiuShi.zhuanShu)
+    ? Math.trunc(xiuShi.zhuanShu)
+    : 0;
+  if (zhuan < 1 || zhuan > 5) {
+    return { patch: {}, wenAn: null };
+  }
+
+  const jinRi = geShiRiQi(now);
+  const meiRi = xiuShi.guDouDaoHenMeiRi;
+  // 跨天或旧档缺字段 / 坏值 → 今日已领按 0
+  const yiLing =
+    meiRi &&
+    meiRi.riQi === jinRi &&
+    Number.isFinite(meiRi.yiLing) &&
+    meiRi.yiLing >= 0
+      ? Math.floor(meiRi.yiLing)
+      : 0;
+
+  if (yiLing >= 3) {
+    // 今日已领满 3 次：只归一化计数，不再给道痕
+    return {
+      patch: { guDouDaoHenMeiRi: { riQi: jinRi, yiLing } },
+      wenAn: null,
+    };
+  }
+
+  const liuPai = xiuShi.zhuXiuLiuPai;
+  const yiYou = xiuShi.daoHenLieBiao.find((d) => d.leiXing === liuPai);
+  const daoHenLieBiao = yiYou
+    ? xiuShi.daoHenLieBiao.map((d) =>
+        d.leiXing === liuPai ? { ...d, shuLiang: d.shuLiang + 1 } : d,
+      )
+    : [
+        ...xiuShi.daoHenLieBiao,
+        { liuPaiId: liuPai, leiXing: liuPai, shuLiang: 1 },
+      ];
+
+  return {
+    patch: {
+      daoHenLieBiao,
+      guDouDaoHenMeiRi: { riQi: jinRi, yiLing: yiLing + 1 },
+    },
+    wenAn: `主修道痕 +1（每日前 3 胜，今日 ${yiLing + 1}/3，游戏化补全）`,
+  };
+}
+
 /** 完整奖励由纯函数一次编排；store 只负责把返回状态单次写入。 */
 export function jieSuanGuDouShengLiGuiZe(
   xiuShi: XiuShi,
@@ -230,6 +309,10 @@ export function jieSuanGuDouShengLiGuiZe(
     : { patch: {} as Partial<XiuShi>, wenAn: null };
   if (shouTongChengZhang.wenAn) jiangLi.push(shouTongChengZhang.wenAn);
 
+  // 每日道痕产出（游戏化补全）：首通之外，凡境每日前 3 胜稳定给主修道痕，接回主循环。
+  const daoHen = jiSuanGuDouDaoHen(xiuShi, now);
+  if (daoHen.wenAn) jiangLi.push(daoHen.wenAn);
+
   return {
     xiuShi: {
       ...xiuShi,
@@ -240,6 +323,7 @@ export function jieSuanGuDouShengLiGuiZe(
       kongQiaoFanGu,
       xianQiaoXianGu,
       ...shouTongChengZhang.patch,
+      ...daoHen.patch,
     },
     jiangLi,
     shiShouTong,

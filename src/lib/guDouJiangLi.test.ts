@@ -105,12 +105,22 @@ test("同一返回状态同步元石声望蛊材蛊虫胜场，无关字段不�
   assert.equal(result.xiuShi.shengWangZhi, 1);
   assert.equal(result.xiuShi.beiBao.find((item) => item.id === "cai-du-chan-su")?.shuLiang, 1);
   assert.deepEqual(result.xiuShi.guDouShengLiCiShu, { "gd-01": 1 });
-  for (const key of ["xianYuanShi", "zhenYuanYuLiang", "qianDao", "daoHenLieBiao"] as const) {
+  // 道痕现属每日产出（每日前 3 胜 +1 主修），不再是不变字段，单独验证增量
+  assert.deepEqual(result.xiuShi.daoHenLieBiao, [
+    { liuPaiId: "力道", leiXing: "力道", shuLiang: 1 },
+  ]);
+  assert.deepEqual(result.xiuShi.guDouDaoHenMeiRi, { riQi: "2026-01-01", yiLing: 1 });
+  for (const key of ["xianYuanShi", "zhenYuanYuLiang", "qianDao"] as const) {
     assert.equal(result.xiuShi[key], old[key]);
   }
   assert.equal(result.xiuShi.kongQiaoFanGu[0], old.kongQiaoFanGu[0]);
+  // 同日第 2 胜：道痕累计到 2，计数到 2
   const stacked = jieSuanGuDouShengLiGuiZe(result.xiuShi, duiShou("gd-01"), 0.9, NOW);
   assert.equal(stacked.xiuShi.beiBao.find((item) => item.id === "cai-du-chan-su")?.shuLiang, 2);
+  assert.deepEqual(stacked.xiuShi.daoHenLieBiao, [
+    { liuPaiId: "力道", leiXing: "力道", shuLiang: 2 },
+  ]);
+  assert.deepEqual(stacked.xiuShi.guDouDaoHenMeiRi, { riQi: "2026-01-01", yiLing: 2 });
 });
 
 test("唯一仙蛊不重复获取，凡蛊可重复获取", () => {
@@ -166,4 +176,64 @@ test("首通：临近巅峰时部分修为推进，剩余轮数转真元不蒸�
   assert.ok(result.jiangLi.some((t) => t.includes("首通修为")));
   assert.ok(result.jiangLi.some((t) => t.includes("首通回真元")));
   assert.ok((result.xiuShi.zhenYuanYuLiang ?? 0) > (old.zhenYuanYuLiang ?? 0));
+});
+
+test("每日前 3 胜各 +1 主修道痕，第 4 胜起当日不再给", () => {
+  let s = fixture();
+  const wenAnYou = (jiangLi: string[]) =>
+    jiangLi.some((t) => t.includes("主修道痕"));
+  for (let i = 1; i <= 3; i += 1) {
+    const r = jieSuanGuDouShengLiGuiZe(s, duiShou("gd-01"), 0.9, NOW);
+    assert.ok(wenAnYou(r.jiangLi), `第 ${i} 胜应有道痕文案`);
+    assert.equal(
+      r.xiuShi.daoHenLieBiao.find((d) => d.leiXing === "力道")?.shuLiang,
+      i,
+    );
+    assert.equal(r.xiuShi.guDouDaoHenMeiRi?.yiLing, i);
+    s = r.xiuShi;
+  }
+  // 第 4 胜：当日已满 3，不再给道痕、无文案、计数与道痕量均不增
+  const forth = jieSuanGuDouShengLiGuiZe(s, duiShou("gd-01"), 0.9, NOW);
+  assert.ok(!wenAnYou(forth.jiangLi), "第 4 胜应无道痕文案");
+  assert.equal(
+    forth.xiuShi.daoHenLieBiao.find((d) => d.leiXing === "力道")?.shuLiang,
+    3,
+  );
+  assert.equal(forth.xiuShi.guDouDaoHenMeiRi?.yiLing, 3);
+  assert.equal(forth.xiuShi.guDouDaoHenMeiRi?.riQi, "2026-01-01");
+});
+
+test("跨天自动重置每日道痕计数，旧档缺字段按今日 0 且不回填", () => {
+  // 前一日已领满 3：今日首胜应重置为 0 后再 +1
+  const yesterday = fixture({
+    guDouDaoHenMeiRi: { riQi: "2025-12-31", yiLing: 3 },
+    daoHenLieBiao: [{ liuPaiId: "力道", leiXing: "力道", shuLiang: 5 }],
+  });
+  const r = jieSuanGuDouShengLiGuiZe(yesterday, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(
+    r.xiuShi.daoHenLieBiao.find((d) => d.leiXing === "力道")?.shuLiang,
+    6,
+  );
+  assert.deepEqual(r.xiuShi.guDouDaoHenMeiRi, { riQi: "2026-01-01", yiLing: 1 });
+  assert.ok(r.jiangLi.some((t) => t.includes("主修道痕")));
+  // 输入不被改写
+  assert.equal(yesterday.guDouDaoHenMeiRi?.yiLing, 3);
+
+  // 旧档完全缺字段：首胜按 0 给 +1，不触发对旧档的批量回填
+  const old = fixture();
+  assert.equal(old.guDouDaoHenMeiRi, undefined);
+  const r2 = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(
+    r2.xiuShi.daoHenLieBiao.find((d) => d.leiXing === "力道")?.shuLiang,
+    1,
+  );
+  assert.deepEqual(r2.xiuShi.guDouDaoHenMeiRi, { riQi: "2026-01-01", yiLing: 1 });
+});
+
+test("六转及以上蛊斗胜利不发道痕（仙境道痕另由渡劫/炼化产出）", () => {
+  const xian = fixture({ zhuanShu: 6, xianQiaoLeiXing: "福地" });
+  const r = jieSuanGuDouShengLiGuiZe(xian, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(r.xiuShi.daoHenLieBiao.length, 0);
+  assert.equal(r.xiuShi.guDouDaoHenMeiRi, undefined);
+  assert.ok(!r.jiangLi.some((t) => t.includes("主修道痕")));
 });

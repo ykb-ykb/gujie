@@ -126,6 +126,11 @@ export interface XiuShi {
   zhuangTai: "待命" | "执行中" | "被追杀" | "渡劫中";
   /** 各蛊斗对手累计胜场（游戏化补全；旧档缺省按 0，仅胜利后写当前对手） */
   guDouShengLiCiShu?: Record<string, number>;
+  /**
+   * 蛊斗每日道痕产出计数（游戏化补全；旧档缺省按今日 0，跨天重置）。
+   * riQi 为本地日期 YYYY-MM-DD，yiLing 为当日已领道痕次数；凡境每日前 3 胜各 +1 主修道痕。
+   */
+  guDouDaoHenMeiRi?: { riQi: string; yiLing: number };
   /** 声望值（对天庭） */
   shengWangZhi: number;
   /** 空窍中存活的凡蛊列表（蛊虫居于空窍元海之中，非背包道具） */
