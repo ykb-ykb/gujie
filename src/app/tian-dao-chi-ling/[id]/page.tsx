@@ -947,7 +947,7 @@ function ChiLingDetailPageContent() {
             </>
           ) : (
             <>
-              {!tiJiaoPanDuan.keTiJiao && (
+              {!tiJiaoPanDuan.keTiJiao && zhuanShuFuHe && (
                 <p className="w-full font-mono text-xs text-[var(--xian-danger)] leading-relaxed">
                   以战养道：此敕令需先在蛊斗中取胜（当前 {tiJiaoPanDuan.yiDa}/{tiJiaoPanDuan.menJian}）方可提交。
                   <button
