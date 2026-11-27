@@ -51,8 +51,8 @@ function xinGu(guChongId: string, now: string): ChiYouGuChong | null {
  *
  * 只在该对手首次获胜时发放，重复胜不再给，因此不可反复刷取：
  * - 凡境一至五转：沿用打坐的小境界结算连推 N 轮，只推进度、不耗寿元与真元，
- *   N = 对手转数 + 1（2~6）；
- * - 凡境巅峰（已无可推进）：改为回真元至多 25% 上限；
+ *   N = 对手转数 + 1（2~6）；若中途触顶（巅峰）无法再修，剩余轮数转为真元，不蒸发；
+ * - 凡境巅峰（已无可推进）：回真元至多上限 25%，至少 3（与调息下限一致）；
  * - 六转及以上：直接给仙元石。
  */
 function jiSuanGuDouShouTongChengZhang(
@@ -90,30 +90,41 @@ function jiSuanGuDouShouTongChengZhang(
     dangQian = jieGuo.xiuShi;
     tuiJin += 1;
   }
+
+  const patch: Partial<XiuShi> = {};
+  const wenAnPian: string[] = [];
   if (tuiJin > 0) {
-    return {
-      patch: {
-        xiaoJingJie: dangQian.xiaoJingJie,
-        xiuXingJinDu: dangQian.xiuXingJinDu,
-      },
-      wenAn: `首通修为 +${tuiJin} 轮（游戏化补全）`,
-    };
+    patch.xiaoJingJie = dangQian.xiaoJingJie;
+    patch.xiuXingJinDu = dangQian.xiuXingJinDu;
+    wenAnPian.push(`首通修为 +${tuiJin} 轮`);
   }
 
-  // 凡境巅峰：修为已无可推进，改回真元
-  const shangXian = getNengLiangShangXian(
-    xiuShi.zhuanShu,
-    xiuShi.ziZhi,
-    xiuShi.kongQiaoChengShu,
-  );
-  const yuLiang = getNengLiangYuLiang(xiuShi);
-  const huiFu = Math.min(shangXian, yuLiang + Math.ceil(shangXian * 0.25));
-  if (huiFu <= yuLiang) {
+  // 首通 N 轮修为：若中途触顶（巅峰）无法再修，剩余轮数转为真元，不蒸发；
+  // 本就巅峰（tuiJin=0）同样走此分支。回真元至少 3，与调息下限一致（游戏化补全）。
+  const shengYuLun = lunShu - tuiJin;
+  if (shengYuLun > 0) {
+    const shangXian = getNengLiangShangXian(
+      xiuShi.zhuanShu,
+      xiuShi.ziZhi,
+      xiuShi.kongQiaoChengShu,
+    );
+    const yuLiang = getNengLiangYuLiang(dangQian);
+    const huiFu = Math.min(
+      shangXian,
+      yuLiang + Math.max(3, Math.ceil(shangXian * 0.25)),
+    );
+    if (huiFu > yuLiang) {
+      patch.zhenYuanYuLiang = huiFu;
+      wenAnPian.push(`首通回真元 +${huiFu - yuLiang}`);
+    }
+  }
+
+  if (wenAnPian.length === 0) {
     return { patch: {}, wenAn: null };
   }
   return {
-    patch: { zhenYuanYuLiang: huiFu },
-    wenAn: `首通回真元 +${huiFu - yuLiang}（游戏化补全）`,
+    patch,
+    wenAn: `${wenAnPian.join("、")}（游戏化补全）`,
   };
 }
 

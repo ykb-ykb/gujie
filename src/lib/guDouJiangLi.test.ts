@@ -7,6 +7,7 @@ import {
   jieSuanGuDouShengLiGuiZe,
   jiSuanGuDouYuanShi,
 } from "@/lib/guDouJiangLi";
+import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
@@ -132,4 +133,37 @@ test("凡境（未达六转/未辟仙窍）仙蛊掉落被门槛跳过，给出�
   const result = jieSuanGuDouShengLiGuiZe(old, immortal, 0, NOW);
   assert.equal(result.xiuShi.xianQiaoXianGu.length, 0);
   assert.ok(result.jiangLi.some((t) => t.includes("未得") && t.includes("修为不足")));
+});
+
+test("首通：已巅峰玩家剩余轮数转真元，回真元至少 3（与调息下限一致）", () => {
+  const old = fixture({ xiaoJingJie: "巅峰", zhuanShu: 1, zhenYuanYuLiang: 0 });
+  const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-02"), 0.9, NOW);
+  assert.equal(result.shiShouTong, true);
+  assert.ok(result.jiangLi.some((t) => t.includes("首通回真元")));
+  const shangXian = getNengLiangShangXian(1, old.ziZhi, old.kongQiaoChengShu);
+  const yuLiang = getNengLiangYuLiang(old);
+  const expected = Math.min(
+    shangXian,
+    yuLiang + Math.max(3, Math.ceil(shangXian * 0.25)),
+  );
+  assert.equal(result.xiuShi.zhenYuanYuLiang, expected);
+  // 余量为 0、上限足够时，至少回 3，验证 max(3,…) 下限未被丢
+  if (shangXian >= 3) {
+    assert.ok((result.xiuShi.zhenYuanYuLiang ?? 0) - yuLiang >= 3);
+  }
+});
+
+test("首通：临近巅峰时部分修为推进，剩余轮数转真元不蒸发", () => {
+  // 一转高阶、进度 2/3：首轮升巅峰（tuiJin=1），后续轮无法再修 → 剩余转真元
+  const old = fixture({
+    xiaoJingJie: "高阶",
+    zhuanShu: 1,
+    xiuXingJinDu: 2,
+    zhenYuanYuLiang: 0,
+  });
+  const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-02"), 0.9, NOW);
+  assert.equal(result.xiuShi.xiaoJingJie, "巅峰");
+  assert.ok(result.jiangLi.some((t) => t.includes("首通修为")));
+  assert.ok(result.jiangLi.some((t) => t.includes("首通回真元")));
+  assert.ok((result.xiuShi.zhenYuanYuLiang ?? 0) > (old.zhenYuanYuLiang ?? 0));
 });
