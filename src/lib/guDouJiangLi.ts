@@ -335,13 +335,16 @@ export function jieSuanGuDouShengLiGuiZe(
   const daoHen = jiSuanGuDouDaoHen(xiuShi, now);
   if (daoHen.wenAn) {
     jiangLi.push(daoHen.wenAn);
-    // 只读检测（不写压力、不判失败）：本次 +1 若使互斥双方道痕均达千道，
-    // 在胜利弹窗给出临界警告，避免玩家在无提示下埋雷。
+    // 只读检测（不写压力、不判失败）：只在「本次结算才跨进临界」时提示。
+    // 已临界玩家再胜不重复同款警告（降噪），避免每赢一场都刷同一段话。
     const jieSuanHouDaoHen = daoHen.patch.daoHenLieBiao ?? xiuShi.daoHenLieBiao;
-    const baoTiJianCe = jianCeBaoTiFengXian(jieSuanHouDaoHen);
-    if (baoTiJianCe.youFengXian) {
+    const caiKuaLinJie =
+      !jianCeBaoTiFengXian(xiuShi.daoHenLieBiao).youFengXian &&
+      jianCeBaoTiFengXian(jieSuanHouDaoHen).youFengXian;
+    if (caiKuaLinJie) {
+      const baoTiJianCe = jianCeBaoTiFengXian(jieSuanHouDaoHen);
       jiangLi.push(
-        `⚠ 道痕临界：${baoTiJianCe.shuoMing}本次胜利仍按每日产出结算、未触发爆体，但再增长道痕（非蛊斗）即可能危及性命；可往「境界突破」页查看道痕冲突减益（实验期单变量豁免，游戏化补全）。`,
+        `⚠ 道痕临界：${baoTiJianCe.shuoMing}本次胜利仍按每日产出结算、未触发爆体，但道痕总量仍在上升，其它途径再增长即可能危及性命；可往「境界突破」页查看道痕冲突减益（实验期单变量豁免，游戏化补全）。`,
       );
     }
   }

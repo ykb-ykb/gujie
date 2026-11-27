@@ -303,6 +303,24 @@ test("每日道痕 +1 踏进千道临界时追加可见爆体警告，但不写�
   });
   const r2 = jieSuanGuDouShengLiGuiZe(anQuan, duiShou("gd-01"), 0.9, NOW);
   assert.ok(!r2.jiangLi.some((t) => t.includes("道痕临界")));
+
+  // 已临界玩家（光 1000 / 暗 1000）再胜：属于存量风险，不重复刷同款警告
+  const yiLinJie = fixture({
+    zhuXiuLiuPai: "光道",
+    daoHenLieBiao: [
+      { liuPaiId: "光道", leiXing: "光道", shuLiang: 1000 },
+      { liuPaiId: "暗道", leiXing: "暗道", shuLiang: 1000 },
+    ],
+  });
+  const r3 = jieSuanGuDouShengLiGuiZe(yiLinJie, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(
+    r3.xiuShi.daoHenLieBiao.find((d) => d.leiXing === "光道")?.shuLiang,
+    1001,
+  );
+  assert.ok(
+    !r3.jiangLi.some((t) => t.includes("道痕临界")),
+    "存量临界不重复警告，避免每胜刷同一段话",
+  );
 });
 
 test("六转及以上蛊斗胜利不发道痕（仙境道痕另由渡劫/炼化产出）", () => {
