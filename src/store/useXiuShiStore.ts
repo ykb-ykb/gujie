@@ -2506,10 +2506,16 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       dangQian.zaiBanChiLing,
     );
     set({ xiuShi: { ...result.xiuShi, ...zhanDouPatch } });
+    // 体验闭环：有在办官方敕令时，胜利弹窗补一条「以战养道 +1」提示，
+    // 让玩家从敕令页跳来打赢后立刻看到进度变化，而非回列表页猜按钮为何点亮。
+    const jiangLi = [...result.jiangLi];
+    if (Object.keys(zhanDouPatch).length > 0) {
+      jiangLi.push("在办敕令「以战养道」胜场 +1，可返回敕令页提交。");
+    }
     return {
       ok: true,
       msg: `${duiShou.mingCheng}倒下了。`,
-      jiangLi: result.jiangLi,
+      jiangLi,
       shiShouTong: result.shiShouTong,
     };
   },
