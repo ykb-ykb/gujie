@@ -91,6 +91,15 @@ function getShengXianFuDiPinJi(
   return "下等福地";
 }
 
+// ========== 福地 → 洞天品级映射（游戏化补全） ==========
+// 原著：福地为六转仙窍，八转后福地本源质变为洞天，未给「上等福地必然升为上等洞天」的明文。
+// 此处按等次对等映射，保持品级连续，避免玩家看到「上等福地 → 下等洞天」的降档观感。
+const FU_DI_DAO_DONG_TIAN: Record<string, string> = {
+  上等福地: "上等洞天",
+  中等福地: "中等洞天",
+  下等福地: "下等洞天",
+};
+
 // ========== 凡境道痕出现概率（第四十九章 49.1：1/100000） ==========
 const FAN_JING_DAO_HEN_GAI_LV = 1 / 100000;
 const FAN_JING_DAO_HEN_TI_SHI = "天地异象，汝于凡境悟得一丝道痕。";
@@ -388,8 +397,13 @@ function getXianJingTuPoData(
           },
           {
             leiXing: "流派境界",
-            miaoShu: "流派境界达到「大宗师」",
-            shiFouManZu: liuPaiJingJie === "大宗师" || liuPaiJingJie === "无上大宗师",
+            // 与 liuPai.ts 单一来源对齐：宗师 = 1 万道痕，2 万道痕时必然已达标。
+            // 若写成「大宗师」（10 万）会把实际门槛抬到 10 万，与展示的 20000 自相矛盾。
+            miaoShu: "流派境界达到「宗师」",
+            shiFouManZu:
+              liuPaiJingJie === "宗师" ||
+              liuPaiJingJie === "大宗师" ||
+              liuPaiJingJie === "无上大宗师",
             jinDu: liuPaiJingJie,
           },
           {
@@ -2480,7 +2494,7 @@ function ZhaQiaoJieDuan({
           </>
         )}
 
-        {/* 结果：仙窍成型 / 身死道消 */}
+        {/* 结果：仙窍成型 / 升仙未成 */}
         {phase === "result" && (
           <motion.div
             initial={{ scale: 0, opacity: 0 }}
@@ -2614,7 +2628,7 @@ function ZhaQiaoJieDuan({
             </>
           ) : (
             <>
-              {/* 身死道消 - 大红色警示 */}
+              {/* 升仙未成 - 大红色警示 */}
               <motion.div
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: [0.5, 1.1, 1], opacity: 1 }}
@@ -2622,7 +2636,7 @@ function ZhaQiaoJieDuan({
                 className="mb-4"
               >
                 <p className="title-serif text-4xl text-[var(--xian-danger)] tracking-[0.3em] mb-2">
-                  身死道消
+                  升仙未成
                 </p>
                 <div className="w-full h-0.5 bg-[var(--xian-danger)]/60" />
               </motion.div>
@@ -2640,7 +2654,7 @@ function ZhaQiaoJieDuan({
                 transition={{ delay: 1.2, duration: 2 }}
                 className="font-mono text-xs text-red-400/60 tracking-wider"
               >
-                百年修行，尽付东流
+                三气反噬，仙窍崩解，所幸真灵未灭
               </motion.p>
             </>
           )}
@@ -3063,10 +3077,12 @@ export default function JingJieTuPoPage({
             ...qingLingXiuXingJinDu(),
           };
 
-          // 七转→八转：福地升华为洞天
+          // 七转→八转：福地升华为洞天（品级按原福地等次映射，避免「上等福地→下等洞天」降档观感；
+          // 游戏化补全：原著只分福地/洞天，未给品级对应表）
           if (xiuShi.zhuanShu === 7) {
             updateData.xianQiaoLeiXing = "洞天";
-            updateData.fuDiDengJi = "下等洞天";
+            updateData.fuDiDengJi =
+              FU_DI_DAO_DONG_TIAN[xiuShi.fuDiDengJi ?? ""] ?? "下等洞天";
           }
 
           // 仙境突破：寿元上限提升，剩余寿元同步增长

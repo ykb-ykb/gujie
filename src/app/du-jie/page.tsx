@@ -223,6 +223,18 @@ export default function DuJiePage() {
               >
                 {daoJiShi > 0 ? "灾劫未至" : xianYuanBuZu ? "仙元不足" : "迎 劫"}
               </button>
+              {xianYuanBuZu && daoJiShi <= 0 && (
+                <p className="font-mono text-[11px] text-[var(--xian-danger)] text-center mt-3 leading-relaxed">
+                  仙元不足（{xianYuanYuLiang}/{peiZhi.xianYuanXiaoHao}）：可前往
+                  <Link
+                    href="/kong-qiao"
+                    className="mx-1 text-[var(--xian-gold)] underline"
+                  >
+                    仙窍吐纳
+                  </Link>
+                  以元石 × {xiuShi.zhuanShu * 5} 补元。
+                </p>
+              )}
               {tiShi && (
                 <p className="font-mono text-[11px] text-[var(--xian-danger)] text-center mt-3 leading-relaxed">
                   {tiShi}

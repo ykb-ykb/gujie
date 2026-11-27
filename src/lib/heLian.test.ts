@@ -31,9 +31,25 @@ function yueMangCaiLiao(): ChiYouGuChong[] {
     gu("xiao-guang-gu"), gu("tong-pi-gu"), gu("xiao-guang-gu", "陨落")];
 }
 
+/**
+ * 固定掷骰为「必炼成」：本文件断言炼成产物，而成功率是随机的，
+ * 不固定会偶发失败（约五成）。只在包住的调用期间替换 Math.random，结束后还原。
+ */
+function biChengGong<T>(fn: () => T): T {
+  const yuanShi = Math.random;
+  Math.random = () => 0;
+  try {
+    return fn();
+  } finally {
+    Math.random = yuanShi;
+  }
+}
+
 test("月芒合炼只消耗配方所需存活蛊，额外、历史与无关字段保留", () => {
   const old = fixture({ kongQiaoFanGu: yueMangCaiLiao() });
-  const result = jiSuanHeLianXiaoHao(old, "yue-mang-gu", PEI_FANG, NOW);
+  const result = biChengGong(() =>
+    jiSuanHeLianXiaoHao(old, "yue-mang-gu", PEI_FANG, NOW),
+  );
   assert.equal(result.ok, true);
   assert.equal(result.xiuShi.kongQiaoFanGu[0].zhuangTai, "陨落");
   assert.equal(result.xiuShi.kongQiaoFanGu[1].zhuangTai, "陨落");
@@ -72,8 +88,10 @@ test("入参多、少、非配方与无匹配目标全部拒绝且不消耗", ()
 
 test("源蛊顺序不影响多重集匹配，目标凡蛊进入空窍", () => {
   const old = fixture({ kongQiaoFanGu: yueMangCaiLiao() });
-  const result = jiSuanHeLianXiaoHao(old, "yue-mang-gu",
-    ["xiao-guang-gu", "yue-guang-gu", "xiao-guang-gu"], NOW);
+  const result = biChengGong(() =>
+    jiSuanHeLianXiaoHao(old, "yue-mang-gu",
+      ["xiao-guang-gu", "yue-guang-gu", "xiao-guang-gu"], NOW),
+  );
   assert.equal(result.ok, true);
   assert.equal(result.xiuShi.kongQiaoFanGu.at(-1)?.jiTuoWeiZhi, "空窍");
   assert.equal(result.xiuShi.xianQiaoXianGu.some((item) => item.guChongId === "yue-mang-gu"), false);
@@ -93,7 +111,9 @@ test("空窍材料不足时继续按顺序消耗仙窍中的存活源蛊", () =>
     kongQiaoFanGu: [gu("xiao-guang-gu"), gu("xiao-guang-gu")],
     xianQiaoXianGu: [xianYuan],
   });
-  const result = jiSuanHeLianXiaoHao(old, "yue-mang-gu", PEI_FANG, NOW);
+  const result = biChengGong(() =>
+    jiSuanHeLianXiaoHao(old, "yue-mang-gu", PEI_FANG, NOW),
+  );
   assert.equal(result.ok, true);
   assert.equal(result.xiuShi.xianQiaoXianGu[0].zhuangTai, "陨落");
   assert.equal(result.xiuShi.kongQiaoFanGu.at(-1)?.guChongId, "yue-mang-gu");
