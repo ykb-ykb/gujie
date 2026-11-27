@@ -25,6 +25,11 @@ import {
 import { qiuGouList, getShiLiById, getShiLiByMingCheng, guChongList, shangPinList, getCaiLiaoById, chiLingList, shaZhaoList, chuanChengList } from "@/data/mock";
 import { getGuDouDuiShou } from "@/data/mock/guDouData";
 import { jieSuanGuDouShengLiGuiZe } from "@/lib/guDouJiangLi";
+import {
+  jiSuanGuDouShengLiChiLingPatch,
+  jiSuanJieQuChiLingPatch,
+  panDuanChiLingKeTiJiao,
+} from "@/lib/chiLingZhanDou";
 import { jiSuanHeLianXiaoHao } from "@/lib/heLian";
 import { gouMaiFanGuGuiZe } from "@/lib/fanJingFangShi";
 import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
@@ -571,13 +576,18 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     if (!jieGuo.tongGuo) {
       return { ok: false, msg: jieGuo.cuoWu ?? "接取受限。" };
     }
-    set((state) => ({
-      xiuShi: {
-        ...state.xiuShi,
-        zaiBanChiLing: [...state.xiuShi.zaiBanChiLing, chiLingId],
-        zhuangTai: "执行中",
-      },
-    }));
+    set((state) => {
+      // 以战养道：接取后重置该敕令胜场计数（游戏化补全；旧档缺字段按 0 起步）
+      const jieQuPatch = jiSuanJieQuChiLingPatch(state.xiuShi, chiLingId);
+      return {
+        xiuShi: {
+          ...state.xiuShi,
+          zaiBanChiLing: [...state.xiuShi.zaiBanChiLing, chiLingId],
+          zhuangTai: "执行中",
+          ...jieQuPatch,
+        },
+      };
+    });
     return { ok: true, msg: "敕令接取成功" };
   },
 
@@ -598,6 +608,15 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
     const chiLing = chiLingList.find((c) => c.id === chiLingId);
     if (!chiLing) {
       return { ok: false, msg: "敕令数据不存在，无法结算。" };
+    }
+
+    // 以战养道：官方敕令提交前须先在蛊斗中取胜（游戏化补全；旧档缺省按 0，引导前往蛊斗）
+    const tiJiaoPanDuan = panDuanChiLingKeTiJiao(xiuShi, chiLingId);
+    if (!tiJiaoPanDuan.keTiJiao) {
+      return {
+        ok: false,
+        msg: `此敕令需先在蛊斗中取胜以战养道（当前 ${tiJiaoPanDuan.yiDa}/${tiJiaoPanDuan.menJian}），方可提交。可前往蛊斗历练。`,
+      };
     }
 
     // 退出原势力后保留放弃入口，但不得继续提交其专属任务
@@ -2474,13 +2493,19 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
         shiShouTong: false,
       };
     }
+    const dangQian = get().xiuShi;
     const result = jieSuanGuDouShengLiGuiZe(
-      get().xiuShi,
+      dangQian,
       duiShou,
       Math.random(),
       new Date().toLocaleString("zh-CN", { hour12: false }),
     );
-    set({ xiuShi: result.xiuShi });
+    // 以战养道：胜利后在办官方敕令胜场各 +1，与奖励同次 set 避免部分成功或重复结算
+    const zhanDouPatch = jiSuanGuDouShengLiChiLingPatch(
+      result.xiuShi,
+      dangQian.zaiBanChiLing,
+    );
+    set({ xiuShi: { ...result.xiuShi, ...zhanDouPatch } });
     return {
       ok: true,
       msg: `${duiShou.mingCheng}倒下了。`,

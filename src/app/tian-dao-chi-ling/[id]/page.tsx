@@ -20,6 +20,7 @@ import {
   FA_BU_GUI_ZE,
 } from "@/types";
 import { jiaoYanJieQuChiLing } from "@/lib/renWuGuiZe";
+import { panDuanChiLingKeTiJiao } from "@/lib/chiLingZhanDou";
 
 /**
  * 天道敕令详情页
@@ -221,6 +222,12 @@ function ChiLingDetailPageContent() {
     if (isAccepted) return ChiLingZhuangTai.JIN_XING_ZHONG;
     return chiLing.zhuangTai;
   }, [chiLing, isAccepted, moShi, shiGuanFang, yiWanCheng]);
+
+  // 以战养道：官方敕令提交门槛（接取后蛊斗胜场 ≥ 1，游戏化补全）；非官方敕令走服务端事务，不受此限
+  const tiJiaoPanDuan = useMemo(() => {
+    if (!shiGuanFang || !chiLing) return { keTiJiao: true, yiDa: 0, menJian: 1 };
+    return panDuanChiLingKeTiJiao(xiuShi, chiLing.id);
+  }, [shiGuanFang, chiLing, xiuShi]);
 
   // 卡片 variant
   const cardVariant = useMemo(() => {
@@ -774,7 +781,7 @@ function ChiLingDetailPageContent() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.5 }}
-          className="flex gap-3 pt-2"
+          className="flex flex-wrap gap-3 pt-2"
         >
           {moShi === "server" && !shiGuanFang ? (
             <>
@@ -940,14 +947,30 @@ function ChiLingDetailPageContent() {
             </>
           ) : (
             <>
+              {!tiJiaoPanDuan.keTiJiao && (
+                <p className="w-full font-mono text-xs text-[var(--xian-danger)] leading-relaxed">
+                  以战养道：此敕令需先在蛊斗中取胜（当前 {tiJiaoPanDuan.yiDa}/{tiJiaoPanDuan.menJian}）方可提交。
+                  <button
+                    type="button"
+                    onClick={() => router.push("/gu-dou")}
+                    className="ml-1 underline underline-offset-2 text-[var(--xian-primary)]"
+                  >
+                    前往蛊斗 →
+                  </button>
+                </p>
+              )}
               <GuButton
                 variant="primary"
                 size="lg"
                 onClick={handleSubmit}
-                disabled={!zhuanShuFuHe}
+                disabled={!zhuanShuFuHe || !tiJiaoPanDuan.keTiJiao}
                 className="flex-1"
               >
-                {zhuanShuFuHe ? "提交完成" : "已退出原势力"}
+                {!zhuanShuFuHe
+                  ? "已退出原势力"
+                  : !tiJiaoPanDuan.keTiJiao
+                    ? `需先蛊斗取胜（${tiJiaoPanDuan.yiDa}/${tiJiaoPanDuan.menJian}）`
+                    : "提交完成"}
               </GuButton>
               <GuButton
                 variant="ghost"

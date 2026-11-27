@@ -131,6 +131,12 @@ export interface XiuShi {
    * riQi 为本地日期 YYYY-MM-DD，yiLing 为当日已领道痕次数；凡境每日前 3 胜各 +1 主修道痕。
    */
   guDouDaoHenMeiRi?: { riQi: string; yiLing: number };
+  /**
+   * 敕令「接取后累计蛊斗胜场」记录（游戏化补全；以战养道）。
+   * key 为官方敕令 id，value 为该敕令接取后累计的蛊斗胜场；旧档缺省按 0，不回填。
+   * 仅用于天庭常驻（官方）敕令的提交门槛判定，玩家在服务端颁布的敕令不写入此字段。
+   */
+  chiLingZhanDouJiLu?: Record<string, number>;
   /** 声望值（对天庭） */
   shengWangZhi: number;
   /** 空窍中存活的凡蛊列表（蛊虫居于空窍元海之中，非背包道具） */
