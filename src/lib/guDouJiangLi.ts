@@ -2,6 +2,7 @@ import { getCaiLiaoById, guChongList } from "@/data/mock";
 import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
 import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
 import { tuiJinYiDian } from "@/lib/xiuXing";
+import { jianCeBaoTiFengXian } from "@/types/liuPai";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
@@ -116,7 +117,7 @@ function jiSuanGuDouShouTongChengZhang(
   if (tuiJin > 0) {
     patch.xiaoJingJie = dangQian.xiaoJingJie;
     patch.xiuXingJinDu = dangQian.xiuXingJinDu;
-    wenAnPian.push(`首通修为 +${tuiJin} 轮`);
+    wenAnPian.push(`首通修为 +${tuiJin} 点`);
   }
 
   // 首通 N 轮修为：若中途触顶（巅峰）无法再修，剩余轮数转为真元，不蒸发；
@@ -176,6 +177,9 @@ export function duQuGuDouDaoHenMeiRi(xiuShi: XiuShi, now: string): number {
  * - 六转及以上：不发道痕（首通已给仙元石，仙境道痕另由渡劫/炼化产出）。
  * - 道痕写入复用 zengJiaDaoHen 的纯逻辑（按 leiXing 累加，否则新增），
  *   但跳过爆体互斥校验：主修道痕 +1 不新增互斥对，保持单变量，避免与压力系统耦合。
+ *   该豁免只限「蛊斗每日产出」这一条来源（实验期口径）：不写空窍压力事件、不判失败；
+ *   但若本次 +1 正好把玩家推入重度冲突临界（互斥双方均 ≥1000 道），
+ *   必须在胜利文案追加可见警告，避免「赢了反而埋雷、事后莫名爆体」。
  */
 function jiSuanGuDouDaoHen(
   xiuShi: XiuShi,
@@ -324,7 +328,18 @@ export function jieSuanGuDouShengLiGuiZe(
 
   // 每日道痕产出（游戏化补全）：首通之外，凡境每日前 3 胜稳定给主修道痕，接回主循环。
   const daoHen = jiSuanGuDouDaoHen(xiuShi, now);
-  if (daoHen.wenAn) jiangLi.push(daoHen.wenAn);
+  if (daoHen.wenAn) {
+    jiangLi.push(daoHen.wenAn);
+    // 只读检测（不写压力、不判失败）：本次 +1 若使互斥双方道痕均达千道，
+    // 在胜利弹窗给出临界警告，避免玩家在无提示下埋雷。
+    const jieSuanHouDaoHen = daoHen.patch.daoHenLieBiao ?? xiuShi.daoHenLieBiao;
+    const baoTiJianCe = jianCeBaoTiFengXian(jieSuanHouDaoHen);
+    if (baoTiJianCe.youFengXian) {
+      jiangLi.push(
+        `⚠ 道痕临界：${baoTiJianCe.shuoMing}本次胜利仍按每日产出结算、未触发爆体，但再增长道痕（非蛊斗）即可能危及性命；可往「境界突破」页查看道痕冲突减益（实验期单变量豁免，游戏化补全）。`,
+      );
+    }
+  }
 
   return {
     xiuShi: {

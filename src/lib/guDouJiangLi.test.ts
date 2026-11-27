@@ -261,6 +261,44 @@ test("跨天自动重置每日道痕计数，旧档缺字段按今日 0 且不�
   assert.deepEqual(r2.xiuShi.guDouDaoHenMeiRi, { riQi: "2026-01-01", yiLing: 1 });
 });
 
+test("每日道痕 +1 踏进千道临界时追加可见爆体警告，但不写压力、不判失败", () => {
+  // 主修光道 999、暗道已 1000：本胜 +1 → 光道 1000，正踩重度冲突临界
+  const linJie = fixture({
+    zhuXiuLiuPai: "光道",
+    daoHenLieBiao: [
+      { liuPaiId: "光道", leiXing: "光道", shuLiang: 999 },
+      { liuPaiId: "暗道", leiXing: "暗道", shuLiang: 1000 },
+    ],
+    kongQiaoYaLi: 10,
+    kongQiaoFengXianZhuangTai: "无",
+  });
+  const r = jieSuanGuDouShengLiGuiZe(linJie, duiShou("gd-01"), 0.9, NOW);
+  assert.equal(
+    r.xiuShi.daoHenLieBiao.find((d) => d.leiXing === "光道")?.shuLiang,
+    1000,
+  );
+  assert.ok(r.jiangLi.some((t) => t.includes("主修道痕")));
+  assert.ok(
+    r.jiangLi.some((t) => t.includes("道痕临界") && t.includes("爆体")),
+    "踩线必须给可见警告",
+  );
+  // 实验期单变量豁免：压力与风险状态原样保留，不因蛊斗结算被改写
+  assert.equal(r.xiuShi.kongQiaoYaLi, 10);
+  assert.equal(r.xiuShi.kongQiaoFengXianZhuangTai, "无");
+  assert.equal(r.xiuShi.guDouDaoHenMeiRi?.yiLing, 1);
+
+  // 未踩线（光道 998→999，暗道 999）不预警，避免噪音
+  const anQuan = fixture({
+    zhuXiuLiuPai: "光道",
+    daoHenLieBiao: [
+      { liuPaiId: "光道", leiXing: "光道", shuLiang: 998 },
+      { liuPaiId: "暗道", leiXing: "暗道", shuLiang: 999 },
+    ],
+  });
+  const r2 = jieSuanGuDouShengLiGuiZe(anQuan, duiShou("gd-01"), 0.9, NOW);
+  assert.ok(!r2.jiangLi.some((t) => t.includes("道痕临界")));
+});
+
 test("六转及以上蛊斗胜利不发道痕（仙境道痕另由渡劫/炼化产出）", () => {
   const xian = fixture({ zhuanShu: 6, xianQiaoLeiXing: "福地" });
   const r = jieSuanGuDouShengLiGuiZe(xian, duiShou("gd-01"), 0.9, NOW);
