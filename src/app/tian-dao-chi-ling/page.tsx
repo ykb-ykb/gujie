@@ -11,6 +11,8 @@ import { chiLingList, getShiLiByMingCheng } from "@/data/mock";
 import type { TianDaoChiLing, HuoBiLeiXing, FaBuRenWu } from "@/types";
 import { ChiLingDengJi, ChiLingZhuangTai, CHI_LING_DENG_JI_YAN_SE } from "@/types";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { panDuanChiLingKeTiJiao } from "@/lib/chiLingZhanDou";
+import type { XiuShi } from "@/types/xiuShi";
 import { useAuthStore } from "@/store/authStore";
 import { jiaoYanFaBuDengJi } from "@/lib/renWuGuiZe";
 import { yingSheChiLing } from "@/lib/chiLingZhuanHuan";
@@ -60,10 +62,14 @@ function getZhuangTaiYanSe(zhuangTai: ChiLingZhuangTai): string {
 }
 
 // ========== 敕令卡片组件 ==========
-function ChiLingCard({ chiLing, index }: { chiLing: TianDaoChiLing; index: number }) {
+function ChiLingCard({ chiLing, index, xiuShi }: { chiLing: TianDaoChiLing; index: number; xiuShi: XiuShi }) {
   const router = useRouter();
   const dengJiYanSe = CHI_LING_DENG_JI_YAN_SE[chiLing.fengXianDengJi];
   const zhuangTaiYanSe = getZhuangTaiYanSe(chiLing.zhuangTai);
+  // 以战养道：在办官方敕令展示提交所需蛊斗胜场进度（游戏化补全；服务端敕令不在 zaiBanChiLing，不显示）
+  const zaiBanGuanFang = xiuShi.zaiBanChiLing.includes(chiLing.id);
+  const tiJiaoJinDu = zaiBanGuanFang ? panDuanChiLingKeTiJiao(xiuShi, chiLing.id) : null;
+  const yiZhanSe = tiJiaoJinDu?.keTiJiao ? "var(--xian-primary)" : "var(--xian-danger)";
 
   // 卡片变体和光晕
   const cardVariant =
@@ -107,6 +113,14 @@ function ChiLingCard({ chiLing, index }: { chiLing: TianDaoChiLing; index: numbe
             {chiLing.id.startsWith("cl-") && (
               <span className="px-1.5 py-0.5 border border-[var(--xian-primary)]/60 font-mono text-[10px] tracking-wider text-[var(--xian-primary)]">
                 天庭常驻
+              </span>
+            )}
+            {tiJiaoJinDu && (
+              <span
+                className="px-1.5 py-0.5 border font-mono text-[10px] tracking-wider"
+                style={{ color: yiZhanSe, borderColor: yiZhanSe, backgroundColor: `${yiZhanSe}15` }}
+              >
+                以战养道 {tiJiaoJinDu.yiDa}/{tiJiaoJinDu.menJian}
               </span>
             )}
             {chiLing.xianDingShiLi && (
@@ -683,7 +697,7 @@ function TianDaoChiLingPageContent() {
         <div className="space-y-3">
           {filteredList.length > 0 ? (
             filteredList.map((chiLing, index) => (
-              <ChiLingCard key={chiLing.id} chiLing={chiLing} index={index} />
+              <ChiLingCard key={chiLing.id} chiLing={chiLing} index={index} xiuShi={xiuShi} />
             ))
           ) : (
             <motion.div
