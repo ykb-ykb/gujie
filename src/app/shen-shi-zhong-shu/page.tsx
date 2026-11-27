@@ -663,7 +663,7 @@ function RuMenKeYe() {
     keYeList.push({
       key: "fan-gu",
       biaoTi: "得首只凡蛊",
-      miaoShu: `空窍既开，须有蛊傍身；可去赌石坊切石，或在蛊斗中赢下一只。${xiuShi.zhuXiuLiuPai}一路，尤为要紧。`,
+      miaoShu: `空窍既开，须有蛊傍身；可去赌石坊切石，或去蛊斗挑战偷蛊贼，首胜必得小光蛊。${xiuShi.zhuXiuLiuPai}一路，尤为要紧。`,
       yiWanCheng: xiuShi.kongQiaoFanGu.length > 0,
       path: "/gu-dou",
     });
