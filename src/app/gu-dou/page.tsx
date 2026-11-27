@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import GuCard from "@/components/GuCard";
@@ -28,6 +28,7 @@ import {
 import { getKongQiaoChengShu } from "@/lib/kongQiaoRongLiang";
 import {
   duQuGuDouShengLiCiShu,
+  duQuGuDouDaoHenMeiRi,
   jiSuanGuDouYuanShi,
 } from "@/lib/guDouJiangLi";
 import type {
@@ -75,6 +76,17 @@ export default function GuDouPage() {
   const jieSuanGuDouShengLi = useXiuShiStore((s) => s.jieSuanGuDouShengLi);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
   const yiJieSuanRef = useRef(false);
+
+  // 今日已领道痕次数：日期只在客户端取，避免服务端预渲染与本地时区不一致导致水合错位
+  const [jinRiDaoHen, setJinRiDaoHen] = useState(0);
+  useEffect(() => {
+    setJinRiDaoHen(
+      duQuGuDouDaoHenMeiRi(
+        useXiuShiStore.getState().xiuShi,
+        new Date().toLocaleString("zh-CN", { hour12: false }),
+      ),
+    );
+  }, [xiuShi.daoHenLieBiao, xiuShi.guDouDaoHenMeiRi]);
 
   const [zhanDou, setZhanDou] = useState<ZhanDouZhuangTai | null>(null);
   const [jieSuan, setJieSuan] = useState<{
@@ -607,6 +619,14 @@ export default function GuDouPage() {
               <h3 className="font-mono text-[10px] text-[var(--xian-muted)] tracking-wider">
                 青茅山一带的对手（越级挑战自己掂量）
               </h3>
+              {xiuShi.zhuanShu <= 5 && (
+                <p className="font-mono text-[10px] text-[var(--xian-gold)]/80 tracking-wider">
+                  今日道痕 {jinRiDaoHen}/3
+                  {jinRiDaoHen >= 3
+                    ? " · 已领满，明日再来"
+                    : " · 凡境每日前 3 胜各 +1 主修道痕（游戏化补全）"}
+                </p>
+              )}
               {guDouDuiShouList.map((d) => {
                 const taiGao = d.zhuanShu - xiuShi.zhuanShu > 1;
                 const ciQian = duQuGuDouShengLiCiShu(xiuShi, d.id);

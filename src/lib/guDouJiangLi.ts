@@ -147,6 +147,20 @@ function jiSuanGuDouShouTongChengZhang(
 }
 
 /**
+ * 只读：返回今日已领的蛊斗道痕次数。
+ * 跨天 / 旧档缺字段 / 坏值一律按 0，且不在读取时写回任何字段。
+ */
+export function duQuGuDouDaoHenMeiRi(xiuShi: XiuShi, now: string): number {
+  const jinRi = geShiRiQi(now);
+  const meiRi = xiuShi.guDouDaoHenMeiRi;
+  if (!meiRi || typeof meiRi !== "object") return 0;
+  if (meiRi.riQi !== jinRi) return 0;
+  return Number.isFinite(meiRi.yiLing) && meiRi.yiLing > 0
+    ? Math.floor(meiRi.yiLing)
+    : 0;
+}
+
+/**
  * 蛊斗接主循环 · 每日道痕产出（游戏化补全）：
  * 让「重复打赢」也能稳定推进道痕成长，避免首通后蛊斗只剩递减元石、与主循环脱钩。
  *
@@ -169,15 +183,8 @@ function jiSuanGuDouDaoHen(
   }
 
   const jinRi = geShiRiQi(now);
-  const meiRi = xiuShi.guDouDaoHenMeiRi;
   // 跨天或旧档缺字段 / 坏值 → 今日已领按 0
-  const yiLing =
-    meiRi &&
-    meiRi.riQi === jinRi &&
-    Number.isFinite(meiRi.yiLing) &&
-    meiRi.yiLing >= 0
-      ? Math.floor(meiRi.yiLing)
-      : 0;
+  const yiLing = duQuGuDouDaoHenMeiRi(xiuShi, now);
 
   if (yiLing >= 3) {
     // 今日已领满 3 次：只归一化计数，不再给道痕

@@ -4,6 +4,7 @@ import { guChongList } from "@/data/mock";
 import { getGuDouDuiShou, guDouDuiShouList } from "@/data/mock/guDouData";
 import {
   duQuGuDouShengLiCiShu,
+  duQuGuDouDaoHenMeiRi,
   jieSuanGuDouShengLiGuiZe,
   jiSuanGuDouYuanShi,
 } from "@/lib/guDouJiangLi";
@@ -236,4 +237,30 @@ test("六转及以上蛊斗胜利不发道痕（仙境道痕另由渡劫/炼化�
   assert.equal(r.xiuShi.daoHenLieBiao.length, 0);
   assert.equal(r.xiuShi.guDouDaoHenMeiRi, undefined);
   assert.ok(!r.jiangLi.some((t) => t.includes("主修道痕")));
+});
+
+test("只读今日蛊斗道痕次数：今日如实、跨天/缺字段/坏值按 0 且不改存档", () => {
+  const jinRi = fixture({ guDouDaoHenMeiRi: { riQi: "2026-01-01", yiLing: 2 } });
+  assert.equal(duQuGuDouDaoHenMeiRi(jinRi, NOW), 2);
+  assert.deepEqual(jinRi.guDouDaoHenMeiRi, { riQi: "2026-01-01", yiLing: 2 });
+
+  const zuoRi = fixture({ guDouDaoHenMeiRi: { riQi: "2025-12-31", yiLing: 3 } });
+  assert.equal(duQuGuDouDaoHenMeiRi(zuoRi, NOW), 0);
+  assert.deepEqual(zuoRi.guDouDaoHenMeiRi, { riQi: "2025-12-31", yiLing: 3 });
+
+  assert.equal(duQuGuDouDaoHenMeiRi(fixture(), NOW), 0);
+  assert.equal(
+    duQuGuDouDaoHenMeiRi(
+      fixture({ guDouDaoHenMeiRi: { riQi: "2026-01-01", yiLing: NaN } }),
+      NOW,
+    ),
+    0,
+  );
+  assert.equal(
+    duQuGuDouDaoHenMeiRi(
+      fixture({ guDouDaoHenMeiRi: { riQi: "2026-01-01", yiLing: -1 } }),
+      NOW,
+    ),
+    0,
+  );
 });

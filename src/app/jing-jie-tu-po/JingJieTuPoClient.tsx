@@ -1570,6 +1570,17 @@ function SuiQiaoJieDuan({ onComplete, chengGongLv }: { onComplete: (success: boo
         </p>
       </motion.div>
 
+      {/* 代价与成功率前置披露：进入演出后看不到背后的突破卡片，避免「花掉元石才知道成功率」 */}
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+        className="mb-4 font-mono text-[11px] text-[var(--xian-gold)]/80 tracking-wider z-10 text-center px-6"
+      >
+        本次仪式：元石 × {SHENG_XIAN_XIAO_HAO_YUAN_SHI}（失败不退还）｜成功率{" "}
+        {successRate.toFixed(1)}%
+      </motion.p>
+
       {/* 真元外泄数值 */}
       <div className="w-64 mb-4 z-10">
         <div className="flex items-center justify-between mb-1.5">
