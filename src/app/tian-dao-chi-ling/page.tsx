@@ -120,7 +120,7 @@ function ChiLingCard({ chiLing, index, xiuShi }: { chiLing: TianDaoChiLing; inde
                 className="px-1.5 py-0.5 border font-mono text-[10px] tracking-wider"
                 style={{ color: yiZhanSe, borderColor: yiZhanSe, backgroundColor: `${yiZhanSe}15` }}
               >
-                以战养道 {tiJiaoJinDu.yiDa}/{tiJiaoJinDu.menJian}
+                以战养道 {Math.min(tiJiaoJinDu.yiDa, tiJiaoJinDu.menJian)}/{tiJiaoJinDu.menJian}
               </span>
             )}
             {chiLing.xianDingShiLi && (

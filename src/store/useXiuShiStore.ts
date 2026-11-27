@@ -610,16 +610,8 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       return { ok: false, msg: "敕令数据不存在，无法结算。" };
     }
 
-    // 以战养道：官方敕令提交前须先在蛊斗中取胜（游戏化补全；旧档缺省按 0，引导前往蛊斗）
-    const tiJiaoPanDuan = panDuanChiLingKeTiJiao(xiuShi, chiLingId);
-    if (!tiJiaoPanDuan.keTiJiao) {
-      return {
-        ok: false,
-        msg: `此敕令需先在蛊斗中取胜以战养道（当前 ${tiJiaoPanDuan.yiDa}/${tiJiaoPanDuan.menJian}），方可提交。可前往蛊斗历练。`,
-      };
-    }
-
-    // 退出原势力后保留放弃入口，但不得继续提交其专属任务
+    // 退出原势力后保留放弃入口，但不得继续提交其专属任务。
+    // 势力闸门先于以战养道：已退势力者即使打赢也无法提交，先告知真实原因，避免白跑一场。
     if (chiLing.xianDingShiLi) {
       const xianDingShiLi = getShiLiById(chiLing.xianDingShiLi);
       if (!xianDingShiLi || xiuShi.suoShuShiLi !== xianDingShiLi.mingCheng) {
@@ -628,6 +620,15 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
           msg: `你已退出${xianDingShiLi?.mingCheng ?? "原势力"}，不能提交其专属敕令；可选择放弃。`,
         };
       }
+    }
+
+    // 以战养道：官方敕令提交前须先在蛊斗中取胜（游戏化补全；旧档缺省按 0，引导前往蛊斗）
+    const tiJiaoPanDuan = panDuanChiLingKeTiJiao(xiuShi, chiLingId);
+    if (!tiJiaoPanDuan.keTiJiao) {
+      return {
+        ok: false,
+        msg: `此敕令需先在蛊斗中取胜以战养道（当前 ${tiJiaoPanDuan.yiDa}/${tiJiaoPanDuan.menJian}），方可提交。可前往蛊斗历练。`,
+      };
     }
 
     const shiZhuanShu = Boolean(chiLing.xianDingShiLi);
