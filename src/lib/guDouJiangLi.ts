@@ -1,5 +1,7 @@
 import { getCaiLiaoById, guChongList } from "@/data/mock";
+import { getNengLiangShangXian, getNengLiangYuLiang } from "@/constants/zhenYuan";
 import { jianChaKongQiaoRongNa, jianChaKeHuoDeXianGu } from "@/lib/kongQiaoRongLiang";
+import { daZuoYiLun } from "@/lib/xiuXing";
 import type { ChiYouGuChong } from "@/types/guChong";
 import type { GuDouDiShou } from "@/types/guDou";
 import type { XiuShi } from "@/types/xiuShi";
@@ -41,6 +43,77 @@ function xinGu(guChongId: string, now: string): ChiYouGuChong | null {
     jiTuoWeiZhi: gu.shiXianGu ? "仙窍" : "空窍",
     huoDeShiJian: now,
     shangCiWeiYangShiJian: now,
+  };
+}
+
+/**
+ * 首通成长（游戏化补全）：把「最好玩的蛊斗」接回主成长。
+ *
+ * 只在该对手首次获胜时发放，重复胜不再给，因此不可反复刷取：
+ * - 凡境一至五转：沿用打坐的小境界结算连推 N 轮，只推进度、不耗寿元与真元，
+ *   N = 对手转数 + 1（2~6）；
+ * - 凡境巅峰（已无可推进）：改为回真元至多 25% 上限；
+ * - 六转及以上：直接给仙元石。
+ */
+function jiSuanGuDouShouTongChengZhang(
+  xiuShi: XiuShi,
+  duiShou: GuDouDiShou,
+): { patch: Partial<XiuShi>; wenAn: string | null } {
+  const zhuan = Number.isFinite(xiuShi.zhuanShu)
+    ? Math.trunc(xiuShi.zhuanShu)
+    : 0;
+
+  if (zhuan >= 6) {
+    const shi = Math.max(1, Math.trunc(duiShou.zhuanShu) || 1);
+    const dangQian = Number.isFinite(xiuShi.xianYuanShi)
+      ? xiuShi.xianYuanShi
+      : 0;
+    return {
+      patch: { xianYuanShi: dangQian + shi },
+      wenAn: `首通仙元石 +${shi}（游戏化补全）`,
+    };
+  }
+
+  if (zhuan < 1 || zhuan > 5) {
+    return { patch: {}, wenAn: null };
+  }
+
+  const lunShu = Math.min(
+    6,
+    Math.max(2, (Math.trunc(duiShou.zhuanShu) || 1) + 1),
+  );
+  let dangQian = xiuShi;
+  let tuiJin = 0;
+  for (let i = 0; i < lunShu; i += 1) {
+    const jieGuo = daZuoYiLun(dangQian, false);
+    if (!jieGuo.bianHua) break;
+    dangQian = jieGuo.xiuShi;
+    tuiJin += 1;
+  }
+  if (tuiJin > 0) {
+    return {
+      patch: {
+        xiaoJingJie: dangQian.xiaoJingJie,
+        xiuXingJinDu: dangQian.xiuXingJinDu,
+      },
+      wenAn: `首通修为 +${tuiJin} 轮（游戏化补全）`,
+    };
+  }
+
+  // 凡境巅峰：修为已无可推进，改回真元
+  const shangXian = getNengLiangShangXian(
+    xiuShi.zhuanShu,
+    xiuShi.ziZhi,
+    xiuShi.kongQiaoChengShu,
+  );
+  const yuLiang = getNengLiangYuLiang(xiuShi);
+  const huiFu = Math.min(shangXian, yuLiang + Math.ceil(shangXian * 0.25));
+  if (huiFu <= yuLiang) {
+    return { patch: {}, wenAn: null };
+  }
+  return {
+    patch: { zhenYuanYuLiang: huiFu },
+    wenAn: `首通回真元 +${huiFu - yuLiang}（游戏化补全）`,
   };
 }
 
@@ -140,6 +213,12 @@ export function jieSuanGuDouShengLiGuiZe(
     }
   }
 
+  // 首通才给成长：重复胜只给递减元石，让「第一次打赢」真正改变下一轮可选项。
+  const shouTongChengZhang = shiShouTong
+    ? jiSuanGuDouShouTongChengZhang(xiuShi, duiShou)
+    : { patch: {} as Partial<XiuShi>, wenAn: null };
+  if (shouTongChengZhang.wenAn) jiangLi.push(shouTongChengZhang.wenAn);
+
   return {
     xiuShi: {
       ...xiuShi,
@@ -149,6 +228,7 @@ export function jieSuanGuDouShengLiGuiZe(
       beiBao,
       kongQiaoFanGu,
       xianQiaoXianGu,
+      ...shouTongChengZhang.patch,
     },
     jiangLi,
     shiShouTong,

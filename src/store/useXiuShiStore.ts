@@ -396,7 +396,12 @@ interface XiuShiState {
   /** 凡境坊市定向购蛊：单次校验、单次写入，失败不写 */
   gouMaiFanGu: (guChongId: string) => { ok: boolean; msg: string };
   /** 蛊斗胜利：完整奖励单次原子写入 */
-  jieSuanGuDouShengLi: (duiShouId: string) => { ok: boolean; msg: string; jiangLi: string[] };
+  jieSuanGuDouShengLi: (duiShouId: string) => {
+    ok: boolean;
+    msg: string;
+    jiangLi: string[];
+    shiShouTong: boolean;
+  };
   /** 获得蛊虫：仙蛊唯一性校验，若唯一仙蛊已被持有则禁止获取 */
   huoDeGuChong: (guChongId: string) => { ok: boolean; msg: string };
   /** 合炼蛊虫：校验蛊材持有、消耗蛊材、仙蛊唯一性校验；掷骰判定成败，失败亦耗蛊材 */
@@ -2461,7 +2466,14 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
   /** 蛊斗胜利的所有奖励一次 set，避免多 action 造成部分成功或重复发奖。 */
   jieSuanGuDouShengLi: (duiShouId: string) => {
     const duiShou = getGuDouDuiShou(duiShouId);
-    if (!duiShou) return { ok: false, msg: "对手不存在，无法结算。", jiangLi: [] };
+    if (!duiShou) {
+      return {
+        ok: false,
+        msg: "对手不存在，无法结算。",
+        jiangLi: [],
+        shiShouTong: false,
+      };
+    }
     const result = jieSuanGuDouShengLiGuiZe(
       get().xiuShi,
       duiShou,
@@ -2469,7 +2481,12 @@ export const useXiuShiStore = create<XiuShiState>((set, get) => ({
       new Date().toLocaleString("zh-CN", { hour12: false }),
     );
     set({ xiuShi: result.xiuShi });
-    return { ok: true, msg: `${duiShou.mingCheng}倒下了。`, jiangLi: result.jiangLi };
+    return {
+      ok: true,
+      msg: `${duiShou.mingCheng}倒下了。`,
+      jiangLi: result.jiangLi,
+      shiShouTong: result.shiShouTong,
+    };
   },
 
   /**
