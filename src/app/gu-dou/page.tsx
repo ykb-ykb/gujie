@@ -81,6 +81,9 @@ export default function GuDouPage() {
     sheng: boolean;
     wenAn: string;
     jiangLi?: string[];
+    /** 结算后的小境界与转数，用于胜利弹窗二选一 CTA（巅峰→突破） */
+    xiaoJingJie?: string;
+    zhuanShu?: number;
   } | null>(null);
 
   const nengLiangMing = getNengLiangMingCheng(xiuShi.zhuanShu);
@@ -145,10 +148,14 @@ export default function GuDouPage() {
     const jieGuo = jieSuanGuDouShengLi(zhuanTai.duiShou.id);
     if (!jieGuo.ok) return;
     yiJieSuanRef.current = true;
+    // 取结算写入后的最新修士态，避免闭包里的 xiuShi 是旧值；用于胜利 CTA 二选一。
+    const xin = useXiuShiStore.getState().xiuShi;
     setJieSuan({
       sheng: true,
       wenAn: jieGuo.msg,
       jiangLi: jieGuo.jiangLi,
+      xiaoJingJie: xin.xiaoJingJie,
+      zhuanShu: xin.zhuanShu,
     });
     setZhanDou({ ...zhuanTai, jieDuan: "shengLi" });
   }
@@ -723,6 +730,19 @@ export default function GuDouPage() {
                     </p>
                   </div>
                 )}
+                {jieSuan.sheng &&
+                  (jieSuan.zhuanShu ?? 0) >= 1 &&
+                  (jieSuan.zhuanShu ?? 0) <= 5 &&
+                  jieSuan.xiaoJingJie === "巅峰" && (
+                    <div className="border-t border-[var(--xian-line)] pt-3 mb-4">
+                      <Link
+                        href="/jing-jie-tu-po"
+                        className="block text-center font-mono text-xs text-[var(--xian-gold)] hover:underline"
+                      >
+                        修为已达巅峰，前往突破 →
+                      </Link>
+                    </div>
+                  )}
                 <GuButton
                   variant="gold"
                   className="w-full"
