@@ -221,6 +221,12 @@ test("每日前 3 胜各 +1 主修道痕，第 4 胜起当日不再给", () => {
       i,
     );
     assert.equal(r.xiuShi.guDouDaoHenMeiRi?.yiLing, i);
+    // 第 3 胜当次即告知已领满，避免玩家回选对手页才知明日再来
+    assert.equal(
+      r.jiangLi.some((t) => t.includes("明日再来")),
+      i === 3,
+      `第 ${i} 胜的「明日再来」提示应仅在第 3 胜出现`,
+    );
     s = r.xiuShi;
   }
   // 第 4 胜：当日已满 3，不再给道痕、无文案、计数与道痕量均不增

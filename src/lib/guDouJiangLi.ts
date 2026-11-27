@@ -215,12 +215,17 @@ function jiSuanGuDouDaoHen(
         { liuPaiId: liuPai, leiXing: liuPai, shuLiang: 1 },
       ];
 
+  const jinRiCi = yiLing + 1;
   return {
     patch: {
       daoHenLieBiao,
-      guDouDaoHenMeiRi: { riQi: jinRi, yiLing: yiLing + 1 },
+      guDouDaoHenMeiRi: { riQi: jinRi, yiLing: jinRiCi },
     },
-    wenAn: `主修道痕 +1（每日前 3 胜，今日 ${yiLing + 1}/3，游戏化补全）`,
+    // 第 3 胜当次就把「已领满、明日再来」说清，玩家不用回选对手页猜为何不再涨。
+    wenAn:
+      jinRiCi >= 3
+        ? `主修道痕 +1（每日前 3 胜，今日 ${jinRiCi}/3，今日已领满，明日再来，游戏化补全）`
+        : `主修道痕 +1（每日前 3 胜，今日 ${jinRiCi}/3，游戏化补全）`,
   };
 }
 
