@@ -12,6 +12,7 @@ import QuYuBeiJing from "@/components/QuYuBeiJing";
 import QuanJuSouSuo from "@/components/QuanJuSouSuo";
 import XinShouYinDao from "@/components/XinShouYinDao";
 import { useXiuShiStore, getShouYuanColor, getMaxShouYuan, getZhuangTaiStyle } from "@/store/useXiuShiStore";
+import { duQuGuDouDaoHenMeiRi } from "@/lib/guDouJiangLi";
 import { formatNianYue } from "@/lib/shiJieShiJian";
 import type { TianYiGongGao } from "@/types";
 import { getChengHu } from "@/constants/chengHu";
@@ -259,6 +260,17 @@ function RuKouKaPian() {
   const router = useRouter();
   const xiuShi = useXiuShiStore((s) => s.xiuShi);
 
+  // 今日已领蛊斗道痕次数：日期只在客户端取，避免服务端预渲染与本地时区不一致导致水合错位
+  const [jinRiDaoHen, setJinRiDaoHen] = useState(0);
+  useEffect(() => {
+    setJinRiDaoHen(
+      duQuGuDouDaoHenMeiRi(
+        useXiuShiStore.getState().xiuShi,
+        new Date().toLocaleString("zh-CN", { hour12: false }),
+      ),
+    );
+  }, [xiuShi.daoHenLieBiao, xiuShi.guDouDaoHenMeiRi]);
+
   // 在办敕令数量
   const zaiBanShuLiang = xiuShi.zaiBanChiLing.length;
 
@@ -273,10 +285,12 @@ function RuKouKaPian() {
     {
       key: "gu-dou",
       title: "蛊斗",
-      // 凡境把每日道痕钩子放在入口卡上，回中枢即可见，不必点进去才知道有日限收益。
+      // 凡境把每日道痕进度放在入口卡上：回中枢即可见还差几胜，不必点进去才知道有日限收益。
       desc:
-        xiuShi.zhuanShu <= 5
-          ? `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下 · 每日3胜各+1道痕`
+        xiuShi.zhuanShu >= 1 && xiuShi.zhuanShu <= 5
+          ? jinRiDaoHen >= 3
+            ? `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下 · 今日道痕 3/3 已领满，明日再来`
+            : `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下 · 今日道痕 ${jinRiDaoHen}/3（每日3胜各+1）`
           : `${xiuShi.zhuanShu}转修士，可战${xiuShi.zhuanShu + 1}转以下`,
       icon: "⚔",
       path: "/gu-dou",
