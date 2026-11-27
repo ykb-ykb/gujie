@@ -49,6 +49,8 @@ export interface HeLianLuXian {
   heLianLeiXing: HeLianLeiXing;
   /** 风险等级：低/中/高 */
   fengXianDengJi: "低" | "中" | "高";
+  /** 原著出处（配方考据到的章节证据；缺省表示尚未考据，展示层标「出处待考」，不伪装原著设定） */
+  chuChu?: string;
 }
 
 /**

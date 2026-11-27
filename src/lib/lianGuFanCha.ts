@@ -8,7 +8,8 @@
  *
  * 数据只认图鉴里已有的 heLianLuXian 与 materialsList，不做任何推演，
  * 因此配方数量就是「已收录」数量；未收录不代表原著不能炼。
- * 配方出处：原著逐章校订，证据存于数据文件的「原著出处」字段。
+ * 配方出处：有据者在数据文件路线条目写入 chuChu 章节证据；无据者标
+ * 「出处待考 · 图鉴已收录配方」，不伪装原著设定。
  */
 
 import { guChongList, materialsList } from "@/data/mock";
@@ -69,7 +70,7 @@ export const LIAN_GU_LU_XIAN: LianGuLuXian[] = (() => {
         })),
         leiXing: lu.heLianLeiXing,
         fengXian: lu.fengXianDengJi,
-        chuChu: "蛊虫图鉴 · 原著炼方",
+        chuChu: lu.chuChu ?? "出处待考 · 图鉴已收录配方",
       });
     }
   }
