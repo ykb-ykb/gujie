@@ -636,6 +636,16 @@ export default function ChuanXunPage() {
           <ChuanXunGuFaSong onSend={faSongSiXin} />
         )}
 
+        {/* 无库（服务端收件箱未接通）时，本地私信仅存于本次会话：明示有效期，避免玩家误以为讯息已持久保存 */}
+        {activeTab === "私人传讯" &&
+          !zhengZaiSouSuo &&
+          fuWuQiXiaoXi === null &&
+          ziDingYiXiaoXi.length > 0 && (
+            <p className="font-mono text-[10px] text-[var(--xian-muted)] px-1 pb-2">
+              本机未接仙网库：本次会话放出的传讯刷新后不保留，接入仙网后可云端留存。
+            </p>
+          )}
+
         <AnimatePresence mode="wait">
           {filteredList.length > 0 ? (
             <motion.div

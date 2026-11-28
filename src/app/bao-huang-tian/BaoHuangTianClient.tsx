@@ -8,6 +8,7 @@ import GuCard from "@/components/GuCard";
 import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
+import { useAuthStore } from "@/store/authStore";
 import { shangPinList } from "@/data/mock";
 import type {
   BaoHuangTianItem,
@@ -653,6 +654,8 @@ export default function BaoHuangTianPage() {
   // 服务端拍品列表（完整版：DB 就绪时拉取真实拍品；NO_DB 时回落 mock）
   const [fuWuQiLieBiao, setFuWuQiLieBiao] = useState<BaoHuangTianItem[]>([]);
   const [shuaXinDingShi, setShuaXinDingShi] = useState(true);
+  // 登录模式：仅 server 模式保持 20s 轮询；local 模式（无库）首次探测后停止，避免恒 503 的空转请求
+  const dengLuMoShi = useAuthStore((s) => s.moShi);
   useEffect(() => {
     let quXiao = false;
     const laQu = async () => {
@@ -677,12 +680,14 @@ export default function BaoHuangTianPage() {
       }
     };
     void laQu();
-    const dingShi = setInterval(() => void laQu(), 20000);
+    // 首次探测照常执行（用于判定模式）；定时轮询只在 server 模式开启
+    const dingShi =
+      dengLuMoShi === "server" ? setInterval(() => void laQu(), 20000) : null;
     return () => {
       quXiao = true;
-      clearInterval(dingShi);
+      if (dingShi) clearInterval(dingShi);
     };
-  }, [shuaXinDingShi, woShangJiaList]);
+  }, [shuaXinDingShi, woShangJiaList, dengLuMoShi]);
 
   // 当前市场区可展示的货币（null 表示不限；凡境不可进入时按核心内市占位）
   const keShiHuoBi: HuoBiLeiXing | null =
