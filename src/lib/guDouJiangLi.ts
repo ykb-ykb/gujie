@@ -180,6 +180,8 @@ export function duQuGuDouDaoHenMeiRi(xiuShi: XiuShi, now: string): number {
  *   该豁免只限「蛊斗每日产出」这一条来源（实验期口径）：不写空窍压力事件、不判失败；
  *   但若本次 +1 正好把玩家推入重度冲突临界（互斥双方均 ≥1000 道），
  *   必须在胜利文案追加可见警告，避免「赢了反而埋雷、事后莫名爆体」。
+ *   残余风险已知：主修/辅修可切换，且打坐·炼化·渡劫也给非主修道痕，
+ *   「道痕只加在主修」并非铁律，跨对爆体并非绝对不可达（P3，实验期接受）。
  */
 function jiSuanGuDouDaoHen(
   xiuShi: XiuShi,
