@@ -137,16 +137,16 @@ function jiSuanGuDouShouTongChengZhang(
     if (huiFu > yuLiang) {
       patch.zhenYuanYuLiang = huiFu;
       wenAnPian.push(`首通回真元 +${huiFu - yuLiang}`);
+    } else {
+      // 真元已满：剩余轮数既转不了真元、也不能静默蒸发——明示「需先突破境界」，
+      // 给玩家明确下一步（先去突破，再战其余对手首通可继续成长），
+      // 避免「理论 29 点上限实得 9 点」却无任何解释。
+      wenAnPian.push(
+        `剩余 ${shengYuLun} 轮未吸收：修为已至巅峰，先突破境界，其余对手首通可继续成长`,
+      );
     }
   }
 
-  if (wenAnPian.length === 0) {
-    // 已巅峰且真元已满：无数值成长也要给可见反馈，避免玩家以为首通没结算。
-    return {
-      patch: {},
-      wenAn: "首通已记：修为已至巅峰、真元已满，暂无额外成长（游戏化补全）",
-    };
-  }
   return {
     patch,
     wenAn: `${wenAnPian.join("、")}（游戏化补全）`,

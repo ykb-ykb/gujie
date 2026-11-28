@@ -182,7 +182,7 @@ test("首通按点推进：甲等与乙等首通后小境界与进度完全一�
   assert.equal(jia.xiuShi.xiuXingJinDu, yi.xiuShi.xiuXingJinDu);
 });
 
-test("首通：已巅峰且真元已满仍给可见提示（P3 零成长不静默）", () => {
+test("首通：已巅峰且真元已满仍给可见提示，并明示需先突破（P3 零成长不静默）", () => {
   const shangXian = getNengLiangShangXian(1, "乙等" as XiuShi["ziZhi"], undefined);
   const old = fixture({
     xiaoJingJie: "巅峰",
@@ -191,7 +191,10 @@ test("首通：已巅峰且真元已满仍给可见提示（P3 零成长不静�
   });
   const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-02"), 0.9, NOW);
   assert.equal(result.xiuShi.zhenYuanYuLiang, shangXian);
-  assert.ok(result.jiangLi.some((t) => t.includes("首通已记")));
+  // 满池剩余轮数不静默蒸发：文案明示「需先突破境界」给玩家下一步
+  assert.ok(
+    result.jiangLi.some((t) => t.includes("剩余") && t.includes("先突破")),
+  );
 });
 
 test("首通：临近巅峰时部分修为推进，剩余轮数转真元不蒸发", () => {
@@ -207,6 +210,24 @@ test("首通：临近巅峰时部分修为推进，剩余轮数转真元不蒸�
   assert.ok(result.jiangLi.some((t) => t.includes("首通修为")));
   assert.ok(result.jiangLi.some((t) => t.includes("首通回真元")));
   assert.ok((result.xiuShi.zhenYuanYuLiang ?? 0) > (old.zhenYuanYuLiang ?? 0));
+});
+
+test("首通：中途触顶且真元已满，修为与「需先突破」提示并存，真元不虚增", () => {
+  // 一转高阶、进度 2/3、真元已满：首轮升巅峰（tuiJin=1），剩余轮满池转不出真元
+  const shangXian = getNengLiangShangXian(1, "乙等" as XiuShi["ziZhi"], undefined);
+  const old = fixture({
+    xiaoJingJie: "高阶",
+    zhuanShu: 1,
+    xiuXingJinDu: 2,
+    zhenYuanYuLiang: shangXian,
+  });
+  const result = jieSuanGuDouShengLiGuiZe(old, duiShou("gd-02"), 0.9, NOW);
+  assert.equal(result.xiuShi.xiaoJingJie, "巅峰");
+  assert.ok(result.jiangLi.some((t) => t.includes("首通修为")));
+  assert.ok(
+    result.jiangLi.some((t) => t.includes("剩余") && t.includes("先突破")),
+  );
+  assert.equal(result.xiuShi.zhenYuanYuLiang, shangXian);
 });
 
 test("每日前 3 胜各 +1 主修道痕，第 4 胜起当日不再给", () => {
