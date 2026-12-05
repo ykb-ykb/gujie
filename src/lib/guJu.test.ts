@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   DANG_QIAN_BAN_BEN,
   GU_JU_PEI_ZHI,
+  GU_JU_SHA_ZHAO,
   GU_JU_SHI_XING,
   chuShiYunZhuan,
   cuiGu,
@@ -12,6 +13,7 @@ import {
   jiSuanKeYangGuShu,
   jiSuanMeiXunXuYaoFen,
   jiSuanRongLiang,
+  jiSuanShaZhaoBaoShiZongHaoFei,
   jiSuanShiXing,
   jiSuanYaEJiaShang,
   jieShaZhao,
@@ -370,6 +372,33 @@ test("杀招预测：缺活蛊返回 null，UI 据此标「蛊方不齐」（P0-
   };
   assert.equal(yuCeShaZhao(queGu, "sj-yue-shi"), null);
   assert.equal(yuCeShaZhao(base, "bu-cun-zai"), null);
+});
+
+test("杀招饱食口径：每只参与蛊各扣，总成本=单只×参与数（月噬 50、铜牙裂 44）（P1）", () => {
+  const yueShi = GU_JU_SHA_ZHAO.find((s) => s.id === "sj-yue-shi");
+  const tongYa = GU_JU_SHA_ZHAO.find((s) => s.id === "sj-tong-ya");
+  assert.ok(yueShi && tongYa);
+  assert.equal(yueShi.baoShiHaoFei, 25, "月噬每只 25");
+  assert.equal(yueShi.suoXuGuChongIds.length, 2);
+  assert.equal(jiSuanShaZhaoBaoShiZongHaoFei(yueShi), 50, "月噬总成本 50");
+  assert.equal(tongYa.baoShiHaoFei, 22, "铜牙裂每只 22");
+  assert.equal(jiSuanShaZhaoBaoShiZongHaoFei(tongYa), 44, "铜牙裂总成本 44");
+
+  // 结算按「每只」扣，不是把总额摊到每只：两只参与蛊各掉 25，未参与者不动
+  const diRen = quZaiJieDiRen(4);
+  assert.ok(diRen);
+  const base = kaiZhan(
+    { ...chuShiYunZhuan(), guList: chuShiYunZhuan().guList.map((g) => ({ ...g, baoShiDu: 100 })) },
+    diRen,
+  );
+  const cheng = jieShaZhao(base, "sj-yue-shi", 0);
+  for (const g of cheng.state.guList) {
+    if (yueShi.suoXuGuChongIds.includes(g.guChongId)) {
+      assert.equal(g.baoShiDu, 75, `${g.mingCheng}应各掉 25`);
+    } else {
+      assert.equal(g.baoShiDu, 100, `${g.mingCheng}未参与，不应扣饱食`);
+    }
+  }
 });
 
 test("春秋蝉：死亡回溯保留蛊并扣饱食，充能归零即局终", () => {

@@ -17,6 +17,7 @@ import {
   cuiGu,
   fenPeiWeiShi,
   jiSuanCaiShiFenShu,
+  jiSuanShaZhaoBaoShiZongHaoFei,
   jieShaZhao,
   jieSuanKeTongGuan,
   jieXiYunZhuan,
@@ -526,12 +527,14 @@ export default function GuJuPage() {
               </div>
 
               <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">
-                {"杀招 · 饱食 <15 濒饿时伤害 ×1.3，但成功率骤降、反噬更重"}
+                {"杀招 · 每只参与蛊扣饱食，按钮显示总成本；饱食 <15 濒饿时伤害 ×1.3，但成功率骤降、反噬更重"}
               </p>
               <div className="grid grid-cols-2 gap-2 mb-3">
                 {GU_JU_SHA_ZHAO.map((shaZhao) => {
                   // 与结算同源：按钮上的成功率/反噬就是真打出去的数（P0-d）
                   const yuCe = yuCeShaZhao(yunZhuan, shaZhao.id);
+                  // 总成本 = 单只饱食 × 参与蛊数（P1），与 jieShaZhao 的逐只扣减同源
+                  const zongBaoShi = jiSuanShaZhaoBaoShiZongHaoFei(shaZhao);
                   return (
                     <button
                       key={shaZhao.id}
@@ -542,11 +545,15 @@ export default function GuJuPage() {
                         {shaZhao.mingCheng}
                       </span>
                       <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
+                        真元 {shaZhao.zhenYuanHaoFei} · 饱食 {zongBaoShi}（每只
+                        {shaZhao.baoShiHaoFei}）
+                      </span>
+                      <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
                         {yuCe
-                          ? `真元 ${shaZhao.zhenYuanHaoFei} · 成功率 ${Math.round(
+                          ? `成功率 ${Math.round(
                               yuCe.chengGongLv * 100,
                             )}% · 反噬 ${yuCe.fanShiShangHai}`
-                          : `真元 ${shaZhao.zhenYuanHaoFei} · 蛊方不齐`}
+                          : "蛊方不齐"}
                       </span>
                       {yuCe && yuCe.binEGuShu > 0 && (
                         <span className="block font-mono text-[9px] text-[var(--xian-danger)]">

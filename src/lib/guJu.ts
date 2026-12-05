@@ -143,7 +143,7 @@ export interface GuJuShaZhao {
   mingCheng: string;
   suoXuGuChongIds: string[];
   zhenYuanHaoFei: number;
-  /** 每只参与蛊消耗饱食 */
+  /** 每只参与蛊消耗饱食（总成本见 jiSuanShaZhaoBaoShiZongHaoFei） */
   baoShiHaoFei: number;
   jiChuShangHai: number;
   jiChuChengGongLv: number;
@@ -172,6 +172,17 @@ export const GU_JU_SHA_ZHAO: GuJuShaZhao[] = [
     wenAn: "铜皮为骨，九虫为齿，硬碰硬地撕开一道口子。",
   },
 ];
+
+/**
+ * 杀招饱食总成本（P1）：每只参与蛊各扣 `baoShiHaoFei`，总成本 = 单只 × 参与蛊数。
+ * 月噬 25×2=50、铜牙裂 22×2=44。UI 与结算同源，杜绝「每只 / 总计」口径混淆。
+ * 原著杀招为多蛊配合，具体饱食数值无据，属【游戏化补全】。
+ */
+export function jiSuanShaZhaoBaoShiZongHaoFei(
+  shaZhao: GuJuShaZhao,
+): number {
+  return shaZhao.baoShiHaoFei * shaZhao.suoXuGuChongIds.length;
+}
 
 /** 开局三蛊（与蛊斗开局一致，不读取或改动玩家真实空窍） */
 const KAI_JU_GU_IDS = ["jiu-chong", "tong-pi-gu", "yue-guang-gu"];
