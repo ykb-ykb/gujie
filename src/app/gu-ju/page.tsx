@@ -28,6 +28,7 @@ import {
   tiaoXi,
   tongJiShiLiao,
   tuPo,
+  yuCeShaZhao,
   zhiXingDong,
 } from "@/lib/guJu";
 
@@ -524,23 +525,37 @@ export default function GuJuPage() {
                 ))}
               </div>
 
-              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">杀招</p>
+              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">
+                {"杀招 · 饱食 <15 濒饿时伤害 ×1.3，但成功率骤降、反噬更重"}
+              </p>
               <div className="grid grid-cols-2 gap-2 mb-3">
-                {GU_JU_SHA_ZHAO.map((shaZhao) => (
-                  <button
-                    key={shaZhao.id}
-                    onClick={() => zhanDouDongZuo("shaZhao", shaZhao.id)}
-                    className="border border-[var(--xian-line)] px-1 py-2 text-center hover:border-[var(--xian-danger)]"
-                  >
-                    <span className="block font-mono text-[10px] text-[var(--xian-danger)]">
-                      {shaZhao.mingCheng}
-                    </span>
-                    <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
-                      真元 {shaZhao.zhenYuanHaoFei} · 成功率{" "}
-                      {Math.round(shaZhao.jiChuChengGongLv * 100)}%
-                    </span>
-                  </button>
-                ))}
+                {GU_JU_SHA_ZHAO.map((shaZhao) => {
+                  // 与结算同源：按钮上的成功率/反噬就是真打出去的数（P0-d）
+                  const yuCe = yuCeShaZhao(yunZhuan, shaZhao.id);
+                  return (
+                    <button
+                      key={shaZhao.id}
+                      onClick={() => zhanDouDongZuo("shaZhao", shaZhao.id)}
+                      className="border border-[var(--xian-line)] px-1 py-2 text-center hover:border-[var(--xian-danger)]"
+                    >
+                      <span className="block font-mono text-[10px] text-[var(--xian-danger)]">
+                        {shaZhao.mingCheng}
+                      </span>
+                      <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
+                        {yuCe
+                          ? `真元 ${shaZhao.zhenYuanHaoFei} · 成功率 ${Math.round(
+                              yuCe.chengGongLv * 100,
+                            )}% · 反噬 ${yuCe.fanShiShangHai}`
+                          : `真元 ${shaZhao.zhenYuanHaoFei} · 蛊方不齐`}
+                      </span>
+                      {yuCe && yuCe.binEGuShu > 0 && (
+                        <span className="block font-mono text-[9px] text-[var(--xian-danger)]">
+                          含 {yuCe.binEGuShu} 只濒饿 · 伤害 ×1.30
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-2 gap-2">

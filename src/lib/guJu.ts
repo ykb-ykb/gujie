@@ -50,6 +50,22 @@ export const GU_JU_PEI_ZHI = {
   KONG_QIAO_JI_CHU_RONG_LIANG: 2,
   /** 每提升一转增加的空窍蛊位（游戏化补全） */
   MEI_ZHUAN_RONG_LIANG: 1,
+  /** 濒饿线：饱食低于此值即濒饿，加伤封顶且杀招反噬陡增（P0-d，游戏化补全） */
+  BIN_E_BAO_SHI_MEN: 15,
+  /** 濒饿加伤倍率上限（P0-d，游戏化补全；DECISIONS P2=C「收益上限受控」） */
+  BIN_E_JIA_SHANG_SHANG_XIAN: 1.3,
+  /** 杀招成功率既有压饿门槛：饱食低于此值每只折减固定概率（既有口径） */
+  SHA_ZHAO_YA_E_BAO_SHI_MEN: 30,
+  /** 每只压饿参与蛊压低的杀招成功率（既有口径，收敛到常量） */
+  SHA_ZHAO_YA_E_CHENG_GONG_LV_CHENG_FA: 0.1,
+  /** 每只濒饿参与蛊额外压低的杀招成功率（P0-d，游戏化补全：陡增的第二段） */
+  BIN_E_CHENG_GONG_LV_CHENG_FA: 0.2,
+  /** 杀招失败基础反噬伤害（既有口径，P0-d 统一收敛到常量） */
+  SHA_ZHAO_FAN_SHI_JI_CHU: 10,
+  /** 每只濒饿参与蛊额外增加的反噬伤害（P0-d，游戏化补全） */
+  BIN_E_FAN_SHI_JIA_SHANG: 10,
+  /** 杀招成功率下限：P0-d 从 0.2 下调，让濒饿「陡增」可观测（游戏化补全） */
+  SHA_ZHAO_CHENG_GONG_LV_XIA_XIAN: 0.05,
 } as const;
 
 /** 局内一只蛊 */
@@ -538,6 +554,30 @@ function guShangHai(gu: GuJuGu): number {
   return Math.max(1, Math.round(jiChu * (gu.daoShang ? 1 - GU_JU_PEI_ZHI.DAO_SHANG_ZHE_SUN : 1)));
 }
 
+/**
+ * 濒饿加伤系数（P0-d，游戏化补全；DECISIONS P2=C「收益上限受控」）。
+ * 杀招/催蛊取参与蛊中「最饿的一只」：饱食 < 15（濒饿）→ ×1.3 封顶，否则 ×1.0。
+ * 加伤与「反噬概率陡增」绑同一阈值，饿到极限才吃得到收益，且收益上限受控。
+ * 纯派生计算，不新增存档字段、不写回状态，旧档天然兼容。
+ */
+export function jiSuanYaEJiaShang(canYuBaoShiDu: number[]): number {
+  if (canYuBaoShiDu.length === 0) return 1;
+  const zuiE = Math.min(...canYuBaoShiDu);
+  return zuiE < GU_JU_PEI_ZHI.BIN_E_BAO_SHI_MEN
+    ? GU_JU_PEI_ZHI.BIN_E_JIA_SHANG_SHANG_XIAN
+    : 1;
+}
+
+/**
+ * 濒饿蛊数量（P0-d，游戏化补全）：饱食 < BIN_E_BAO_SHI_MEN(15) 的参与蛊。
+ * 这是「反噬概率陡增 / 反噬加伤」的唯一触发源，与 <30 的既有成功率折减分开计。
+ */
+export function jiSuanBinEGuShu(canYuBaoShiDu: number[]): number {
+  return canYuBaoShiDu.filter(
+    (bs) => bs < GU_JU_PEI_ZHI.BIN_E_BAO_SHI_MEN,
+  ).length;
+}
+
 /** 催蛊：伤害与真元、该蛊饱食同时结算 */
 export function cuiGu(
   state: GuJuYunZhuan,
@@ -553,7 +593,16 @@ export function cuiGu(
     return { state, msg: `真元不足，催不动${gu.mingCheng}。` };
   }
 
-  const shangHai = Math.max(1, guShangHai(gu) - state.diRen.fangYu);
+  // P0-d（游戏化补全）：压饿催蛊换爆发，战报即时说明收益与代价
+  const jiaShang = jiSuanYaEJiaShang([gu.baoShiDu]);
+  const shangHai = Math.max(
+    1,
+    Math.round(guShangHai(gu) * jiaShang) - state.diRen.fangYu,
+  );
+  const yaEWenAn =
+    jiaShang > 1
+      ? `（压饿换爆发 ×${jiaShang.toFixed(2)}；饱食越低越猛，也越易反噬）`
+      : "";
   const guList = state.guList.map((item, i) =>
     i === idx ? { ...item, baoShiDu: Math.max(0, item.baoShiDu - 5) } : item,
   );
@@ -563,11 +612,58 @@ export function cuiGu(
     guList,
     diRenXueLiang: Math.max(0, state.diRenXueLiang - shangHai),
     zhanBao: [
-      `你催动${gu.mingCheng}，伤敌 ${shangHai}。`,
+      `你催动${gu.mingCheng}，伤敌 ${shangHai}${yaEWenAn}。`,
       ...state.zhanBao,
     ].slice(0, 40),
   };
   return wanJiaDongZuoHou(next, `${gu.mingCheng}伤敌 ${shangHai}`);
+}
+
+/** 杀招预测（P0-d）：UI 与结算同源，避免按钮标注与实际概率/反噬不一致 */
+export interface GuJuShaZhaoYuCe {
+  /** 实际成功率（压饿/濒饿已折减，含下限） */
+  chengGongLv: number;
+  /** 失败时反噬玩家的伤害（濒饿蛊越多越重） */
+  fanShiShangHai: number;
+  /** 成功伤害倍率（仅濒饿时 ×1.3，否则 ×1.0） */
+  jiaShang: number;
+  /** 参与蛊中饱食 <15 的只数 */
+  binEGuShu: number;
+}
+
+/** 杀招预测：蛊方不齐返回 null（UI 据此标「蛊方不齐」） */
+export function yuCeShaZhao(
+  state: GuJuYunZhuan,
+  shaZhaoId: string,
+): GuJuShaZhaoYuCe | null {
+  const shaZhao = GU_JU_SHA_ZHAO.find((item) => item.id === shaZhaoId);
+  if (!shaZhao) return null;
+  const huGu = state.guList.filter((gu) => gu.baoShiDu > 0);
+  const jiEGu = shaZhao.suoXuGuChongIds
+    .map((id) => huGu.find((gu) => gu.guChongId === id))
+    .filter((gu): gu is GuJuGu => Boolean(gu));
+  if (jiEGu.length !== shaZhao.suoXuGuChongIds.length) return null;
+
+  const canYuBaoShi = jiEGu.map((gu) => gu.baoShiDu);
+  // 既有口径：<30 每只 −0.1 成功率；P0-d 追加：濒饿（<15）每只再 −0.2（陡增）
+  const yaEGuShu = canYuBaoShi.filter(
+    (bs) => bs < GU_JU_PEI_ZHI.SHA_ZHAO_YA_E_BAO_SHI_MEN,
+  ).length;
+  const binEGuShu = jiSuanBinEGuShu(canYuBaoShi);
+  const chengGongLv = Math.max(
+    GU_JU_PEI_ZHI.SHA_ZHAO_CHENG_GONG_LV_XIA_XIAN,
+    shaZhao.jiChuChengGongLv -
+      yaEGuShu * GU_JU_PEI_ZHI.SHA_ZHAO_YA_E_CHENG_GONG_LV_CHENG_FA -
+      binEGuShu * GU_JU_PEI_ZHI.BIN_E_CHENG_GONG_LV_CHENG_FA,
+  );
+  return {
+    chengGongLv,
+    fanShiShangHai:
+      GU_JU_PEI_ZHI.SHA_ZHAO_FAN_SHI_JI_CHU +
+      binEGuShu * GU_JU_PEI_ZHI.BIN_E_FAN_SHI_JIA_SHANG,
+    jiaShang: jiSuanYaEJiaShang(canYuBaoShi),
+    binEGuShu,
+  };
 }
 
 /** 杀招：配方齐、真元够才可发；失败反噬参与蛊 */
@@ -579,28 +675,18 @@ export function jieShaZhao(
   if (!state.diRen) return { state, msg: "无战可打。" };
   const shaZhao = GU_JU_SHA_ZHAO.find((item) => item.id === shaZhaoId);
   if (!shaZhao) return { state, msg: "无此杀招。" };
-  const huGu = state.guList.filter((gu) => gu.baoShiDu > 0);
-  const qi = shaZhao.suoXuGuChongIds.every((id) =>
-    huGu.some((gu) => gu.guChongId === id),
-  );
-  if (!qi) return { state, msg: "蛊方不齐，结不成杀招。" };
+  const yuCe = yuCeShaZhao(state, shaZhaoId);
+  if (!yuCe) return { state, msg: "蛊方不齐，结不成杀招。" };
   if (state.zhenYuan < shaZhao.zhenYuanHaoFei) {
     return { state, msg: "真元不足，杀招起不了势。" };
   }
 
-  const jiEGu = shaZhao.suoXuGuChongIds
-    .map((id) => huGu.find((gu) => gu.guChongId === id))
-    .filter((gu): gu is GuJuGu => Boolean(gu));
-  const jiE = jiEGu.filter((gu) => gu.baoShiDu < 30).length;
-  const chengGongLv = Math.max(
-    0.2,
-    shaZhao.jiChuChengGongLv - jiE * 0.1,
-  );
-
-  if (suiJiZhi < chengGongLv) {
+  if (suiJiZhi < yuCe.chengGongLv) {
     const shangHai = Math.max(
       1,
-      Math.round(shaZhao.jiChuShangHai + state.zhuanShu * 8) - state.diRen.fangYu,
+      Math.round(
+        (shaZhao.jiChuShangHai + state.zhuanShu * 8) * yuCe.jiaShang,
+      ) - state.diRen.fangYu,
     );
     const guList = state.guList.map((gu) =>
       shaZhao.suoXuGuChongIds.includes(gu.guChongId)
@@ -613,7 +699,9 @@ export function jieShaZhao(
       guList,
       diRenXueLiang: Math.max(0, state.diRenXueLiang - shangHai),
       zhanBao: [
-        `杀招「${shaZhao.mingCheng}」结成了！${shaZhao.wenAn}伤敌 ${shangHai}。`,
+        `杀招「${shaZhao.mingCheng}」结成了！${shaZhao.wenAn}伤敌 ${shangHai}。${
+          yuCe.jiaShang > 1 ? "（濒饿爆发 ×1.30）" : ""
+        }`,
         ...state.zhanBao,
       ].slice(0, 40),
     };
@@ -625,14 +713,16 @@ export function jieShaZhao(
       ? { ...gu, baoShiDu: Math.max(0, gu.baoShiDu - shaZhao.baoShiHaoFei) }
       : gu,
   );
-  const fanShi = 10;
+  const fanShi = yuCe.fanShiShangHai;
   const next: GuJuYunZhuan = {
     ...state,
     zhenYuan: state.zhenYuan - shaZhao.zhenYuanHaoFei,
     xueLiang: Math.max(0, state.xueLiang - fanShi),
     guList,
     zhanBao: [
-      `杀招未成，蛊力反噬，你受了 ${fanShi} 点伤。`,
+      `杀招未成，蛊力反噬，你受了 ${fanShi} 点伤。${
+        yuCe.binEGuShu > 0 ? `（${yuCe.binEGuShu} 只濒饿蛊反噬更重）` : ""
+      }`,
       ...state.zhanBao,
     ].slice(0, 40),
   };

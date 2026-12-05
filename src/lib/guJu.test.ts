@@ -7,11 +7,13 @@ import {
   chuShiYunZhuan,
   cuiGu,
   fenPeiWeiShi,
+  jiSuanBinEGuShu,
   jiSuanCaiShiFenShu,
   jiSuanKeYangGuShu,
   jiSuanMeiXunXuYaoFen,
   jiSuanRongLiang,
   jiSuanShiXing,
+  jiSuanYaEJiaShang,
   jieShaZhao,
   jieSuanKeTongGuan,
   jieXiYunZhuan,
@@ -21,6 +23,7 @@ import {
   quZaiJieDiRen,
   siWangHuiSu,
   tongJiShiLiao,
+  yuCeShaZhao,
   zhiXingDong,
 } from "@/lib/guJu";
 
@@ -281,6 +284,92 @@ test("杀招：配方齐时成功伤敌，失败则反噬自身", () => {
   const bai = jieShaZhao(state, "sj-yue-shi", 0.99);
   assert.equal(bai.state.diRenXueLiang, state.diRenXueLiang);
   assert.ok(bai.state.xueLiang < state.xueLiang);
+});
+
+test("濒饿加伤边界：<15 才 ×1.3，15 不算濒饿（P0-d）", () => {
+  assert.equal(GU_JU_PEI_ZHI.BIN_E_BAO_SHI_MEN, 15);
+  assert.equal(GU_JU_PEI_ZHI.BIN_E_JIA_SHANG_SHANG_XIAN, 1.3);
+  assert.equal(jiSuanYaEJiaShang([]), 1);
+  assert.equal(jiSuanYaEJiaShang([100]), 1);
+  assert.equal(jiSuanYaEJiaShang([15]), 1, "15 是边界，不算濒饿");
+  assert.equal(jiSuanYaEJiaShang([14]), 1.3);
+  assert.equal(jiSuanYaEJiaShang([90, 10]), 1.3, "取最饿的一只");
+  assert.equal(jiSuanBinEGuShu([15, 14, 30]), 1);
+  assert.equal(jiSuanBinEGuShu([0, 1, 14]), 3);
+});
+
+test("催蛊濒饿换爆发：同蛊饱食 10 比 100 打得更重，战报明示倍率（P0-d）", () => {
+  const diRen = quZaiJieDiRen(4);
+  assert.ok(diRen);
+  const base = kaiZhan(chuShiYunZhuan(), diRen);
+  const gu = base.guList[0];
+  const man = cuiGu(
+    { ...base, guList: base.guList.map((g, i) => (i === 0 ? { ...g, baoShiDu: 100 } : g)) },
+    gu.guChongId,
+  );
+  const e = cuiGu(
+    { ...base, guList: base.guList.map((g, i) => (i === 0 ? { ...g, baoShiDu: 10 } : g)) },
+    gu.guChongId,
+  );
+  const manShang = base.diRenXueLiang - man.state.diRenXueLiang;
+  const eShang = base.diRenXueLiang - e.state.diRenXueLiang;
+  assert.ok(eShang > manShang, `濒饿伤害 ${eShang} 应高于满食 ${manShang}`);
+  assert.ok(man.state.zhanBao.some((line) => /伤敌/.test(line)));
+  assert.ok(e.state.zhanBao.some((line) => /×1\.30/.test(line)));
+});
+
+test("杀招预测与结算同源：濒饿两只成功率 5%、反噬 30、伤害 ×1.3（P0-d）", () => {
+  const diRen = quZaiJieDiRen(4);
+  assert.ok(diRen);
+  const base = kaiZhan(chuShiYunZhuan(), diRen);
+  const binE = {
+    ...base,
+    guList: base.guList.map((g) =>
+      g.guChongId === "yue-guang-gu" || g.guChongId === "jiu-chong"
+        ? { ...g, baoShiDu: 10 }
+        : g,
+    ),
+  };
+  const yuCe = yuCeShaZhao(binE, "sj-yue-shi");
+  assert.ok(yuCe);
+  assert.equal(yuCe.binEGuShu, 2);
+  assert.equal(Math.round(yuCe.chengGongLv * 100), 5, "0.62 − 0.2 − 0.4 触底 0.05");
+  assert.equal(yuCe.fanShiShangHai, 30);
+  assert.equal(yuCe.jiaShang, 1.3);
+
+  // 比预测值小的随机数成功；等于预测值失败（结算与按钮同源）
+  const cheng = jieShaZhao(binE, "sj-yue-shi", yuCe.chengGongLv - 0.001);
+  assert.ok(cheng.state.diRenXueLiang < binE.diRenXueLiang);
+  const bai = jieShaZhao(binE, "sj-yue-shi", yuCe.chengGongLv);
+  assert.equal(bai.state.diRenXueLiang, binE.diRenXueLiang);
+  assert.ok(bai.state.zhanBao.some((line) => /30 点伤/.test(line)));
+
+  // 满食对照：成功率回到基础值，反噬回到 10，伤害不吃 ×1.3
+  const man = kaiZhan(chuShiYunZhuan(), diRen);
+  const manYuCe = yuCeShaZhao(man, "sj-yue-shi");
+  assert.ok(manYuCe);
+  assert.equal(Math.round(manYuCe.chengGongLv * 100), 62);
+  assert.equal(manYuCe.fanShiShangHai, 10);
+  assert.equal(manYuCe.jiaShang, 1);
+  const manHit = jieShaZhao(man, "sj-yue-shi", 0);
+  assert.ok(
+    binE.diRenXueLiang - cheng.state.diRenXueLiang >
+      man.diRenXueLiang - manHit.state.diRenXueLiang,
+  );
+});
+
+test("杀招预测：缺活蛊返回 null，UI 据此标「蛊方不齐」（P0-d）", () => {
+  const diRen = quZaiJieDiRen(4);
+  assert.ok(diRen);
+  const base = kaiZhan(chuShiYunZhuan(), diRen);
+  const queGu = {
+    ...base,
+    guList: base.guList.map((g) =>
+      g.guChongId === "yue-guang-gu" ? { ...g, baoShiDu: 0, binSi: 1 as const } : g,
+    ),
+  };
+  assert.equal(yuCeShaZhao(queGu, "sj-yue-shi"), null);
+  assert.equal(yuCeShaZhao(base, "bu-cun-zai"), null);
 });
 
 test("春秋蝉：死亡回溯保留蛊并扣饱食，充能归零即局终", () => {
