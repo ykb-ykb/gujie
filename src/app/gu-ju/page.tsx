@@ -84,6 +84,12 @@ export default function GuJuPage() {
   }, [yunZhuan]);
 
   const shiLiaoZong = yunZhuan ? tongJiShiLiao(yunZhuan) : 0;
+  // 断粮濒死（P0-c）：饱食归零但未满两旬的蛊，本旬喂回可救
+  const binSiMing = yunZhuan
+    ? yunZhuan.guList
+        .filter((gu) => gu.baoShiDu <= 0 && (gu.binSi ?? 0) < 2)
+        .map((gu) => gu.mingCheng)
+    : [];
 
   function kaiJu() {
     const xin = chuShiYunZhuan();
@@ -121,7 +127,7 @@ export default function GuJuPage() {
     if (!yunZhuan) return;
     setYunZhuan({ ...yunZhuan, jieDuan: "weiShi" });
     setFenPei({});
-    setTiShi("先喂蛊，再走下一旬。饿到 0 的蛊会死。");
+    setTiShi("先喂蛊，再走下一旬。饿到 0 的蛊先濒死，喂回可救；下旬仍饿才死。");
   }
 
   function queRenWeiShi() {
@@ -223,14 +229,14 @@ export default function GuJuPage() {
             一局十二旬，养三只蛊
           </p>
           <p className="font-mono text-[11px] text-[var(--xian-primary)] leading-relaxed mb-3">
-            蛊会饿。每旬你要选一件事做，再决定把有限的食料喂给谁；喂不起的那只，就死在空窍里。
+            蛊会饿。每旬你要选一件事做，再决定把有限的食料喂给谁；饿到 0 的蛊先濒死一旬，下旬还没喂上才死。
           </p>
           <div className="border-t border-[var(--xian-line)] pt-3 space-y-1 mb-4">
             <p className="font-mono text-[10px] text-[var(--xian-muted)]">
               · 30 秒：选觅食/劫掠/静修 → 看蛊的饱食度 → 分配食料
             </p>
             <p className="font-mono text-[10px] text-[var(--xian-muted)]">
-              · 反馈：喂养恢复饱食、断粮陨落；第 4/8/12 旬有灾劫强敌
+              · 反馈：喂养恢复饱食；断粮先濒死一旬、不可出战，再断才陨落；第 4/8/12 旬有灾劫强敌
             </p>
             <p className="font-mono text-[10px] text-[var(--xian-muted)]">
               · 再来一次：春秋蝉回溯三次，死一次只掉蛊的饱食，不掉你的时间
@@ -322,6 +328,11 @@ export default function GuJuPage() {
                   );
                 })}
               </div>
+              {binSiMing.length > 0 && (
+                <p className="font-mono text-[10px] text-[var(--xian-danger)] leading-relaxed mb-2">
+                  濒死：{binSiMing.join("、")} · 不可出战，本旬喂回可救；下旬仍为 0 即死
+                </p>
+              )}
               <div className="space-y-2">
                 <GuButton variant="primary" className="w-full" onClick={() => zhiXing("miShi")}>
                   觅食（稳，得 {miShiFen} 份{caiShiXing}）
@@ -352,9 +363,15 @@ export default function GuJuPage() {
                   余 {shiLiaoLie.map((s) => `${s.xing}${s.shu}`).join(" · ") || "无"}
                 </p>
               </div>
+              {binSiMing.length > 0 && (
+                <p className="font-mono text-[10px] text-[var(--xian-danger)] leading-relaxed mb-2">
+                  濒死：{binSiMing.join("、")} · 本旬喂回可救；下旬仍为 0 即死
+                </p>
+              )}
               <div className="space-y-2 mb-4">
                 {yunZhuan.guList.map((gu) => {
-                  const siLe = gu.baoShiDu <= 0;
+                  const siLe = (gu.binSi ?? 0) >= 2;
+                  const binSi = !siLe && gu.baoShiDu <= 0;
                   const shu = fenPei[gu.guChongId] ?? 0;
                   // 同食性共享一个池子：扣除已分给同食性其它蛊的份数
                   const tongXingYiYong = Object.entries(fenPei).reduce(
@@ -389,6 +406,7 @@ export default function GuJuPage() {
                         <p className="font-mono text-[9px] text-[var(--xian-muted)]">
                           {gu.shiXing} · 饱食 {gu.baoShiDu}
                           {siLe && " · 已陨落"}
+                          {binSi && " · 濒死（喂回可救）"}
                         </p>
                       </div>
                       {!siLe && (
@@ -500,6 +518,7 @@ export default function GuJuPage() {
                     </span>
                     <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
                       饱 {gu.baoShiDu}
+                      {gu.baoShiDu <= 0 && (gu.binSi ?? 0) < 2 ? " · 濒死" : ""}
                     </span>
                   </button>
                 ))}

@@ -59,7 +59,7 @@ test("喂食：只扣对应食性，不溢出上限", () => {
   assert.equal(state.shiLiao[gu.shiXing], before, "原状态不被改写");
 });
 
-test("旬末：每只蛊掉 20 饱食，归零陨落", () => {
+test("旬末：每只蛊掉 20 饱食，归零进入濒死而非当场死（P0-c）", () => {
   const state = chuShiYunZhuan();
   state.guList = state.guList.map((gu, i) =>
     i === 0 ? { ...gu, baoShiDu: 20 } : gu,
@@ -67,7 +67,80 @@ test("旬末：每只蛊掉 20 饱食，归零陨落", () => {
   const { state: next } = jinRuXiaYiXun(state);
   assert.equal(next.xun, 2);
   assert.equal(next.guList[0].baoShiDu, 0);
+  assert.equal(next.guList[0].binSi, 1, "第 1 旬归零只进濒死");
   assert.equal(next.guList[1].baoShiDu, 50);
+  assert.equal(next.guList[1].binSi, 0);
+});
+
+test("断粮濒死边界：0→1 濒死可再撑一旬、1→2 才陨落、终局不提前（P0-c）", () => {
+  const state = chuShiYunZhuan();
+  state.guList = state.guList.map((gu, i) =>
+    i === 0 ? { ...gu, baoShiDu: 20 } : gu,
+  );
+  // 第 1 旬归零：binSi 0 → 1，局仍继续
+  const yi = jinRuXiaYiXun(state);
+  assert.equal(yi.state.guList[0].binSi, 1);
+  assert.notEqual(yi.state.jieDuan, "zhongJu");
+  assert.match(yi.msg, /濒死/);
+  // 濒死蛊不可出战（催蛊无效、不参战）
+  const diRen = quZaiJieDiRen(4);
+  assert.ok(diRen);
+  const zhan = kaiZhan(yi.state, diRen);
+  const blocked = cuiGu(zhan, yi.state.guList[0].guChongId);
+  assert.equal(blocked.state.diRenXueLiang, zhan.diRenXueLiang, "濒死蛊催不动");
+  // 第 2 旬仍为 0：binSi 1 → 2，陨落
+  const er = jinRuXiaYiXun(yi.state);
+  assert.equal(er.state.guList[0].binSi, 2);
+  assert.match(er.msg, /断粮陨落/);
+});
+
+test("濒死喂回可恢复：喂食后 binSi 归零，下旬不再致死（P0-c）", () => {
+  const state = chuShiYunZhuan();
+  const gu = state.guList[1];
+  const binSiTai = {
+    ...state,
+    guList: state.guList.map((g, i) =>
+      i === 1 ? { ...g, baoShiDu: 0, binSi: 1 as const } : g,
+    ),
+  };
+  const wei = fenPeiWeiShi(binSiTai, [{ guChongId: gu.guChongId, fenShu: 2 }]);
+  const weiHou = wei.state.guList[1];
+  assert.ok(weiHou.baoShiDu > 0, "喂回后饱食恢复");
+  assert.equal(weiHou.binSi, 0, "喂回即脱离濒死");
+  assert.match(wei.msg, /脱离濒死/);
+  const xia = jinRuXiaYiXun(wei.state);
+  assert.notEqual(xia.state.guList[1].binSi, 2, "已喂回，不会因上旬归零致死");
+});
+
+test("全员断粮：第 1 旬全濒死不终局，第 2 旬全死才终局（P0-c）", () => {
+  const state = chuShiYunZhuan();
+  state.guList = state.guList.map((gu) => ({ ...gu, baoShiDu: 20 }));
+  const yi = jinRuXiaYiXun(state);
+  assert.ok(yi.state.guList.every((gu) => gu.binSi === 1));
+  assert.notEqual(yi.state.jieDuan, "zhongJu", "濒死不等于死，不能提前终局");
+  const er = jinRuXiaYiXun(yi.state);
+  assert.equal(er.state.jieDuan, "zhongJu");
+  assert.equal(er.state.jieJuLeiXing, "shiBai");
+  assert.match(er.msg, /蛊尽人亡/);
+});
+
+test("旧档缺 binSi 按 0 兼容：饱食 0 的老蛊补濒死而非直接判死（P0-c）", () => {
+  const jiChu = chuShiYunZhuan();
+  const jiuDang = JSON.parse(JSON.stringify(jiChu)) as Record<string, unknown>;
+  jiuDang.guList = (jiChu.guList as unknown as Array<Record<string, unknown>>).map(
+    (g, i) => {
+      const copy = { ...g };
+      delete copy.binSi;
+      if (i === 0) copy.baoShiDu = 0;
+      return copy;
+    },
+  );
+  const parsed = jieXiYunZhuan(jiuDang);
+  assert.ok(parsed);
+  assert.equal(parsed.guList[0].binSi, 0, "旧档缺字段按 0");
+  const { state: next, msg } = jinRuXiaYiXun(parsed);
+  assert.equal(next.guList[0].binSi, 1, "补一旬濒死缓冲");
+  assert.match(msg, /濒死/);
 });
 
 test("食物账口径：每只每旬 0.5 份，2/5/8/10 只分别为 1/2.5/4/5 份（P0-b）", () => {

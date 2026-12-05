@@ -64,6 +64,11 @@ export interface GuJuGu {
   baoShiDu: number;
   /** 春秋蝉回溯留下的道伤（伤害 -10%） */
   daoShang: boolean;
+  /**
+   * 断粮濒死计数（P0-c，可选字段，旧档缺省按 0）：
+   * 0 = 正常；1 = 本旬刚断粮，濒死（不可出战、喂回可恢复）；2 = 连续两旬断粮，已死。
+   */
+  binSi?: 0 | 1 | 2;
 }
 
 /** 局内敌人 */
@@ -193,6 +198,7 @@ function gouZaoGu(guChongId: string): GuJuGu | null {
     shiXing: jiSuanShiXing(gu),
     baoShiDu: 70,
     daoShang: false,
+    binSi: 0,
   };
 }
 
@@ -271,8 +277,9 @@ export function jiSuanKeYangGuShu(fenShu: number): number {
   );
 }
 
+/** 未死的蛊（含断粮濒死）：濒死仍算活蛊，其食性仍算「有蛊要吃」（P0-c） */
 function shenGu(state: GuJuYunZhuan): GuJuGu[] {
-  return state.guList.filter((gu) => gu.baoShiDu > 0);
+  return state.guList.filter((gu) => (gu.binSi ?? 0) < 2);
 }
 
 /** 一份食料只能喂对应食性的蛊；返回新状态与文案 */
@@ -287,17 +294,24 @@ export function fenPeiWeiShi(
   for (const item of fenPei) {
     const fenShu = Math.max(0, Math.floor(item.fenShu) || 0);
     if (fenShu === 0) continue;
-    const gu = guList.find((g) => g.guChongId === item.guChongId && g.baoShiDu > 0);
+    // 濒死（binSi=1）仍可喂回；已死（binSi=2）不可再喂（P0-c）
+    const gu = guList.find((g) => g.guChongId === item.guChongId && (g.binSi ?? 0) < 2);
     if (!gu) continue;
     const keYong = shiLiao[gu.shiXing] ?? 0;
     const shiJi = Math.min(fenShu, keYong, Math.max(0, Math.ceil((100 - gu.baoShiDu) / GU_JU_PEI_ZHI.MEI_FEN_HUI_FU)));
     if (shiJi <= 0) continue;
+    const yuanBinSi = (gu.binSi ?? 0) === 1;
     shiLiao[gu.shiXing] = keYong - shiJi;
     gu.baoShiDu = Math.min(
       100,
       gu.baoShiDu + shiJi * GU_JU_PEI_ZHI.MEI_FEN_HUI_FU,
     );
-    wenAn.push(`${gu.mingCheng}食${shiJi}份${gu.shiXing}，饱食至 ${gu.baoShiDu}`);
+    gu.binSi = 0; // 喂回即脱离濒死（P0-c）
+    wenAn.push(
+      `${gu.mingCheng}食${shiJi}份${gu.shiXing}，饱食至 ${gu.baoShiDu}${
+        yuanBinSi ? "，脱离濒死" : ""
+      }`,
+    );
   }
 
   return {
@@ -306,19 +320,40 @@ export function fenPeiWeiShi(
   };
 }
 
-/** 旬末结算：每只活蛊掉饱食，归零即陨落 */
+/**
+ * 旬末结算（P0-c 断粮濒死）：每只活蛊掉饱食。
+ * 归零不立即死：第 1 旬归零只进濒死（binSi=1，不可出战、可喂回），
+ * 第 2 旬仍为 0 才陨落（binSi=2）。旧档缺 binSi 按 0 兼容。
+ */
 function xunMoXiaoHao(state: GuJuYunZhuan): {
   state: GuJuYunZhuan;
   siWang: string[];
+  binSi: string[];
 } {
   const siWang: string[] = [];
+  const binSi: string[] = [];
   const guList = state.guList.map((gu) => {
-    if (gu.baoShiDu <= 0) return gu;
+    const yuanBinSi = gu.binSi ?? 0;
+    // 已死：保持墓碑，不重复记死
+    if (yuanBinSi >= 2) return gu;
+    if (gu.baoShiDu <= 0) {
+      // 上旬已归零：第二旬仍为 0 → 死；否则记濒死（旧档 binSi=0 + 饱食 0 也走这里）
+      if (yuanBinSi >= 1) {
+        siWang.push(gu.mingCheng);
+        return { ...gu, binSi: 2 as const };
+      }
+      binSi.push(gu.mingCheng);
+      return { ...gu, binSi: 1 as const };
+    }
     const xin = Math.max(0, gu.baoShiDu - GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO);
-    if (xin === 0) siWang.push(gu.mingCheng);
-    return { ...gu, baoShiDu: xin };
+    if (xin === 0) {
+      // 本旬扣到 0：只进濒死，不记死
+      binSi.push(gu.mingCheng);
+      return { ...gu, baoShiDu: 0, binSi: 1 as const };
+    }
+    return { ...gu, baoShiDu: xin, binSi: 0 as const };
   });
-  return { state: { ...state, guList }, siWang };
+  return { state: { ...state, guList }, siWang, binSi };
 }
 
 /** 可执行行动 */
@@ -383,7 +418,8 @@ export function shiFouXiQueShiXing(
   state: GuJuYunZhuan,
   shiXing: GuJuShiXing,
 ): boolean {
-  return !state.guList.some((gu) => gu.baoShiDu > 0 && gu.shiXing === shiXing);
+  // 濒死蛊仍要吃这一口，不能因为饱食归零就判成「无人需要」（P0-c）
+  return !state.guList.some((gu) => (gu.binSi ?? 0) < 2 && gu.shiXing === shiXing);
 }
 
 /** 稀缺食性产量折损系数（游戏化补全） */
@@ -703,9 +739,15 @@ export function siWangHuiSu(
   const kuaiZhao = state.benXunKuaiZhao;
   const guList = (kuaiZhao?.guList ?? state.guList).map((gu) => {
     if (gu.baoShiDu <= 0) return gu;
+    const xinBaoShi = Math.max(
+      0,
+      gu.baoShiDu - GU_JU_PEI_ZHI.HUI_SU_DIAO_BAO_SHI,
+    );
     return {
       ...gu,
-      baoShiDu: Math.max(0, gu.baoShiDu - GU_JU_PEI_ZHI.HUI_SU_DIAO_BAO_SHI),
+      baoShiDu: xinBaoShi,
+      // 回溯扣到 0 也只入濒死，不直接致死（P0-c）
+      binSi: (xinBaoShi === 0 ? 1 : 0) as 0 | 1,
       daoShang: gu.daoShang || suiJiZhi < GU_JU_PEI_ZHI.DAO_SHANG_GAI_LV,
     };
   });
@@ -759,7 +801,7 @@ export function jinRuXiaYiXun(state: GuJuYunZhuan): {
     };
   }
 
-  const { state: xiaoHaoHou, siWang } = xunMoXiaoHao(state);
+  const { state: xiaoHaoHou, siWang, binSi } = xunMoXiaoHao(state);
   const xun = Math.min(GU_JU_PEI_ZHI.ZONG_XUN, state.xun + 1);
   const zaiJie = quZaiJieDiRen(xun);
 
@@ -778,8 +820,12 @@ export function jinRuXiaYiXun(state: GuJuYunZhuan): {
   };
 
   const wenAn: string[] = [];
+  if (binSi.length > 0) {
+    wenAn.push(`濒死：${binSi.join("、")}（不可出战，下旬再断粮即死，喂回可救）`);
+  }
   if (siWang.length > 0) wenAn.push(`断粮陨落：${siWang.join("、")}`);
-  if (xiaoHaoHou.guList.every((gu) => gu.baoShiDu <= 0)) {
+  // 只有连续两旬断粮（binSi=2）才算死透；第 1 旬濒死不终局（P0-c）
+  if (xiaoHaoHou.guList.every((gu) => (gu.binSi ?? 0) >= 2)) {
     next = {
       ...next,
       jieDuan: "zhongJu",
@@ -900,8 +946,12 @@ function guiYiHuaYunZhuan(raw: Record<string, unknown>): GuJuYunZhuan {
   for (const xing of GU_JU_SHI_XING) {
     shiLiao[xing] = Math.max(0, quShu(src[xing], 0));
   }
+  // 蛊：binSi 为 P0-c 新增可选字段，旧档缺省按 0（正常）兼容，不回填真实存档
   const guList = Array.isArray(raw.guList)
-    ? (raw.guList as GuJuGu[]).map((g) => ({ ...g }))
+    ? (raw.guList as GuJuGu[]).map((g) => ({
+        ...g,
+        binSi: (g.binSi === 1 || g.binSi === 2 ? g.binSi : 0) as 0 | 1 | 2,
+      }))
     : [];
   const jieDuan = HE_FA_JIE_DUAN.has(raw.jieDuan as GuJuJieDuan)
     ? (raw.jieDuan as GuJuJieDuan)
