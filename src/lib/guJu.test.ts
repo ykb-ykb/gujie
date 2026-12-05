@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  DANG_QIAN_BAN_BEN,
   GU_JU_PEI_ZHI,
+  GU_JU_SHI_XING,
   chuShiYunZhuan,
   cuiGu,
   fenPeiWeiShi,
@@ -13,6 +15,7 @@ import {
   kaiZhan,
   quZaiJieDiRen,
   siWangHuiSu,
+  tongJiShiLiao,
   zhiXingDong,
 } from "@/lib/guJu";
 
@@ -143,4 +146,70 @@ test("安全读档：坏档返回 null", () => {
   );
   const good = chuShiYunZhuan();
   assert.ok(jieXiYunZhuan(JSON.parse(JSON.stringify(good))));
+});
+
+test("旧档回放：v1 档缺可选/新增字段时归一化补齐，且不改写原档（B4）", () => {
+  const jiChu = chuShiYunZhuan();
+  // 模拟早期 v1 存档：只保留校验必需字段，缺失后加的可选/新增字段
+  const jiuDang: Record<string, unknown> = {
+    banBen: 1,
+    xun: 3,
+    jieDuan: "xuanZe",
+    guList: jiChu.guList.map((g) => ({ ...g })),
+    shiLiao: { 月华: 2 }, // 只存了用到的食性，其余键缺失
+    zhuanShu: 1,
+    xueLiang: 100,
+    xueLiangShangXian: 100,
+    zhenYuan: 8,
+    zhenYuanShangXian: 8,
+    chunQiuChan: 3,
+    diRenXueLiang: 0,
+    // 故意缺：diRen / zhanBao / benXunKuaiZhao / jieJu / jieJuLeiXing
+  };
+  const jieGuo = jieXiYunZhuan(jiuDang);
+  assert.ok(jieGuo);
+  assert.equal(jieGuo.banBen, 1);
+  assert.equal(jieGuo.xun, 3);
+  assert.equal(jieGuo.jieDuan, "xuanZe");
+  assert.equal(jieGuo.jieJuLeiXing, undefined); // 缺省视为失败，兼容旧档
+  assert.equal(jieGuo.diRen, null);
+  assert.deepEqual(jieGuo.zhanBao, []);
+  assert.equal(jieGuo.benXunKuaiZhao, null);
+  assert.equal(jieGuo.jieJu, "");
+  // 食料五键齐全，缺键补 0，不产生 NaN
+  for (const xing of GU_JU_SHI_XING) {
+    assert.equal(typeof jieGuo.shiLiao[xing], "number");
+    assert.ok(Number.isFinite(jieGuo.shiLiao[xing]));
+  }
+  assert.equal(jieGuo.shiLiao.月华, 2);
+  assert.equal(jieGuo.shiLiao.血食, 0);
+  assert.equal(jieGuo.shiLiao.草木, 0);
+  // 下游纯函数可安全消费
+  assert.equal(tongJiShiLiao(jieGuo), 2);
+  // 只读：原档对象未被写入/改写
+  assert.equal("zhanBao" in jiuDang, false);
+  assert.deepEqual(Object.keys(jiuDang.shiLiao as object), ["月华"]);
+});
+
+test("版本迁移骨架：当前仅 v1，未来/非法版本一律拒绝、绝不猜结构（B4）", () => {
+  assert.equal(DANG_QIAN_BAN_BEN, 1);
+  const good = chuShiYunZhuan();
+  // 未来版本档（v2）不得被旧代码误读
+  assert.equal(jieXiYunZhuan({ ...good, banBen: 2 }), null);
+  // 缺版本 / 非法版本 / 小数版本
+  assert.equal(jieXiYunZhuan({ ...good, banBen: undefined }), null);
+  assert.equal(jieXiYunZhuan({ ...good, banBen: 0 }), null);
+  assert.equal(jieXiYunZhuan({ ...good, banBen: "1" }), null);
+  assert.equal(jieXiYunZhuan({ ...good, banBen: 1.5 }), null);
+  // 完整 v1 档 JSON 往返后核心状态不丢失，且食料总量不变
+  const back = jieXiYunZhuan(JSON.parse(JSON.stringify(good)));
+  assert.ok(back);
+  assert.equal(back.xun, good.xun);
+  assert.equal(back.guList.length, good.guList.length);
+  assert.equal(tongJiShiLiao(back), tongJiShiLiao(good));
+  // 归一化幂等：读回再读回一致
+  const twice = jieXiYunZhuan(JSON.parse(JSON.stringify(back)));
+  assert.ok(twice);
+  assert.deepEqual(twice.shiLiao, back.shiLiao);
+  assert.equal(twice.jieJuLeiXing, back.jieJuLeiXing);
 });

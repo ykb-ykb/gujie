@@ -763,11 +763,113 @@ export function tuPo(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } 
   };
 }
 
-/** 安全读档：坏档/旧档返回 null，不抛错、不改写 */
+/**
+ * 存档版本与迁移（B4 · 旧档兼容）
+ * ------------------------------------------------------------------
+ * 当前线上仅 v1。真正把 DANG_QIAN_BAN_BEN 升到 2 之前，必须：
+ *   ① 在 QIAN_YI_BIAO 登记 1→2 迁移器（只为新字段补默认值，绝不改写既有字段）；
+ *   ② 在 guJu.test.ts 增加「旧 v1 档回放」用例；
+ *   ③ 由主控拍板后再改版本号。
+ * 本轮只落地迁移骨架与缺字段归一化，不升版、不改存档格式、不碰玩家数据。
+ */
+export const DANG_QIAN_BAN_BEN = 1 as const;
+
+type QianYiQi = (jiu: Record<string, unknown>) => Record<string, unknown>;
+/** 源版本 → 升到下一版本的迁移器。v2 未启用故为空表；链上缺迁移器时读档一律拒绝。 */
+const QIAN_YI_BIAO: Partial<Record<number, QianYiQi>> = {};
+
+/** 沿版本链把 raw 迁到当前版本；缺/非法/未来版本返回 null，绝不猜测结构或改写用户存档 */
+function qianYiDaoDangQian(raw: Record<string, unknown>): Record<string, unknown> | null {
+  const v0 = raw.banBen;
+  if (
+    typeof v0 !== "number" ||
+    !Number.isInteger(v0) ||
+    v0 < 1 ||
+    v0 > DANG_QIAN_BAN_BEN
+  ) {
+    return null;
+  }
+  let cur = raw;
+  for (let v = v0; v < DANG_QIAN_BAN_BEN; v += 1) {
+    const qi = QIAN_YI_BIAO[v];
+    if (!qi) return null;
+    cur = qi(cur);
+  }
+  return cur;
+}
+
+function quShu(v: unknown, moRen: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : moRen;
+}
+const HE_FA_JIE_DUAN = new Set<GuJuJieDuan>([
+  "xuanZe",
+  "weiShi",
+  "zhanDou",
+  "siWang",
+  "zhongJu",
+]);
+
+/**
+ * 缺字段归一化：以开局默认形状打底，用档中类型合法的字段覆盖，返回全新对象。
+ * 只读、不写入参、不碰 localStorage；新增字段一律在此补默认值
+ * （AGENTS 红线：结构变更只加可选字段，旧档缺字段按空值兼容）。
+ */
+function guiYiHuaYunZhuan(raw: Record<string, unknown>): GuJuYunZhuan {
+  const ji = chuShiYunZhuan();
+  // 食料：五食性缺键补 0，杜绝旧档缺键在下游运算里产生 NaN 污染
+  const shiLiao = kongShiLiao();
+  const src =
+    raw.shiLiao && typeof raw.shiLiao === "object"
+      ? (raw.shiLiao as Record<string, unknown>)
+      : {};
+  for (const xing of GU_JU_SHI_XING) {
+    shiLiao[xing] = Math.max(0, quShu(src[xing], 0));
+  }
+  const guList = Array.isArray(raw.guList)
+    ? (raw.guList as GuJuGu[]).map((g) => ({ ...g }))
+    : [];
+  const jieDuan = HE_FA_JIE_DUAN.has(raw.jieDuan as GuJuJieDuan)
+    ? (raw.jieDuan as GuJuJieDuan)
+    : "xuanZe";
+  const jieJuLeiXing =
+    raw.jieJuLeiXing === "tongGuan" || raw.jieJuLeiXing === "shiBai"
+      ? raw.jieJuLeiXing
+      : undefined;
+  return {
+    banBen: 1,
+    xun: quShu(raw.xun, ji.xun),
+    jieDuan,
+    guList,
+    shiLiao,
+    zhuanShu: quShu(raw.zhuanShu, ji.zhuanShu),
+    xueLiang: quShu(raw.xueLiang, ji.xueLiang),
+    xueLiangShangXian: quShu(raw.xueLiangShangXian, ji.xueLiangShangXian),
+    zhenYuan: quShu(raw.zhenYuan, ji.zhenYuan),
+    zhenYuanShangXian: quShu(raw.zhenYuanShangXian, ji.zhenYuanShangXian),
+    chunQiuChan: quShu(raw.chunQiuChan, ji.chunQiuChan),
+    diRen:
+      raw.diRen && typeof raw.diRen === "object"
+        ? { ...(raw.diRen as GuJuDiRen) }
+        : null,
+    diRenXueLiang: Math.max(0, quShu(raw.diRenXueLiang, 0)),
+    zhanBao: Array.isArray(raw.zhanBao)
+      ? (raw.zhanBao as unknown[]).filter((s): s is string => typeof s === "string")
+      : [],
+    benXunKuaiZhao:
+      raw.benXunKuaiZhao && typeof raw.benXunKuaiZhao === "object"
+        ? { ...(raw.benXunKuaiZhao as GuJuKuaiZhao) }
+        : null,
+    jieJu: typeof raw.jieJu === "string" ? raw.jieJu : "",
+    jieJuLeiXing,
+  };
+}
+
+/** 安全读档：坏档/未知版本返回 null，不抛错、不改写；合法旧档做缺字段归一化 */
 export function jieXiYunZhuan(raw: unknown): GuJuYunZhuan | null {
   if (!raw || typeof raw !== "object") return null;
-  const value = raw as Partial<GuJuYunZhuan>;
-  if (value.banBen !== 1) return null;
+  const yiQian = qianYiDaoDangQian(raw as Record<string, unknown>);
+  if (!yiQian) return null; // 缺版本 / 非法 / 未来版本：按坏档拒绝，不猜测结构
+  const value = yiQian as Partial<GuJuYunZhuan>;
   if (!Array.isArray(value.guList) || value.guList.length === 0) return null;
   if (
     typeof value.xun !== "number" ||
@@ -776,7 +878,7 @@ export function jieXiYunZhuan(raw: unknown): GuJuYunZhuan | null {
   ) {
     return null;
   }
-  return value as GuJuYunZhuan;
+  return guiYiHuaYunZhuan(yiQian);
 }
 
 /** 每旬可用食物总量（UI 速览） */
