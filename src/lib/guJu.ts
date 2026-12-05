@@ -344,26 +344,64 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
   },
 };
 
-/** 行动结算：觅食稳、劫掠险、静修回气但少食 */
+/**
+ * 稀缺食性：空窍里没有活蛊吃这一口。
+ * 原著只写「蛊各有食性」，无产量数值；「无蛊所需的食性更难凑齐、产量更低」为【游戏化补全】。
+ */
+export function shiFouXiQueShiXing(
+  state: GuJuYunZhuan,
+  shiXing: GuJuShiXing,
+): boolean {
+  return !state.guList.some((gu) => gu.baoShiDu > 0 && gu.shiXing === shiXing);
+}
+
+/** 稀缺食性产量折损系数（游戏化补全） */
+const XI_QUE_CHAN_LIANG_XI_SHU = 0.6;
+
+/** 按所选食性折算可得份数：有人吃的食性足量，无人吃的稀缺食性打折 */
+function jiSuanCaiShiFenShu(
+  state: GuJuYunZhuan,
+  jiChu: number,
+  caiShiXing: GuJuShiXing,
+): number {
+  if (jiChu <= 0) return 0;
+  return shiFouXiQueShiXing(state, caiShiXing)
+    ? Math.max(1, Math.floor(jiChu * XI_QUE_CHAN_LIANG_XI_SHU))
+    : jiChu;
+}
+
+/**
+ * 行动结算：觅食稳、劫掠险、静修回气但少食。
+ * 觅食/劫掠可由玩家指定食性（caiShiXing）；未指定时从活蛊食性随机兜底，
+ * 旧的两参调用照常可用（P0-a）。静修固定给主蛊食性 1 份。
+ */
 export function zhiXingDong(
   state: GuJuYunZhuan,
   dongZuo: GuJuDongZuo,
+  caiShiXing?: GuJuShiXing,
   suiJiZhi = Math.random(),
 ): { state: GuJuYunZhuan; msg: string } {
   const shiLiao = { ...state.shiLiao };
   const huGu = shenGu(state);
   const zhuYao = huGu[0]?.shiXing ?? "灵气";
+  // 玩家指定的食性；未指定时从活蛊食性中随机取一个兜底
+  const xuanDing: GuJuShiXing =
+    caiShiXing ??
+    (huGu.length > 0
+      ? huGu[Math.min(huGu.length - 1, Math.floor(suiJiZhi * huGu.length))].shiXing
+      : "灵气");
 
   if (dongZuo === "miShi") {
-    const fen = suiJiZhi < 0.5 ? 2 : 3;
-    shiLiao[zhuYao] += fen;
+    const fen = jiSuanCaiShiFenShu(state, suiJiZhi < 0.5 ? 2 : 3, xuanDing);
+    shiLiao[xuanDing] += fen;
+    const xiQue = shiFouXiQueShiXing(state, xuanDing) ? "（稀缺，产量偏低）" : "";
     return {
       state: {
         ...state,
         shiLiao,
-        zhanBao: [`觅食：在山水间寻得 ${fen} 份${zhuYao}。`, ...state.zhanBao].slice(0, 40),
+        zhanBao: [`觅食：在山水间寻得 ${fen} 份${xuanDing}${xiQue}。`, ...state.zhanBao].slice(0, 40),
       },
-      msg: `觅食得 ${fen} 份${zhuYao}。`,
+      msg: `觅食得 ${fen} 份${xuanDing}。`,
     };
   }
 
@@ -381,20 +419,20 @@ export function zhiXingDong(
     };
   }
 
-  // 劫掠：5~8 份随机食性，但必遇一战
-  const fen = 5 + Math.floor(suiJiZhi * 4);
-  shiLiao[zhuYao] += fen;
+  // 劫掠：5~8 份，但必遇一战
+  const fen = jiSuanCaiShiFenShu(state, 5 + Math.floor(suiJiZhi * 4), xuanDing);
+  shiLiao[xuanDing] += fen;
   const diRen = XIAO_DI_LIST[suiJiZhi < 0.5 ? 0 : 1];
   return {
     state: kaiZhan(
       {
         ...state,
         shiLiao,
-        zhanBao: [`劫掠：夺来 ${fen} 份${zhuYao}，也结了仇。`, ...state.zhanBao].slice(0, 40),
+        zhanBao: [`劫掠：夺来 ${fen} 份${xuanDing}，也结了仇。`, ...state.zhanBao].slice(0, 40),
       },
       diRen,
     ),
-    msg: `劫掠得 ${fen} 份${zhuYao}，被${diRen.mingCheng}截住！`,
+    msg: `劫掠得 ${fen} 份${xuanDing}，被${diRen.mingCheng}截住！`,
   };
 }
 

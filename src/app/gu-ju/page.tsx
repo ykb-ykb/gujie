@@ -9,7 +9,9 @@ import { useXiuShiStore } from "@/store/useXiuShiStore";
 import {
   GU_JU_PEI_ZHI,
   GU_JU_SHA_ZHAO,
+  GU_JU_SHI_XING,
   type GuJuDongZuo,
+  type GuJuShiXing,
   type GuJuYunZhuan,
   chuShiYunZhuan,
   cuiGu,
@@ -19,6 +21,7 @@ import {
   jieXiYunZhuan,
   jinRuXiaYiXun,
   quZaiJieDiRen,
+  shiFouXiQueShiXing,
   shiFouZaiJieXun,
   taoPao,
   tiaoXi,
@@ -47,6 +50,7 @@ export default function GuJuPage() {
   const [fenPei, setFenPei] = useState<ShiLiaoFenPei>({});
   const [tiShi, setTiShi] = useState("");
   const [shouTong, setShouTong] = useState(false);
+  const [caiShiXing, setCaiShiXing] = useState<GuJuShiXing>("灵气");
   const yiJiaZai = useRef(false);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
 
@@ -57,7 +61,11 @@ export default function GuJuPage() {
     try {
       const raw = window.localStorage.getItem(CUN_DANG_JIAN);
       const jieGuo = jieXiYunZhuan(raw ? JSON.parse(raw) : null);
-      if (jieGuo) setYunZhuan(jieGuo);
+      if (jieGuo) {
+        setYunZhuan(jieGuo);
+        const zhuShiXing = jieGuo.guList.find((g) => g.baoShiDu > 0)?.shiXing;
+        if (zhuShiXing) setCaiShiXing(zhuShiXing);
+      }
       setShouTong(window.localStorage.getItem(SHOU_TONG_JIAN) === "1");
     } catch {
       setYunZhuan(null);
@@ -77,7 +85,9 @@ export default function GuJuPage() {
   const shiLiaoZong = yunZhuan ? tongJiShiLiao(yunZhuan) : 0;
 
   function kaiJu() {
-    setYunZhuan(chuShiYunZhuan());
+    const xin = chuShiYunZhuan();
+    setYunZhuan(xin);
+    setCaiShiXing(xin.guList[0]?.shiXing ?? "灵气");
     setFenPei({});
     setTiShi("");
   }
@@ -95,7 +105,7 @@ export default function GuJuPage() {
 
   function zhiXing(dongZuo: GuJuDongZuo) {
     if (!yunZhuan) return;
-    const jieGuo = zhiXingDong(yunZhuan, dongZuo);
+    const jieGuo = zhiXingDong(yunZhuan, dongZuo, caiShiXing);
     // 未遇敌则直接进入分配食料；遇敌则先打
     const xiaYiBu =
       jieGuo.state.jieDuan === "xuanZe"
@@ -266,18 +276,45 @@ export default function GuJuPage() {
           {/* 行动选择 */}
           {yunZhuan.jieDuan === "xuanZe" && (
             <GuCard className="p-4">
-              <p className="title-serif text-sm text-[var(--xian-gold)] mb-3">
+              <p className="title-serif text-sm text-[var(--xian-gold)] mb-2">
                 第 {yunZhuan.xun} 旬 · 这一旬做什么
               </p>
+              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">
+                先选食性：觅食/劫掠只捞这一口；紧缺的食性产量更低
+              </p>
+              <div className="grid grid-cols-5 gap-1 mb-3">
+                {GU_JU_SHI_XING.map((xing) => {
+                  const xiQue = shiFouXiQueShiXing(yunZhuan, xing);
+                  const xuan = caiShiXing === xing;
+                  return (
+                    <button
+                      key={xing}
+                      onClick={() => setCaiShiXing(xing)}
+                      className={`border py-1 text-center font-mono text-[10px] transition-colors ${
+                        xuan
+                          ? "border-[var(--xian-gold)] text-[var(--xian-gold)]"
+                          : "border-[var(--xian-line)] text-[var(--xian-muted)]"
+                      }`}
+                    >
+                      {xing}
+                      {xiQue && (
+                        <span className="block text-[8px] text-[var(--xian-danger)]">
+                          稀缺
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="space-y-2">
                 <GuButton variant="primary" className="w-full" onClick={() => zhiXing("miShi")}>
-                  觅食（稳，得 2~3 份）
+                  觅食（稳，得 2~3 份{caiShiXing}）
                 </GuButton>
                 <GuButton variant="blood" className="w-full" onClick={() => zhiXing("jieLue")}>
-                  劫掠（险，得 5~8 份，必遇敌）
+                  劫掠（险，得 5~8 份{caiShiXing}，必遇敌）
                 </GuButton>
                 <GuButton variant="ghost" className="w-full" onClick={() => zhiXing("jingXiu")}>
-                  静修（回气血，只得 1 份）
+                  静修（回气血，只给主蛊 1 份）
                 </GuButton>
                 {shiFouZaiJieXun(yunZhuan.xun) && (
                   <p className="font-mono text-[10px] text-[var(--xian-danger)] text-center">

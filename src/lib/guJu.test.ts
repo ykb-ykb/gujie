@@ -68,11 +68,64 @@ test("旬末：每只蛊掉 20 饱食，归零陨落", () => {
 
 test("觅食加食料；劫掠必入战斗", () => {
   const state = chuShiYunZhuan();
-  const miShi = zhiXingDong(state, "miShi", 0.9);
+  const miShi = zhiXingDong(state, "miShi", undefined, 0.9);
   assert.equal(miShi.state.jieDuan, "xuanZe");
-  const jieLue = zhiXingDong(state, "jieLue", 0.9);
+  const jieLue = zhiXingDong(state, "jieLue", undefined, 0.9);
   assert.equal(jieLue.state.jieDuan, "zhanDou");
   assert.ok(jieLue.state.diRen);
+});
+
+test("食性选择：觅食/劫掠落在指定食性，月华可由玩家主动补充（P0-a）", () => {
+  const state = chuShiYunZhuan();
+  const before = state.shiLiao.月华;
+
+  const miShi = zhiXingDong(state, "miShi", "月华", 0.1);
+  assert.ok(miShi.state.shiLiao.月华 > before, "觅食可选月华");
+  for (const xing of GU_JU_SHI_XING) {
+    if (xing === "月华") continue;
+    assert.equal(miShi.state.shiLiao[xing], state.shiLiao[xing], `其它食性不应变动：${xing}`);
+  }
+
+  const jieLue = zhiXingDong(state, "jieLue", "月华", 0.1);
+  assert.ok(jieLue.state.shiLiao.月华 > before, "劫掠可选月华");
+  assert.equal(jieLue.state.jieDuan, "zhanDou");
+});
+
+test("食性选择：未指定时从活蛊食性随机兜底，旧两参调用不崩（P0-a）", () => {
+  const state = chuShiYunZhuan();
+  const huoShiXing = new Set(
+    state.guList.filter((g) => g.baoShiDu > 0).map((g) => g.shiXing),
+  );
+  for (const s of [0, 0.3, 0.7, 0.99]) {
+    const r = zhiXingDong(state, "miShi", undefined, s);
+    const zengJia = GU_JU_SHI_XING.filter(
+      (xing) => r.state.shiLiao[xing] > state.shiLiao[xing],
+    );
+    assert.equal(zengJia.length, 1, "只增加一种食性");
+    assert.ok(huoShiXing.has(zengJia[0]), "兜底食性必须来自活蛊");
+  }
+  // 旧的两参调用（不传食性、不传随机数）照常可用
+  const old = zhiXingDong(state, "miShi");
+  assert.equal(old.state.jieDuan, "xuanZe");
+});
+
+test("稀缺食性产量更低：无活蛊所需的食性打折、仍至少 1 份（P0-a）", () => {
+  const state = chuShiYunZhuan();
+  // 月光蛊吃月华 → 正常；石食无任何活蛊需要 → 稀缺
+  const you = zhiXingDong(state, "miShi", "月华", 0.9);
+  const que = zhiXingDong(state, "miShi", "石食", 0.9);
+  const youFen = you.state.shiLiao.月华 - state.shiLiao.月华;
+  const queFen = que.state.shiLiao.石食 - state.shiLiao.石食;
+  assert.ok(queFen < youFen, `稀缺(${queFen}) 应少于正常(${youFen})`);
+  assert.ok(queFen >= 1);
+});
+
+test("静修：固定给主蛊食性 1 份，指定食性不生效（P0-a）", () => {
+  const state = chuShiYunZhuan();
+  const zhu = state.guList[0].shiXing;
+  const r = zhiXingDong(state, "jingXiu", "月华", 0.5);
+  assert.equal(r.state.shiLiao[zhu] - state.shiLiao[zhu], 1);
+  assert.equal(r.state.shiLiao.月华, state.shiLiao.月华);
 });
 
 test("催蛊：扣真元与该蛊饱食，敌人掉血；真元不足时拒绝", () => {
