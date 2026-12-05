@@ -1,0 +1,542 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import GuCard from "@/components/GuCard";
+import GuButton from "@/components/GuButton";
+import DiBuDaoHang from "@/components/DiBuDaoHang";
+import { useXiuShiStore } from "@/store/useXiuShiStore";
+import {
+  GU_JU_PEI_ZHI,
+  GU_JU_SHA_ZHAO,
+  type GuJuDongZuo,
+  type GuJuYunZhuan,
+  chuShiYunZhuan,
+  cuiGu,
+  fenPeiWeiShi,
+  jieShaZhao,
+  jieSuanKeTongGuan,
+  jieXiYunZhuan,
+  jinRuXiaYiXun,
+  quZaiJieDiRen,
+  shiFouZaiJieXun,
+  taoPao,
+  tiaoXi,
+  tongJiShiLiao,
+  tuPo,
+  zhiXingDong,
+} from "@/lib/guJu";
+
+/**
+ * 蛊局 —— 养蛊·饥饿 Roguelite（网页先行版）
+ *
+ * 一局十二旬：选行动 → 分配食料 → 遇劫开战 → 蛊会饿死 → 春秋蝉回溯。
+ * 所有数值均为【游戏化补全】，原著依据为「蛊有食性、会反噬、杀招需多蛊配合、春秋蝉可回溯」。
+ * 局内状态只存在浏览器本地独立键，不读写玩家存档里的蛊与资源。
+ */
+
+const CUN_DANG_JIAN = "gujie-gu-ju-v1";
+const SHOU_TONG_JIAN = "gujie-gu-ju-shou-tong";
+
+interface ShiLiaoFenPei {
+  [guChongId: string]: number;
+}
+
+export default function GuJuPage() {
+  const [yunZhuan, setYunZhuan] = useState<GuJuYunZhuan | null>(null);
+  const [fenPei, setFenPei] = useState<ShiLiaoFenPei>({});
+  const [tiShi, setTiShi] = useState("");
+  const [shouTong, setShouTong] = useState(false);
+  const yiJiaZai = useRef(false);
+  const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
+
+  // 读档：只读独立本地键，坏档直接丢弃，不触碰玩家存档
+  useEffect(() => {
+    if (yiJiaZai.current) return;
+    yiJiaZai.current = true;
+    try {
+      const raw = window.localStorage.getItem(CUN_DANG_JIAN);
+      const jieGuo = jieXiYunZhuan(raw ? JSON.parse(raw) : null);
+      if (jieGuo) setYunZhuan(jieGuo);
+      setShouTong(window.localStorage.getItem(SHOU_TONG_JIAN) === "1");
+    } catch {
+      setYunZhuan(null);
+    }
+  }, []);
+
+  // 存档：每次状态变化写回独立键
+  useEffect(() => {
+    if (!yunZhuan) return;
+    try {
+      window.localStorage.setItem(CUN_DANG_JIAN, JSON.stringify(yunZhuan));
+    } catch {
+      /* 本地空间不足时静默，不影响本局继续 */
+    }
+  }, [yunZhuan]);
+
+  const shiLiaoZong = yunZhuan ? tongJiShiLiao(yunZhuan) : 0;
+
+  function kaiJu() {
+    setYunZhuan(chuShiYunZhuan());
+    setFenPei({});
+    setTiShi("");
+  }
+
+  function chongZhuan() {
+    setYunZhuan(null);
+    setFenPei({});
+    setTiShi("");
+    try {
+      window.localStorage.removeItem(CUN_DANG_JIAN);
+    } catch {
+      /* 忽略 */
+    }
+  }
+
+  function zhiXing(dongZuo: GuJuDongZuo) {
+    if (!yunZhuan) return;
+    const jieGuo = zhiXingDong(yunZhuan, dongZuo);
+    // 未遇敌则直接进入分配食料；遇敌则先打
+    const xiaYiBu =
+      jieGuo.state.jieDuan === "xuanZe"
+        ? { ...jieGuo.state, jieDuan: "weiShi" as const }
+        : jieGuo.state;
+    setYunZhuan(xiaYiBu);
+    setTiShi(jieGuo.msg);
+    if (xiaYiBu.jieDuan === "weiShi") setFenPei({});
+  }
+
+  function jinRuWeiShi() {
+    if (!yunZhuan) return;
+    setYunZhuan({ ...yunZhuan, jieDuan: "weiShi" });
+    setFenPei({});
+    setTiShi("先喂蛊，再走下一旬。饿到 0 的蛊会死。");
+  }
+
+  function queRenWeiShi() {
+    if (!yunZhuan) return;
+    const fenPeiLie = Object.entries(fenPei).map(([guChongId, fenShu]) => ({
+      guChongId,
+      fenShu,
+    }));
+    const jieGuo = fenPeiWeiShi(yunZhuan, fenPeiLie);
+    const xiaYiXun = jinRuXiaYiXun(jieGuo.state);
+    setYunZhuan(xiaYiXun.state);
+    setFenPei({});
+    setTiShi(`${jieGuo.msg} ${xiaYiXun.msg}`);
+  }
+
+  function zhanDouDongZuo(dongZuo: "cuiGu" | "shaZhao" | "tiaoXi" | "taoPao", id?: string) {
+    if (!yunZhuan) return;
+    let jieGuo;
+    if (dongZuo === "cuiGu" && id) jieGuo = cuiGu(yunZhuan, id);
+    else if (dongZuo === "shaZhao" && id) jieGuo = jieShaZhao(yunZhuan, id);
+    else if (dongZuo === "tiaoXi") jieGuo = tiaoXi(yunZhuan);
+    else jieGuo = taoPao(yunZhuan);
+    setYunZhuan(jieGuo.state);
+    setTiShi(jieGuo.msg);
+    if (jieGuo.state.jieDuan === "weiShi") {
+      setFenPei({});
+      setTiShi(`${jieGuo.msg}。先分配食料，再进下一旬。`);
+    }
+  }
+
+  const keTongGuan = yunZhuan ? jieSuanKeTongGuan(yunZhuan) : false;
+
+  // 首通奖励只发一次；重复通关不再产元石，避免刷子
+  useEffect(() => {
+    if (!keTongGuan || shouTong) return;
+    try {
+      window.localStorage.setItem(SHOU_TONG_JIAN, "1");
+    } catch {
+      /* 忽略 */
+    }
+    setShouTong(true);
+    updateXiuShi({ yuanShi: useXiuShiStore.getState().xiuShi.yuanShi + 30 });
+  }, [keTongGuan, shouTong, updateXiuShi]);
+
+  function huiSuHouJiXu() {
+    if (!yunZhuan) return;
+    // 死在本旬灾劫手里的，回溯后还要把这场灾劫打完
+    if (yunZhuan.diRen) {
+      setYunZhuan({ ...yunZhuan, jieDuan: "zhanDou" });
+      setTiShi("灾劫未过，再战。");
+      return;
+    }
+    setYunZhuan({ ...yunZhuan, jieDuan: "weiShi" });
+    setFenPei({});
+  }
+
+  const shiLiaoLie = useMemo(() => {
+    if (!yunZhuan) return [];
+    return (Object.keys(yunZhuan.shiLiao) as Array<keyof typeof yunZhuan.shiLiao>)
+      .filter((xing) => yunZhuan.shiLiao[xing] > 0)
+      .map((xing) => ({ xing, shu: yunZhuan.shiLiao[xing] }));
+  }, [yunZhuan]);
+
+  return (
+    <div className="min-h-screen pb-28 px-4 pt-6 max-w-md mx-auto">
+      <div className="flex items-center justify-between mb-4">
+        <Link
+          href="/shen-shi-zhong-shu"
+          className="font-mono text-[10px] text-[var(--xian-muted)] hover:text-[var(--xian-primary)]"
+        >
+          ‹ 回神识中枢
+        </Link>
+        <h1 className="title-serif text-lg text-[var(--xian-gold)] tracking-widest">
+          蛊局
+        </h1>
+        <span className="font-mono text-[10px] text-[var(--xian-muted)]">
+          {yunZhuan ? `${yunZhuan.xun}/${GU_JU_PEI_ZHI.ZONG_XUN} 旬` : "未开局"}
+        </span>
+      </div>
+
+      {!yunZhuan && (
+        <GuCard variant="gold" className="p-5">
+          <p className="title-serif text-base text-[var(--xian-gold)] mb-2 tracking-wider">
+            一局十二旬，养三只蛊
+          </p>
+          <p className="font-mono text-[11px] text-[var(--xian-primary)] leading-relaxed mb-3">
+            蛊会饿。每旬你要选一件事做，再决定把有限的食料喂给谁；喂不起的那只，就死在空窍里。
+          </p>
+          <div className="border-t border-[var(--xian-line)] pt-3 space-y-1 mb-4">
+            <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+              · 30 秒：选觅食/劫掠/静修 → 看蛊的饱食度 → 分配食料
+            </p>
+            <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+              · 反馈：喂养恢复饱食、断粮陨落；第 4/8/12 旬有灾劫强敌
+            </p>
+            <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+              · 再来一次：春秋蝉回溯三次，死一次只掉蛊的饱食，不掉你的时间
+            </p>
+            <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+              · 原著依据：蛊有食性、会反噬；杀招为多蛊配合；春秋蝉可回溯。
+              饱食度/真元/伤害数值为游戏化补全。
+            </p>
+          </div>
+          <GuButton variant="gold" className="w-full" onClick={kaiJu}>
+            开始蛊局
+          </GuButton>
+          {shouTong && (
+            <p className="font-mono text-[10px] text-[var(--xian-gold)] text-center mt-3">
+              已通关过一次：首通元石奖励不再重复发放。
+            </p>
+          )}
+        </GuCard>
+      )}
+
+      {yunZhuan && (
+        <div className="space-y-3">
+          {/* 顶部状态 */}
+          <GuCard className="p-3">
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div>
+                <p className="font-mono text-[9px] text-[var(--xian-muted)]">转数</p>
+                <p className="font-mono text-sm text-[var(--xian-gold)]">
+                  {yunZhuan.zhuanShu}
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-[9px] text-[var(--xian-muted)]">气血</p>
+                <p className="font-mono text-sm text-[var(--xian-danger)]">
+                  {yunZhuan.xueLiang}/{yunZhuan.xueLiangShangXian}
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-[9px] text-[var(--xian-muted)]">食料</p>
+                <p className="font-mono text-sm text-[var(--xian-primary)]">
+                  {shiLiaoZong}
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-[9px] text-[var(--xian-muted)]">春秋蝉</p>
+                <p className="font-mono text-sm text-[var(--xian-gold)]">
+                  {yunZhuan.chunQiuChan}
+                </p>
+              </div>
+            </div>
+          </GuCard>
+
+          {tiShi && (
+            <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed px-1">
+              {tiShi}
+            </p>
+          )}
+
+          {/* 行动选择 */}
+          {yunZhuan.jieDuan === "xuanZe" && (
+            <GuCard className="p-4">
+              <p className="title-serif text-sm text-[var(--xian-gold)] mb-3">
+                第 {yunZhuan.xun} 旬 · 这一旬做什么
+              </p>
+              <div className="space-y-2">
+                <GuButton variant="primary" className="w-full" onClick={() => zhiXing("miShi")}>
+                  觅食（稳，得 2~3 份）
+                </GuButton>
+                <GuButton variant="blood" className="w-full" onClick={() => zhiXing("jieLue")}>
+                  劫掠（险，得 5~8 份，必遇敌）
+                </GuButton>
+                <GuButton variant="ghost" className="w-full" onClick={() => zhiXing("jingXiu")}>
+                  静修（回气血，只得 1 份）
+                </GuButton>
+                {shiFouZaiJieXun(yunZhuan.xun) && (
+                  <p className="font-mono text-[10px] text-[var(--xian-danger)] text-center">
+                    本旬灾劫：{quZaiJieDiRen(yunZhuan.xun)?.mingCheng} 必至
+                  </p>
+                )}
+              </div>
+            </GuCard>
+          )}
+
+          {/* 分配食料 */}
+          {yunZhuan.jieDuan === "weiShi" && (
+            <GuCard className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <p className="title-serif text-sm text-[var(--xian-gold)]">
+                  分配食料
+                </p>
+                <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+                  余 {shiLiaoLie.map((s) => `${s.xing}${s.shu}`).join(" · ") || "无"}
+                </p>
+              </div>
+              <div className="space-y-2 mb-4">
+                {yunZhuan.guList.map((gu) => {
+                  const siLe = gu.baoShiDu <= 0;
+                  const shu = fenPei[gu.guChongId] ?? 0;
+                  // 同食性共享一个池子：扣除已分给同食性其它蛊的份数
+                  const tongXingYiYong = Object.entries(fenPei).reduce(
+                    (sum, [id, n]) =>
+                      id !== gu.guChongId &&
+                      yunZhuan.guList.find((g) => g.guChongId === id)?.shiXing === gu.shiXing
+                        ? sum + n
+                        : sum,
+                    0,
+                  );
+                  const keYong = Math.max(
+                    0,
+                    (yunZhuan.shiLiao[gu.shiXing] ?? 0) - tongXingYiYong,
+                  );
+                  const xuYao = Math.max(
+                    0,
+                    Math.ceil((100 - gu.baoShiDu) / GU_JU_PEI_ZHI.MEI_FEN_HUI_FU),
+                  );
+                  const shangXian = Math.min(keYong, xuYao);
+                  return (
+                    <div
+                      key={gu.guChongId}
+                      className="flex items-center justify-between border border-[var(--xian-line)] px-2 py-1.5"
+                    >
+                      <div>
+                        <p className="font-mono text-[11px] text-[var(--xian-primary)]">
+                          {gu.mingCheng}
+                          {gu.daoShang && (
+                            <span className="text-[var(--xian-danger)]"> · 道伤</span>
+                          )}
+                        </p>
+                        <p className="font-mono text-[9px] text-[var(--xian-muted)]">
+                          {gu.shiXing} · 饱食 {gu.baoShiDu}
+                          {siLe && " · 已陨落"}
+                        </p>
+                      </div>
+                      {!siLe && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            className="w-6 h-6 border border-[var(--xian-line)] font-mono text-xs text-[var(--xian-primary)]"
+                            onClick={() =>
+                              setFenPei((prev) => ({
+                                ...prev,
+                                [gu.guChongId]: Math.max(0, (prev[gu.guChongId] ?? 0) - 1),
+                              }))
+                            }
+                          >
+                            −
+                          </button>
+                          <span className="font-mono text-xs w-5 text-center text-[var(--xian-gold)]">
+                            {shu}
+                          </span>
+                          <button
+                            className="w-6 h-6 border border-[var(--xian-line)] font-mono text-xs text-[var(--xian-primary)] disabled:opacity-30"
+                            disabled={shu >= shangXian}
+                            onClick={() =>
+                              setFenPei((prev) => ({
+                                ...prev,
+                                [gu.guChongId]: (prev[gu.guChongId] ?? 0) + 1,
+                              }))
+                            }
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <GuButton variant="gold" className="w-full" onClick={queRenWeiShi}>
+                确认喂食，进入下一旬
+              </GuButton>
+              {yunZhuan.xun % 4 === 0 &&
+                yunZhuan.jieDuan === "weiShi" &&
+                yunZhuan.zhuanShu < GU_JU_PEI_ZHI.ZUI_GAO_ZHUAN && (
+                  <GuButton
+                    variant="ghost"
+                    className="w-full mt-2"
+                    onClick={() => {
+                      const jieGuo = tuPo(yunZhuan);
+                      setYunZhuan(jieGuo.state);
+                      setTiShi(jieGuo.msg);
+                    }}
+                  >
+                    借灾劫之势突破（转数 +1，气血真元上限提升，两只蛊各掉 20 饱食）
+                  </GuButton>
+                )}
+              <p className="font-mono text-[9px] text-[var(--xian-muted)] text-center mt-2">
+                一份食料 +{GU_JU_PEI_ZHI.MEI_FEN_HUI_FU} 饱食；旬末每只蛊 −{GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO}
+              </p>
+            </GuCard>
+          )}
+
+          {/* 战斗 */}
+          {yunZhuan.jieDuan === "zhanDou" && yunZhuan.diRen && (
+            <GuCard variant="blood" className="p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="title-serif text-sm text-[var(--xian-danger)]">
+                  {yunZhuan.diRen.mingCheng}
+                </p>
+                <p className="font-mono text-[10px] text-[var(--xian-muted)]">
+                  敌血 {yunZhuan.diRenXueLiang}/{yunZhuan.diRen.xueLiang}
+                </p>
+              </div>
+              <p className="font-mono text-[10px] text-[var(--xian-muted)] mb-2">
+                意图：{yunZhuan.diRen.yiTu}
+              </p>
+              <p className="font-mono text-[10px] text-[var(--xian-primary)] mb-2">
+                真元 {yunZhuan.zhenYuan}/{yunZhuan.zhenYuanShangXian} · 气血{" "}
+                {yunZhuan.xueLiang}/{yunZhuan.xueLiangShangXian}
+              </p>
+
+              <div className="border border-[var(--xian-line)] p-2 mb-3 max-h-40 overflow-y-auto space-y-1">
+                {yunZhuan.zhanBao.slice(0, 8).map((line, i) => (
+                  <p
+                    key={`${i}-${line.slice(0, 6)}`}
+                    className={`font-mono text-[10px] leading-relaxed ${
+                      i === 0 ? "text-[var(--xian-gold)]" : "text-[var(--xian-muted)]"
+                    }`}
+                  >
+                    · {line}
+                  </p>
+                ))}
+              </div>
+
+              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">催蛊</p>
+              <div className="grid grid-cols-3 gap-2 mb-3">
+                {yunZhuan.guList.map((gu) => (
+                  <button
+                    key={gu.guChongId}
+                    disabled={gu.baoShiDu <= 0}
+                    onClick={() => zhanDouDongZuo("cuiGu", gu.guChongId)}
+                    className={`border px-1 py-2 text-center transition-colors ${
+                      gu.baoShiDu <= 0
+                        ? "border-[var(--xian-line)] opacity-30"
+                        : "border-[var(--xian-line)] hover:border-[var(--xian-gold)]"
+                    }`}
+                  >
+                    <span className="block font-mono text-[10px] text-[var(--xian-primary)]">
+                      {gu.mingCheng}
+                    </span>
+                    <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
+                      饱 {gu.baoShiDu}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">杀招</p>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {GU_JU_SHA_ZHAO.map((shaZhao) => (
+                  <button
+                    key={shaZhao.id}
+                    onClick={() => zhanDouDongZuo("shaZhao", shaZhao.id)}
+                    className="border border-[var(--xian-line)] px-1 py-2 text-center hover:border-[var(--xian-danger)]"
+                  >
+                    <span className="block font-mono text-[10px] text-[var(--xian-danger)]">
+                      {shaZhao.mingCheng}
+                    </span>
+                    <span className="block font-mono text-[9px] text-[var(--xian-muted)]">
+                      真元 {shaZhao.zhenYuanHaoFei} · 成功率{" "}
+                      {Math.round(shaZhao.jiChuChengGongLv * 100)}%
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <GuButton variant="ghost" size="sm" onClick={() => zhanDouDongZuo("tiaoXi")}>
+                  调息回元
+                </GuButton>
+                <GuButton variant="ghost" size="sm" onClick={() => zhanDouDongZuo("taoPao")}>
+                  遁走
+                </GuButton>
+              </div>
+            </GuCard>
+          )}
+
+          {/* 春秋蝉回溯 */}
+          {yunZhuan.jieDuan === "siWang" && (
+            <GuCard variant="gold" className="p-5">
+              <p className="title-serif text-base text-[var(--xian-gold)] mb-2">
+                春秋蝉振翅
+              </p>
+              <p className="font-mono text-[11px] text-[var(--xian-primary)] leading-relaxed mb-4">
+                你被拽回这一旬的开头。蛊各掉 {GU_JU_PEI_ZHI.HUI_SU_DIAO_BAO_SHI} 饱食，有的还带了道伤。
+                还剩 {yunZhuan.chunQiuChan} 次回溯。
+              </p>
+              <GuButton variant="gold" className="w-full" onClick={huiSuHouJiXu}>
+                重新分配食料
+              </GuButton>
+            </GuCard>
+          )}
+
+          {/* 局终 / 通关 */}
+          {yunZhuan.jieDuan === "zhongJu" && (
+            <GuCard variant={keTongGuan ? "gold" : "blood"} className="p-5">
+              <p
+                className={`title-serif text-base mb-2 ${
+                  keTongGuan ? "text-[var(--xian-gold)]" : "text-[var(--xian-danger)]"
+                }`}
+              >
+                {keTongGuan ? "十二旬已过" : "这一世到此为止"}
+              </p>
+              <p className="font-mono text-[11px] text-[var(--xian-primary)] leading-relaxed mb-2">
+                {yunZhuan.jieJu || "蛊尽人亡。"}
+              </p>
+              {keTongGuan && (
+                <p className="font-mono text-[10px] text-[var(--xian-gold)] mb-3">
+                  {shouTong ? "首通元石已领过，重复通关不再发放。" : "首通元石 +30 已入账。"}
+                </p>
+              )}
+              <GuButton variant="gold" className="w-full mb-2" onClick={kaiJu}>
+                再开一局
+              </GuButton>
+              <GuButton variant="ghost" className="w-full" onClick={chongZhuan}>
+                回到蛊局首页
+              </GuButton>
+            </GuCard>
+          )}
+
+          {/* 底部操作 */}
+          {yunZhuan.jieDuan === "xuanZe" && (
+            <button
+              className="w-full font-mono text-[10px] text-[var(--xian-muted)] underline"
+              onClick={chongZhuan}
+            >
+              放弃本局（清除本地进度，不影响存档）
+            </button>
+          )}
+        </div>
+      )}
+
+      <DiBuDaoHang />
+    </div>
+  );
+}

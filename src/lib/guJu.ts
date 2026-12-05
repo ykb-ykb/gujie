@@ -1,0 +1,785 @@
+/**
+ * 蛊局 —— 「养蛊·饥饿」Roguelite 内核（纯规则，可单测）
+ *
+ * 设计来源：协同区两份方案（WorkBuddy 卡牌 Roguelite v1 + DSH 立项书）合并取舍：
+ *   - 一局 = 一个区域 = 12 旬（网页版压到 10~15 分钟，Steam 版再扩三区域）
+ *   - 每旬：选行动 → 结算 → 分配食料（批量一次，不做重复点击）
+ *   - 蛊有食性与饱食度，饿到 0 会陨落；变强（多养蛊/升转）＝更缺粮
+ *   - 战斗内结杀招是赌博，失败反噬饱食；春秋蝉回溯回本旬起点，代价落在蛊身上
+ *
+ * 原著依据：蛊各有食性、会反噬、杀招为多蛊配合、春秋蝉可回溯且代价巨大。
+ * 所有量化数值（饱食度、真元、伤害）均为【游戏化补全】，不编造章节。
+ *
+ * 纯函数：不读 localStorage、不碰 store，页面只负责持久化与渲染。
+ */
+
+import { guChongList } from "@/data/mock";
+import type { GuChong } from "@/types/guChong";
+
+/** 食性五类：同流派食性相近（原著蛊食聚合抽象，游戏化补全） */
+export type GuJuShiXing = "血食" | "月华" | "草木" | "石食" | "灵气";
+
+export const GU_JU_SHI_XING: GuJuShiXing[] = [
+  "血食",
+  "月华",
+  "草木",
+  "石食",
+  "灵气",
+];
+
+export const GU_JU_PEI_ZHI = {
+  /** 一局总旬数 */
+  ZONG_XUN: 12,
+  /** 每旬每只凡蛊消耗饱食 */
+  MEI_XUN_XIAO_HAO: 20,
+  /** 一份食料恢复饱食 */
+  MEI_FEN_HUI_FU: 40,
+  /** 春秋蝉初始充能 */
+  CHUN_QIU_CHAN_CHONG_NENG: 3,
+  /** 回溯时每只蛊额外掉饱食 */
+  HUI_SU_DIAO_BAO_SHI: 20,
+  /** 回溯道伤概率 */
+  DAO_SHANG_GAI_LV: 0.3,
+  /** 道伤伤害折损 */
+  DAO_SHANG_ZHE_SUN: 0.1,
+  /** 灾劫旬：固定强敌 */
+  ZAI_JIE_XUN: [4, 8, 12],
+  /** 转数上限（网页版只做凡境） */
+  ZUI_GAO_ZHUAN: 5,
+  /** 每转增加空窍容量 */
+  MEI_ZHUAN_RONG_LIANG: 2,
+} as const;
+
+/** 局内一只蛊 */
+export interface GuJuGu {
+  guChongId: string;
+  mingCheng: string;
+  zhuanShu: number;
+  liuPai: string;
+  leiXing: string;
+  shiXing: GuJuShiXing;
+  /** 0-100 */
+  baoShiDu: number;
+  /** 春秋蝉回溯留下的道伤（伤害 -10%） */
+  daoShang: boolean;
+}
+
+/** 局内敌人 */
+export interface GuJuDiRen {
+  id: string;
+  mingCheng: string;
+  xueLiang: number;
+  gongJi: number;
+  fangYu: number;
+  liuPai: string;
+  /** 本回合意图文案（战斗前可知） */
+  yiTu: string;
+}
+
+export type GuJuJieDuan = "xuanZe" | "weiShi" | "zhanDou" | "siWang" | "zhongJu";
+
+/** 一局完整状态（可 JSON 序列化，存 localStorage 独立键） */
+export interface GuJuYunZhuan {
+  banBen: 1;
+  /** 当前旬：1..12 */
+  xun: number;
+  jieDuan: GuJuJieDuan;
+  guList: GuJuGu[];
+  shiLiao: Record<GuJuShiXing, number>;
+  zhuanShu: number;
+  xueLiang: number;
+  xueLiangShangXian: number;
+  zhenYuan: number;
+  zhenYuanShangXian: number;
+  chunQiuChan: number;
+  diRen: GuJuDiRen | null;
+  diRenXueLiang: number;
+  /** 本场战斗日志（最近在前） */
+  zhanBao: string[];
+  /** 本旬开始时的快照（春秋蝉回溯用） */
+  benXunKuaiZhao: GuJuKuaiZhao | null;
+  /** 局终文案 */
+  jieJu: string;
+  /** 局终类型：通关 / 失败（缺省视为失败，兼容旧本地存档） */
+  jieJuLeiXing?: "tongGuan" | "shiBai";
+}
+
+interface GuJuKuaiZhao {
+  xun: number;
+  guList: GuJuGu[];
+  shiLiao: Record<GuJuShiXing, number>;
+  xueLiang: number;
+  zhenYuan: number;
+  chunQiuChan: number;
+}
+
+/** 杀招配方（游戏化补全：原著杀招为多蛊配合，具体数值无据） */
+export interface GuJuShaZhao {
+  id: string;
+  mingCheng: string;
+  suoXuGuChongIds: string[];
+  zhenYuanHaoFei: number;
+  /** 每只参与蛊消耗饱食 */
+  baoShiHaoFei: number;
+  jiChuShangHai: number;
+  jiChuChengGongLv: number;
+  wenAn: string;
+}
+
+export const GU_JU_SHA_ZHAO: GuJuShaZhao[] = [
+  {
+    id: "sj-yue-shi",
+    mingCheng: "月噬",
+    suoXuGuChongIds: ["yue-guang-gu", "jiu-chong"],
+    zhenYuanHaoFei: 5,
+    baoShiHaoFei: 25,
+    jiChuShangHai: 46,
+    jiChuChengGongLv: 0.62,
+    wenAn: "月光锁影，九虫噬骨，两蛊同鸣。",
+  },
+  {
+    id: "sj-tong-ya",
+    mingCheng: "铜牙裂",
+    suoXuGuChongIds: ["tong-pi-gu", "jiu-chong"],
+    zhenYuanHaoFei: 4,
+    baoShiHaoFei: 22,
+    jiChuShangHai: 38,
+    jiChuChengGongLv: 0.68,
+    wenAn: "铜皮为骨，九虫为齿，硬碰硬地撕开一道口子。",
+  },
+];
+
+/** 开局三蛊（与蛊斗开局一致，不读取或改动玩家真实空窍） */
+const KAI_JU_GU_IDS = ["jiu-chong", "tong-pi-gu", "yue-guang-gu"];
+
+/** 把图鉴数据聚合为五种食性（先看 shiWu 关键词，再按流派兜底） */
+export function jiSuanShiXing(gu: Pick<GuChong, "shiWu" | "liuPai">): GuJuShiXing {
+  const shiWu = gu.shiWu ?? "";
+  const guanJian: Array<[RegExp, GuJuShiXing]> = [
+    [/血|肉|兽|人/, "血食"],
+    [/月|光/, "月华"],
+    [/草|木|叶|花|树/, "草木"],
+    [/石|金|矿|铁|沙|土/, "石食"],
+    [/魂|灵|气|寿元|气运|真元|光阴|念/, "灵气"],
+  ];
+  for (const [re, xing] of guanJian) {
+    if (re.test(shiWu)) return xing;
+  }
+
+  const liuPai = gu.liuPai ?? "";
+  if (/血道|人道|力道|兽道/.test(liuPai)) return "血食";
+  if (/月道|光道/.test(liuPai)) return "月华";
+  if (/木道|土道/.test(liuPai)) return "草木";
+  if (/金道|雷道|水道|冰雪道|炎道|骨道/.test(liuPai)) return "石食";
+  return "灵气";
+}
+
+function zhaoGu(guChongId: string): GuChong | undefined {
+  return guChongList.find((item) => item.id === guChongId);
+}
+
+function gouZaoGu(guChongId: string): GuJuGu | null {
+  const gu = zhaoGu(guChongId);
+  if (!gu) return null;
+  return {
+    guChongId,
+    mingCheng: gu.mingCheng,
+    zhuanShu: gu.zhuanShu,
+    liuPai: gu.liuPai,
+    leiXing: gu.leiXing,
+    shiXing: jiSuanShiXing(gu),
+    baoShiDu: 70,
+    daoShang: false,
+  };
+}
+
+function kongShiLiao(): Record<GuJuShiXing, number> {
+  return { 血食: 0, 月华: 0, 草木: 0, 石食: 0, 灵气: 0 };
+}
+
+/** 开局：三蛊、各两份对应食料、满血满真元、春秋蝉三次 */
+export function chuShiYunZhuan(): GuJuYunZhuan {
+  const guList = KAI_JU_GU_IDS.map(gouZaoGu).filter(
+    (gu): gu is GuJuGu => Boolean(gu),
+  );
+  const shiLiao = kongShiLiao();
+  for (const gu of guList) shiLiao[gu.shiXing] += 2;
+  const zhuanShu = 1;
+  return {
+    banBen: 1,
+    xun: 1,
+    jieDuan: "xuanZe",
+    guList,
+    shiLiao,
+    zhuanShu,
+    xueLiang: jiSuanXueLiangShangXian(zhuanShu),
+    xueLiangShangXian: jiSuanXueLiangShangXian(zhuanShu),
+    zhenYuan: jiSuanZhenYuanShangXian(zhuanShu),
+    zhenYuanShangXian: jiSuanZhenYuanShangXian(zhuanShu),
+    chunQiuChan: GU_JU_PEI_ZHI.CHUN_QIU_CHAN_CHONG_NENG,
+    diRen: null,
+    diRenXueLiang: 0,
+    zhanBao: ["蛊局初开：你带着三只蛊走进青茅山，往后十二旬，喂不饱就得拿命填。"],
+    benXunKuaiZhao: null,
+    jieJu: "",
+    jieJuLeiXing: undefined,
+  };
+}
+
+export function jiSuanXueLiangShangXian(zhuanShu: number): number {
+  return 60 + Math.max(1, zhuanShu) * 40;
+}
+
+export function jiSuanZhenYuanShangXian(zhuanShu: number): number {
+  return 6 + Math.max(1, zhuanShu) * 2;
+}
+
+/** 空窍容量：转数 × 2（DSH 方案，游戏化补全） */
+export function jiSuanRongLiang(zhuanShu: number): number {
+  return Math.max(2, Math.max(1, zhuanShu) * GU_JU_PEI_ZHI.MEI_ZHUAN_RONG_LIANG);
+}
+
+function shenGu(state: GuJuYunZhuan): GuJuGu[] {
+  return state.guList.filter((gu) => gu.baoShiDu > 0);
+}
+
+/** 一份食料只能喂对应食性的蛊；返回新状态与文案 */
+export function fenPeiWeiShi(
+  state: GuJuYunZhuan,
+  fenPei: Array<{ guChongId: string; fenShu: number }>,
+): { state: GuJuYunZhuan; msg: string } {
+  const shiLiao = { ...state.shiLiao };
+  let guList = state.guList.map((gu) => ({ ...gu }));
+  const wenAn: string[] = [];
+
+  for (const item of fenPei) {
+    const fenShu = Math.max(0, Math.floor(item.fenShu) || 0);
+    if (fenShu === 0) continue;
+    const gu = guList.find((g) => g.guChongId === item.guChongId && g.baoShiDu > 0);
+    if (!gu) continue;
+    const keYong = shiLiao[gu.shiXing] ?? 0;
+    const shiJi = Math.min(fenShu, keYong, Math.max(0, Math.ceil((100 - gu.baoShiDu) / GU_JU_PEI_ZHI.MEI_FEN_HUI_FU)));
+    if (shiJi <= 0) continue;
+    shiLiao[gu.shiXing] = keYong - shiJi;
+    gu.baoShiDu = Math.min(
+      100,
+      gu.baoShiDu + shiJi * GU_JU_PEI_ZHI.MEI_FEN_HUI_FU,
+    );
+    wenAn.push(`${gu.mingCheng}食${shiJi}份${gu.shiXing}，饱食至 ${gu.baoShiDu}`);
+  }
+
+  return {
+    state: { ...state, guList, shiLiao },
+    msg: wenAn.length > 0 ? `喂食：${wenAn.join("；")}。` : "未分配食料。",
+  };
+}
+
+/** 旬末结算：每只活蛊掉饱食，归零即陨落 */
+function xunMoXiaoHao(state: GuJuYunZhuan): {
+  state: GuJuYunZhuan;
+  siWang: string[];
+} {
+  const siWang: string[] = [];
+  const guList = state.guList.map((gu) => {
+    if (gu.baoShiDu <= 0) return gu;
+    const xin = Math.max(0, gu.baoShiDu - GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO);
+    if (xin === 0) siWang.push(gu.mingCheng);
+    return { ...gu, baoShiDu: xin };
+  });
+  return { state: { ...state, guList }, siWang };
+}
+
+/** 可执行行动 */
+export type GuJuDongZuo = "miShi" | "jieLue" | "jingXiu";
+
+const XIAO_DI_LIST: GuJuDiRen[] = [
+  {
+    id: "dd-lang",
+    mingCheng: "独眼野狼",
+    xueLiang: 55,
+    gongJi: 7,
+    fangYu: 1,
+    liuPai: "兽",
+    yiTu: "低伏蓄势，盯着最饿的那只蛊。",
+  },
+  {
+    id: "dd-zei",
+    mingCheng: "偷蛊贼",
+    xueLiang: 75,
+    gongJi: 9,
+    fangYu: 2,
+    liuPai: "暗道",
+    yiTu: "摸向你的空窍，想抠走一只蛊。",
+  },
+];
+
+const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
+  4: {
+    id: "zj-lang",
+    mingCheng: "饿狼王",
+    xueLiang: 120,
+    gongJi: 12,
+    fangYu: 3,
+    liuPai: "兽",
+    yiTu: "嗅到了蛊的腥气，准备扑上来撕开空窍。",
+  },
+  8: {
+    id: "zj-bai",
+    mingCheng: "白家巡山蛊师",
+    xueLiang: 190,
+    gongJi: 16,
+    fangYu: 5,
+    liuPai: "水道",
+    yiTu: "溪流蛊绕身游走，下一击要缠住你的手。",
+  },
+  12: {
+    id: "zj-xue",
+    mingCheng: "魔道蛊师·血手",
+    xueLiang: 280,
+    gongJi: 22,
+    fangYu: 8,
+    liuPai: "血道",
+    yiTu: "血颅蛊张口，每回合都要吸走你三成血气。",
+  },
+};
+
+/** 行动结算：觅食稳、劫掠险、静修回气但少食 */
+export function zhiXingDong(
+  state: GuJuYunZhuan,
+  dongZuo: GuJuDongZuo,
+  suiJiZhi = Math.random(),
+): { state: GuJuYunZhuan; msg: string } {
+  const shiLiao = { ...state.shiLiao };
+  const huGu = shenGu(state);
+  const zhuYao = huGu[0]?.shiXing ?? "灵气";
+
+  if (dongZuo === "miShi") {
+    const fen = suiJiZhi < 0.5 ? 2 : 3;
+    shiLiao[zhuYao] += fen;
+    return {
+      state: {
+        ...state,
+        shiLiao,
+        zhanBao: [`觅食：在山水间寻得 ${fen} 份${zhuYao}。`, ...state.zhanBao].slice(0, 40),
+      },
+      msg: `觅食得 ${fen} 份${zhuYao}。`,
+    };
+  }
+
+  if (dongZuo === "jingXiu") {
+    const huiXue = Math.min(state.xueLiangShangXian, state.xueLiang + 20);
+    shiLiao[zhuYao] += 1;
+    return {
+      state: {
+        ...state,
+        shiLiao,
+        xueLiang: huiXue,
+        zhanBao: [`静修：气血回至 ${huiXue}，只顺手寻得 1 份${zhuYao}。`, ...state.zhanBao].slice(0, 40),
+      },
+      msg: "静修回气。",
+    };
+  }
+
+  // 劫掠：5~8 份随机食性，但必遇一战
+  const fen = 5 + Math.floor(suiJiZhi * 4);
+  shiLiao[zhuYao] += fen;
+  const diRen = XIAO_DI_LIST[suiJiZhi < 0.5 ? 0 : 1];
+  return {
+    state: kaiZhan(
+      {
+        ...state,
+        shiLiao,
+        zhanBao: [`劫掠：夺来 ${fen} 份${zhuYao}，也结了仇。`, ...state.zhanBao].slice(0, 40),
+      },
+      diRen,
+    ),
+    msg: `劫掠得 ${fen} 份${zhuYao}，被${diRen.mingCheng}截住！`,
+  };
+}
+
+/** 当前旬是否灾劫旬 */
+export function shiFouZaiJieXun(xun: number): boolean {
+  return (GU_JU_PEI_ZHI.ZAI_JIE_XUN as readonly number[]).includes(xun);
+}
+
+export function quZaiJieDiRen(xun: number): GuJuDiRen | null {
+  return ZAI_JIE_DI_REN[xun] ?? null;
+}
+
+/** 进入战斗（重置战斗内资源） */
+export function kaiZhan(state: GuJuYunZhuan, diRen: GuJuDiRen): GuJuYunZhuan {
+  return {
+    ...state,
+    jieDuan: "zhanDou",
+    diRen,
+    diRenXueLiang: diRen.xueLiang,
+    zhenYuan: Math.max(state.zhenYuan, state.zhenYuanShangXian),
+    zhanBao: [`${diRen.mingCheng}挡在路前。${diRen.yiTu}`, ...state.zhanBao].slice(0, 40),
+    benXunKuaiZhao: state.benXunKuaiZhao ?? {
+      xun: state.xun,
+      guList: state.guList.map((gu) => ({ ...gu })),
+      shiLiao: { ...state.shiLiao },
+      xueLiang: state.xueLiang,
+      zhenYuan: state.zhenYuan,
+      chunQiuChan: state.chunQiuChan,
+    },
+  };
+}
+
+function guShangHai(gu: GuJuGu): number {
+  const jiChu = gu.zhuanShu * 6 + 8;
+  return Math.max(1, Math.round(jiChu * (gu.daoShang ? 1 - GU_JU_PEI_ZHI.DAO_SHANG_ZHE_SUN : 1)));
+}
+
+/** 催蛊：伤害与真元、该蛊饱食同时结算 */
+export function cuiGu(
+  state: GuJuYunZhuan,
+  guChongId: string,
+): { state: GuJuYunZhuan; msg: string } {
+  if (!state.diRen) return { state, msg: "无战可打。" };
+  const idx = state.guList.findIndex((gu) => gu.guChongId === guChongId);
+  if (idx < 0) return { state, msg: "空窍无此蛊。" };
+  const gu = state.guList[idx];
+  if (gu.baoShiDu <= 0) return { state, msg: `${gu.mingCheng}已陨落。` };
+  const haoFei = gu.zhuanShu * 2;
+  if (state.zhenYuan < haoFei) {
+    return { state, msg: `真元不足，催不动${gu.mingCheng}。` };
+  }
+
+  const shangHai = Math.max(1, guShangHai(gu) - state.diRen.fangYu);
+  const guList = state.guList.map((item, i) =>
+    i === idx ? { ...item, baoShiDu: Math.max(0, item.baoShiDu - 5) } : item,
+  );
+  const next: GuJuYunZhuan = {
+    ...state,
+    zhenYuan: state.zhenYuan - haoFei,
+    guList,
+    diRenXueLiang: Math.max(0, state.diRenXueLiang - shangHai),
+    zhanBao: [
+      `你催动${gu.mingCheng}，伤敌 ${shangHai}。`,
+      ...state.zhanBao,
+    ].slice(0, 40),
+  };
+  return wanJiaDongZuoHou(next, `${gu.mingCheng}伤敌 ${shangHai}`);
+}
+
+/** 杀招：配方齐、真元够才可发；失败反噬参与蛊 */
+export function jieShaZhao(
+  state: GuJuYunZhuan,
+  shaZhaoId: string,
+  suiJiZhi = Math.random(),
+): { state: GuJuYunZhuan; msg: string } {
+  if (!state.diRen) return { state, msg: "无战可打。" };
+  const shaZhao = GU_JU_SHA_ZHAO.find((item) => item.id === shaZhaoId);
+  if (!shaZhao) return { state, msg: "无此杀招。" };
+  const huGu = state.guList.filter((gu) => gu.baoShiDu > 0);
+  const qi = shaZhao.suoXuGuChongIds.every((id) =>
+    huGu.some((gu) => gu.guChongId === id),
+  );
+  if (!qi) return { state, msg: "蛊方不齐，结不成杀招。" };
+  if (state.zhenYuan < shaZhao.zhenYuanHaoFei) {
+    return { state, msg: "真元不足，杀招起不了势。" };
+  }
+
+  const jiEGu = shaZhao.suoXuGuChongIds
+    .map((id) => huGu.find((gu) => gu.guChongId === id))
+    .filter((gu): gu is GuJuGu => Boolean(gu));
+  const jiE = jiEGu.filter((gu) => gu.baoShiDu < 30).length;
+  const chengGongLv = Math.max(
+    0.2,
+    shaZhao.jiChuChengGongLv - jiE * 0.1,
+  );
+
+  if (suiJiZhi < chengGongLv) {
+    const shangHai = Math.max(
+      1,
+      Math.round(shaZhao.jiChuShangHai + state.zhuanShu * 8) - state.diRen.fangYu,
+    );
+    const guList = state.guList.map((gu) =>
+      shaZhao.suoXuGuChongIds.includes(gu.guChongId)
+        ? { ...gu, baoShiDu: Math.max(0, gu.baoShiDu - shaZhao.baoShiHaoFei) }
+        : gu,
+    );
+    const next: GuJuYunZhuan = {
+      ...state,
+      zhenYuan: state.zhenYuan - shaZhao.zhenYuanHaoFei,
+      guList,
+      diRenXueLiang: Math.max(0, state.diRenXueLiang - shangHai),
+      zhanBao: [
+        `杀招「${shaZhao.mingCheng}」结成了！${shaZhao.wenAn}伤敌 ${shangHai}。`,
+        ...state.zhanBao,
+      ].slice(0, 40),
+    };
+    return wanJiaDongZuoHou(next, `杀招命中，伤敌 ${shangHai}`);
+  }
+
+  const guList = state.guList.map((gu) =>
+    shaZhao.suoXuGuChongIds.includes(gu.guChongId)
+      ? { ...gu, baoShiDu: Math.max(0, gu.baoShiDu - shaZhao.baoShiHaoFei) }
+      : gu,
+  );
+  const fanShi = 10;
+  const next: GuJuYunZhuan = {
+    ...state,
+    zhenYuan: state.zhenYuan - shaZhao.zhenYuanHaoFei,
+    xueLiang: Math.max(0, state.xueLiang - fanShi),
+    guList,
+    zhanBao: [
+      `杀招未成，蛊力反噬，你受了 ${fanShi} 点伤。`,
+      ...state.zhanBao,
+    ].slice(0, 40),
+  };
+  const jieGuo = wanJiaDongZuoHou(next, "杀招失败，反噬自身");
+  return jieGuo;
+}
+
+/** 调息：回真元，但白挨一下 */
+export function tiaoXi(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } {
+  if (!state.diRen) return { state, msg: "无战可打。" };
+  const zhenYuan = Math.min(state.zhenYuanShangXian, state.zhenYuan + 3);
+  const next: GuJuYunZhuan = {
+    ...state,
+    zhenYuan,
+    zhanBao: [`你调息回气，真元至 ${zhenYuan}。`, ...state.zhanBao].slice(0, 40),
+  };
+  return wanJiaDongZuoHou(next, "调息");
+}
+
+/** 逃：六成脱身（游戏化补全），失败挨打 */
+export function taoPao(
+  state: GuJuYunZhuan,
+  suiJiZhi = Math.random(),
+): { state: GuJuYunZhuan; msg: string } {
+  if (!state.diRen) return { state, msg: "无战可打。" };
+  if (suiJiZhi < 0.6) {
+    return {
+      state: {
+        ...state,
+        jieDuan: "weiShi",
+        diRen: null,
+        diRenXueLiang: 0,
+        zhanBao: ["你弃了这一口食，抽身退走。", ...state.zhanBao].slice(0, 40),
+      },
+      msg: "脱身成功。",
+    };
+  }
+  const next: GuJuYunZhuan = {
+    ...state,
+    zhanBao: ["遁走未成，被对方咬住。", ...state.zhanBao].slice(0, 40),
+  };
+  return wanJiaDongZuoHou(next, "遁走失败");
+}
+
+/** 玩家动作后：判胜负，否则敌人回合 */
+function wanJiaDongZuoHou(
+  state: GuJuYunZhuan,
+  wenAn: string,
+): { state: GuJuYunZhuan; msg: string } {
+  if (state.diRenXueLiang <= 0) {
+    const shaDi = state.diRen?.mingCheng ?? "对手";
+    const next: GuJuYunZhuan = {
+      ...state,
+      jieDuan: "weiShi",
+      diRen: null,
+      diRenXueLiang: 0,
+      zhenYuan: state.zhenYuanShangXian,
+      zhanBao: [`${shaDi}倒下了。${wenAn}。`, ...state.zhanBao].slice(0, 40),
+    };
+    return { state: next, msg: `${shaDi}倒下` };
+  }
+  return diRenHuiHe(state, wenAn);
+}
+
+function diRenHuiHe(
+  state: GuJuYunZhuan,
+  wenAn: string,
+): { state: GuJuYunZhuan; msg: string } {
+  const diRen = state.diRen;
+  if (!diRen) return { state, msg: wenAn };
+  const shangHai = Math.max(1, diRen.gongJi - Math.floor(state.zhuanShu * 1.5));
+  const xueLiang = Math.max(0, state.xueLiang - shangHai);
+  const zhenYuan = Math.min(state.zhenYuanShangXian, state.zhenYuan + 3);
+  let next: GuJuYunZhuan = {
+    ...state,
+    xueLiang,
+    zhenYuan,
+    zhanBao: [
+      `${diRen.mingCheng}反手打来，你受 ${shangHai} 点伤。`,
+      `${wenAn}。`,
+      ...state.zhanBao,
+    ].slice(0, 40),
+  };
+  if (xueLiang <= 0) {
+    next = siWangHuiSu(next);
+  }
+  return { state: next, msg: `${wenAn}；敌伤你 ${shangHai}` };
+}
+
+/** 死亡：春秋蝉回溯本旬起点；充能用尽则局终 */
+export function siWangHuiSu(
+  state: GuJuYunZhuan,
+  suiJiZhi = Math.random(),
+): GuJuYunZhuan {
+  if (state.chunQiuChan <= 0) {
+    return {
+      ...state,
+      jieDuan: "zhongJu",
+      jieJu: "春秋蝉已耗尽，这一世到此为止。",
+      jieJuLeiXing: "shiBai",
+    };
+  }
+  const chunQiuChan = state.chunQiuChan - 1;
+  const kuaiZhao = state.benXunKuaiZhao;
+  const guList = (kuaiZhao?.guList ?? state.guList).map((gu) => {
+    if (gu.baoShiDu <= 0) return gu;
+    return {
+      ...gu,
+      baoShiDu: Math.max(0, gu.baoShiDu - GU_JU_PEI_ZHI.HUI_SU_DIAO_BAO_SHI),
+      daoShang: gu.daoShang || suiJiZhi < GU_JU_PEI_ZHI.DAO_SHANG_GAI_LV,
+    };
+  });
+  const huiSuHou: GuJuYunZhuan = {
+    ...state,
+    xun: kuaiZhao?.xun ?? state.xun,
+    jieDuan: "siWang",
+    guList,
+    shiLiao: kuaiZhao?.shiLiao ?? state.shiLiao,
+    xueLiang: state.xueLiangShangXian,
+    zhenYuan: state.zhenYuanShangXian,
+    chunQiuChan,
+    diRen: null,
+    diRenXueLiang: 0,
+    zhanBao: [
+      `气血耗尽。春秋蝉振翅，你被拽回这一旬的开头——蛊各掉 ${GU_JU_PEI_ZHI.HUI_SU_DIAO_BAO_SHI} 饱食，有的还带了道伤。剩余 ${chunQiuChan} 次。`,
+      ...state.zhanBao,
+    ].slice(0, 40),
+  };
+
+  // 若死在本旬灾劫手中，回溯后仍要面对同一场灾劫，不能靠死跳过
+  const zaiJie = quZaiJieDiRen(huiSuHou.xun);
+  if (zaiJie) {
+    return {
+      ...huiSuHou,
+      diRen: zaiJie,
+      diRenXueLiang: zaiJie.xueLiang,
+    };
+  }
+  return huiSuHou;
+}
+
+/** 推进到下一旬：旬末饿掉饱食，然后进入行动选择 */
+export function jinRuXiaYiXun(state: GuJuYunZhuan): {
+  state: GuJuYunZhuan;
+  msg: string;
+} {
+  // 第 12 旬已打完并喂完食：本局通关
+  if (state.xun >= GU_JU_PEI_ZHI.ZONG_XUN) {
+    const huoZhe = state.guList.filter((gu) => gu.baoShiDu > 0);
+    return {
+      state: {
+        ...state,
+        jieDuan: "zhongJu",
+        jieJu: `十二旬已过，你带着 ${huoZhe.length} 只蛊走出了青茅山。${
+          huoZhe.length > 0 ? "它们还饿着。" : ""
+        }`,
+        jieJuLeiXing: "tongGuan",
+      },
+      msg: "十二旬已过",
+    };
+  }
+
+  const { state: xiaoHaoHou, siWang } = xunMoXiaoHao(state);
+  const xun = Math.min(GU_JU_PEI_ZHI.ZONG_XUN, state.xun + 1);
+  const zaiJie = quZaiJieDiRen(xun);
+
+  let next: GuJuYunZhuan = {
+    ...xiaoHaoHou,
+    xun,
+    jieDuan: "xuanZe",
+    benXunKuaiZhao: {
+      xun,
+      guList: xiaoHaoHou.guList.map((gu) => ({ ...gu })),
+      shiLiao: { ...xiaoHaoHou.shiLiao },
+      xueLiang: xiaoHaoHou.xueLiang,
+      zhenYuan: xiaoHaoHou.zhenYuan,
+      chunQiuChan: xiaoHaoHou.chunQiuChan,
+    },
+  };
+
+  const wenAn: string[] = [];
+  if (siWang.length > 0) wenAn.push(`断粮陨落：${siWang.join("、")}`);
+  if (xiaoHaoHou.guList.every((gu) => gu.baoShiDu <= 0)) {
+    next = {
+      ...next,
+      jieDuan: "zhongJu",
+      jieJu: "空窍里的蛊已尽数饿死。没有蛊的蛊师，什么都不是。",
+      jieJuLeiXing: "shiBai",
+    };
+    return { state: next, msg: "蛊尽人亡" };
+  }
+
+  if (zaiJie) {
+    next = kaiZhan(next, zaiJie);
+    wenAn.push(`灾劫：${zaiJie.mingCheng}来了`);
+  }
+
+  return {
+    state: next,
+    msg: wenAn.length > 0 ? wenAn.join("；") : `进入第 ${xun} 旬`,
+  };
+}
+
+/** 局终判定：是否通关（十二旬走完） */
+export function jieSuanKeTongGuan(state: GuJuYunZhuan): boolean {
+  return state.jieDuan === "zhongJu" && state.jieJuLeiXing === "tongGuan";
+}
+
+/** 突破：每 4 旬可选一次，转数 +1、气血与真元上限提升；代价是两只蛊各掉 20 饱食 */
+export function tuPo(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } {
+  if (state.zhuanShu >= GU_JU_PEI_ZHI.ZUI_GAO_ZHUAN) {
+    return { state, msg: "凡境五转已至尽头。" };
+  }
+  if (state.xun % 4 !== 0) {
+    return { state, msg: "须在灾劫之旬（第 4/8/12 旬）方得突破之机。" };
+  }
+  const zhuanShu = state.zhuanShu + 1;
+  const guList = state.guList.map((gu, i) =>
+    i < 2 && gu.baoShiDu > 0
+      ? { ...gu, baoShiDu: Math.max(0, gu.baoShiDu - 20) }
+      : gu,
+  );
+  return {
+    state: {
+      ...state,
+      zhuanShu,
+      guList,
+      xueLiangShangXian: jiSuanXueLiangShangXian(zhuanShu),
+      xueLiang: jiSuanXueLiangShangXian(zhuanShu),
+      zhenYuanShangXian: jiSuanZhenYuanShangXian(zhuanShu),
+      zhenYuan: jiSuanZhenYuanShangXian(zhuanShu),
+      zhanBao: [`突破至 ${zhuanShu} 转。空窍能容 ${jiSuanRongLiang(zhuanShu)} 只蛊，也更能吃。`, ...state.zhanBao].slice(0, 40),
+    },
+    msg: `突破至 ${zhuanShu} 转`,
+  };
+}
+
+/** 安全读档：坏档/旧档返回 null，不抛错、不改写 */
+export function jieXiYunZhuan(raw: unknown): GuJuYunZhuan | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = raw as Partial<GuJuYunZhuan>;
+  if (value.banBen !== 1) return null;
+  if (!Array.isArray(value.guList) || value.guList.length === 0) return null;
+  if (
+    typeof value.xun !== "number" ||
+    value.xun < 1 ||
+    value.xun > GU_JU_PEI_ZHI.ZONG_XUN
+  ) {
+    return null;
+  }
+  return value as GuJuYunZhuan;
+}
+
+/** 每旬可用食物总量（UI 速览） */
+export function tongJiShiLiao(state: GuJuYunZhuan): number {
+  return GU_JU_SHI_XING.reduce((sum, xing) => sum + (state.shiLiao[xing] ?? 0), 0);
+}

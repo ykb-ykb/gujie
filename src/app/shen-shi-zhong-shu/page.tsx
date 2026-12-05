@@ -298,6 +298,15 @@ function RuKouKaPian() {
       delay: 0.25,
     },
     {
+      key: "gu-ju",
+      title: "蛊局",
+      desc: "十二旬养蛊：觅食、分配、开战，喂不饱的蛊会饿死",
+      icon: "蛊",
+      path: "/gu-ju",
+      color: "#D97706",
+      delay: 0.27,
+    },
+    {
       key: "xian-zhi",
       title: "我的仙职",
       desc: zaiBanShuLiang > 0 ? `${zaiBanShuLiang} 道敕令在办` : "当前无在办敕令",
