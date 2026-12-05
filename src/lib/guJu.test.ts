@@ -7,6 +7,10 @@ import {
   chuShiYunZhuan,
   cuiGu,
   fenPeiWeiShi,
+  jiSuanCaiShiFenShu,
+  jiSuanKeYangGuShu,
+  jiSuanMeiXunXuYaoFen,
+  jiSuanRongLiang,
   jiSuanShiXing,
   jieShaZhao,
   jieSuanKeTongGuan,
@@ -64,6 +68,53 @@ test("旬末：每只蛊掉 20 饱食，归零陨落", () => {
   assert.equal(next.xun, 2);
   assert.equal(next.guList[0].baoShiDu, 0);
   assert.equal(next.guList[1].baoShiDu, 50);
+});
+
+test("食物账口径：每只每旬 0.5 份，2/5/8/10 只分别为 1/2.5/4/5 份（P0-b）", () => {
+  assert.equal(GU_JU_PEI_ZHI.MEI_FEN_HUI_FU, 40);
+  assert.equal(GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO, 20);
+  assert.equal(jiSuanMeiXunXuYaoFen(2), 1);
+  assert.equal(jiSuanMeiXunXuYaoFen(5), 2.5);
+  assert.equal(jiSuanMeiXunXuYaoFen(8), 4);
+  assert.equal(jiSuanMeiXunXuYaoFen(10), 5);
+  assert.equal(jiSuanMeiXunXuYaoFen(0), 0);
+  // 逆运算：这些份数正好养得起对应只数
+  assert.equal(jiSuanKeYangGuShu(1), 2);
+  assert.equal(jiSuanKeYangGuShu(2.5), 5);
+  assert.equal(jiSuanKeYangGuShu(4), 8);
+  assert.equal(jiSuanKeYangGuShu(5), 10);
+});
+
+test("觅食 2~3 份只够 4~6 只；7 只以上必须劫掠（P0-b）", () => {
+  assert.equal(jiSuanKeYangGuShu(2), 4);
+  assert.equal(jiSuanKeYangGuShu(3), 6);
+  // 7 只一旬需 3.5 份，已超过觅食上限 3 份
+  assert.equal(jiSuanMeiXunXuYaoFen(7), 3.5);
+  assert.ok(jiSuanMeiXunXuYaoFen(7) > 3);
+  // 劫掠的 5 份下限已能养 10 只
+  assert.ok(jiSuanKeYangGuShu(5) >= 10);
+});
+
+test("稀缺食性按钮标注与实际产量同源：觅食恒 1 份、劫掠 3~4 份（P0-b）", () => {
+  const state = chuShiYunZhuan();
+  // 石食无活蛊需要 → 稀缺
+  assert.equal(jiSuanCaiShiFenShu(state, 2, "石食"), 1);
+  assert.equal(jiSuanCaiShiFenShu(state, 3, "石食"), 1);
+  assert.equal(jiSuanCaiShiFenShu(state, 5, "石食"), 3);
+  assert.equal(jiSuanCaiShiFenShu(state, 8, "石食"), 4);
+  // 月华有月光蛊需要 → 正常足量
+  assert.equal(jiSuanCaiShiFenShu(state, 2, "月华"), 2);
+  assert.equal(jiSuanCaiShiFenShu(state, 8, "月华"), 8);
+});
+
+test("空窍容量：1 转容 3 只、5 转容 7 只，开局三蛊放得下（P0-b）", () => {
+  assert.equal(jiSuanRongLiang(1), 3);
+  assert.equal(jiSuanRongLiang(5), 7);
+  for (let z = 1; z < 5; z++) {
+    assert.ok(jiSuanRongLiang(z + 1) > jiSuanRongLiang(z), "容量随转数递增");
+  }
+  const state = chuShiYunZhuan();
+  assert.ok(state.guList.length <= jiSuanRongLiang(state.zhuanShu));
 });
 
 test("觅食加食料；劫掠必入战斗", () => {

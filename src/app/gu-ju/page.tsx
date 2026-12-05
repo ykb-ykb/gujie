@@ -16,6 +16,7 @@ import {
   chuShiYunZhuan,
   cuiGu,
   fenPeiWeiShi,
+  jiSuanCaiShiFenShu,
   jieShaZhao,
   jieSuanKeTongGuan,
   jieXiYunZhuan,
@@ -184,6 +185,21 @@ export default function GuJuPage() {
       .map((xing) => ({ xing, shu: yunZhuan.shiLiao[xing] }));
   }, [yunZhuan]);
 
+  // 按钮预计产量与结算同源：稀缺食性会打折，避免标注不符（P0-b）
+  const fenWenAn = (di: number, gao: number) => (di === gao ? `${di}` : `${di}~${gao}`);
+  const miShiFen = yunZhuan
+    ? fenWenAn(
+        jiSuanCaiShiFenShu(yunZhuan, 2, caiShiXing),
+        jiSuanCaiShiFenShu(yunZhuan, 3, caiShiXing),
+      )
+    : "2~3";
+  const jieLueFen = yunZhuan
+    ? fenWenAn(
+        jiSuanCaiShiFenShu(yunZhuan, 5, caiShiXing),
+        jiSuanCaiShiFenShu(yunZhuan, 8, caiShiXing),
+      )
+    : "5~8";
+
   return (
     <div className="min-h-screen pb-28 px-4 pt-6 max-w-md mx-auto">
       <div className="flex items-center justify-between mb-4">
@@ -308,10 +324,10 @@ export default function GuJuPage() {
               </div>
               <div className="space-y-2">
                 <GuButton variant="primary" className="w-full" onClick={() => zhiXing("miShi")}>
-                  觅食（稳，得 2~3 份{caiShiXing}）
+                  觅食（稳，得 {miShiFen} 份{caiShiXing}）
                 </GuButton>
                 <GuButton variant="blood" className="w-full" onClick={() => zhiXing("jieLue")}>
-                  劫掠（险，得 5~8 份{caiShiXing}，必遇敌）
+                  劫掠（险，得 {jieLueFen} 份{caiShiXing}，必遇敌）
                 </GuButton>
                 <GuButton variant="ghost" className="w-full" onClick={() => zhiXing("jingXiu")}>
                   静修（回气血，只给主蛊 1 份）
@@ -428,7 +444,8 @@ export default function GuJuPage() {
                   </GuButton>
                 )}
               <p className="font-mono text-[9px] text-[var(--xian-muted)] text-center mt-2">
-                一份食料 +{GU_JU_PEI_ZHI.MEI_FEN_HUI_FU} 饱食；旬末每只蛊 −{GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO}
+                一份食料 +{GU_JU_PEI_ZHI.MEI_FEN_HUI_FU} 饱食；旬末每只蛊 −
+                {GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO}（2 只每旬吃 1 份；养 7 只以上得靠劫掠）
               </p>
             </GuCard>
           )}

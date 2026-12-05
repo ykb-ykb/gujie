@@ -46,8 +46,10 @@ export const GU_JU_PEI_ZHI = {
   ZAI_JIE_XUN: [4, 8, 12],
   /** 转数上限（网页版只做凡境） */
   ZUI_GAO_ZHUAN: 5,
-  /** 每转增加空窍容量 */
-  MEI_ZHUAN_RONG_LIANG: 2,
+  /** 空窍基础蛊位：一转即容得下开局的 3 只（游戏化补全） */
+  KONG_QIAO_JI_CHU_RONG_LIANG: 2,
+  /** 每提升一转增加的空窍蛊位（游戏化补全） */
+  MEI_ZHUAN_RONG_LIANG: 1,
 } as const;
 
 /** 局内一只蛊 */
@@ -235,9 +237,38 @@ export function jiSuanZhenYuanShangXian(zhuanShu: number): number {
   return 6 + Math.max(1, zhuanShu) * 2;
 }
 
-/** 空窍容量：转数 × 2（DSH 方案，游戏化补全） */
+/**
+ * 空窍容量（P0-b 重调，游戏化补全）：基础 2 + 转数，即 1 转 3 只、5 转 7 只。
+ * 开局 3 只蛊正好占满 1 转空窍；7 只（5 转满）恰是「觅食养不起、必须劫掠」的门槛。
+ */
 export function jiSuanRongLiang(zhuanShu: number): number {
-  return Math.max(2, Math.max(1, zhuanShu) * GU_JU_PEI_ZHI.MEI_ZHUAN_RONG_LIANG);
+  return (
+    GU_JU_PEI_ZHI.KONG_QIAO_JI_CHU_RONG_LIANG +
+    Math.max(1, zhuanShu) * GU_JU_PEI_ZHI.MEI_ZHUAN_RONG_LIANG
+  );
+}
+
+/**
+ * 食物账（P0-b，游戏化补全）：
+ * 每份食料 40 饱食、每只蛊每旬 20 饱食 ⇒ 每只每旬 0.5 份。
+ * 故 N 只蛊一旬需要 N/2 份：2 只=1 份、5 只=2.5 份、8 只=4 份、10 只=5 份。
+ * 觅食一次 2~3 份只够 4~6 只；养到 7 只以上（一旬 3.5 份）必须靠劫掠的 5~8 份。
+ */
+export function jiSuanMeiXunXuYaoFen(guShu: number): number {
+  if (!Number.isFinite(guShu) || guShu <= 0) return 0;
+  return (
+    guShu *
+    (GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO / GU_JU_PEI_ZHI.MEI_FEN_HUI_FU)
+  );
+}
+
+/** 现有食料份数一旬最多能养活几只蛊（与 N/2 份口径互为逆运算，向下取整） */
+export function jiSuanKeYangGuShu(fenShu: number): number {
+  if (!Number.isFinite(fenShu) || fenShu <= 0) return 0;
+  return Math.floor(
+    fenShu *
+      (GU_JU_PEI_ZHI.MEI_FEN_HUI_FU / GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO),
+  );
 }
 
 function shenGu(state: GuJuYunZhuan): GuJuGu[] {
@@ -358,8 +389,9 @@ export function shiFouXiQueShiXing(
 /** 稀缺食性产量折损系数（游戏化补全） */
 const XI_QUE_CHAN_LIANG_XI_SHU = 0.6;
 
-/** 按所选食性折算可得份数：有人吃的食性足量，无人吃的稀缺食性打折 */
-function jiSuanCaiShiFenShu(
+/** 按所选食性折算可得份数：有人吃的食性足量，无人吃的稀缺食性打折。
+ * 导出给 UI 标注预计产量用，保证按钮文案与实际结算同源（P0-b）。 */
+export function jiSuanCaiShiFenShu(
   state: GuJuYunZhuan,
   jiChu: number,
   caiShiXing: GuJuShiXing,
