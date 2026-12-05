@@ -12,6 +12,7 @@ import {
   jieSuanKeTongGuan,
   jieXiYunZhuan,
   jinRuXiaYiXun,
+  qianYiV1ToV2,
   kaiZhan,
   quZaiJieDiRen,
   siWangHuiSu,
@@ -212,4 +213,48 @@ test("版本迁移骨架：当前仅 v1，未来/非法版本一律拒绝、绝�
   assert.ok(twice);
   assert.deepEqual(twice.shiLiao, back.shiLiao);
   assert.equal(twice.jieJuLeiXing, back.jieJuLeiXing);
+});
+
+test("v1→v2 迁移器：最小 v1 档归一化为完整 v2 形，banBen=2，缺字段补默认（B4）", () => {
+  const jiChu = chuShiYunZhuan();
+  // 模拟一份残缺的早期 v1 档：只存校验必需字段，其余键/字段全缺
+  const jiuDang: Record<string, unknown> = {
+    banBen: 1,
+    xun: 5,
+    jieDuan: "weiShi",
+    guList: jiChu.guList.map((g) => ({ ...g })),
+    shiLiao: { 灵气: 1 }, // 仅存用到的食性
+    zhuanShu: 1,
+    xueLiang: 80,
+    xueLiangShangXian: 100,
+    zhenYuan: 6,
+    zhenYuanShangXian: 8,
+    chunQiuChan: 2,
+    diRenXueLiang: 0,
+    // 故意缺：diRen / zhanBao / benXunKuaiZhao / jieJu / jieJuLeiXing
+  };
+  const v2 = qianYiV1ToV2(jiuDang) as unknown as {
+    banBen: number;
+    xun: number;
+    shiLiao: Record<string, number>;
+    jieDuan: string;
+    diRen: unknown;
+    zhanBao: unknown;
+  };
+  // 迁移后版本升到 2，既有字段值保留
+  assert.equal(v2.banBen, 2);
+  assert.equal(v2.xun, 5);
+  assert.equal(v2.jieDuan, "weiShi");
+  // 缺字段归一化：食料五键齐全且为有限数，缺键补 0
+  for (const xing of GU_JU_SHI_XING) {
+    assert.equal(typeof v2.shiLiao[xing], "number");
+    assert.ok(Number.isFinite(v2.shiLiao[xing]));
+  }
+  assert.equal(v2.shiLiao.灵气, 1);
+  assert.equal(v2.shiLiao.月华, 0);
+  // 当前版本仍为 1，故 jieXiYunZhuan 不会激活该迁移器，也不会把 banBen 写成 2（不碰玩家存档）
+  assert.equal(DANG_QIAN_BAN_BEN, 1);
+  assert.equal(jieXiYunZhuan(jiuDang)?.banBen, 1);
+  // 只读：原档未被改写
+  assert.deepEqual(Object.keys(jiuDang.shiLiao as object), ["灵气"]);
 });

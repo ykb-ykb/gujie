@@ -80,7 +80,8 @@ export type GuJuJieDuan = "xuanZe" | "weiShi" | "zhanDou" | "siWang" | "zhongJu"
 
 /** 一局完整状态（可 JSON 序列化，存 localStorage 独立键） */
 export interface GuJuYunZhuan {
-  banBen: 1;
+  /** 存档版本号：当前线上为 1，迁移后可为 2（类型放宽以兼容版本链） */
+  banBen: number;
   /** 当前旬：1..12 */
   xun: number;
   jieDuan: GuJuJieDuan;
@@ -770,13 +771,17 @@ export function tuPo(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } 
  *   ① 在 QIAN_YI_BIAO 登记 1→2 迁移器（只为新字段补默认值，绝不改写既有字段）；
  *   ② 在 guJu.test.ts 增加「旧 v1 档回放」用例；
  *   ③ 由主控拍板后再改版本号。
- * 本轮只落地迁移骨架与缺字段归一化，不升版、不改存档格式、不碰玩家数据。
+ * 本轮落地：缺字段归一化 + 1→2 迁移器登记（未激活）+ 旧档回放单测；
+ * 不升版（DANG_QIAN_BAN_BEN 仍为 1）、不改存档格式、不碰玩家数据。
+ * 升版到 2 时由主控拍板，届时 qianYiDaoDangQian 自动激活 1→2 迁移器。
  */
 export const DANG_QIAN_BAN_BEN = 1 as const;
 
 type QianYiQi = (jiu: Record<string, unknown>) => Record<string, unknown>;
-/** 源版本 → 升到下一版本的迁移器。v2 未启用故为空表；链上缺迁移器时读档一律拒绝。 */
-const QIAN_YI_BIAO: Partial<Record<number, QianYiQi>> = {};
+/** 源版本 → 升到下一版本的迁移器。1→2 已登记（当前版本为 1 故未激活）；链上缺迁移器时读档一律拒绝。 */
+const QIAN_YI_BIAO: Partial<Record<number, QianYiQi>> = {
+  1: qianYiV1ToV2,
+};
 
 /** 沿版本链把 raw 迁到当前版本；缺/非法/未来版本返回 null，绝不猜测结构或改写用户存档 */
 function qianYiDaoDangQian(raw: Record<string, unknown>): Record<string, unknown> | null {
@@ -836,7 +841,7 @@ function guiYiHuaYunZhuan(raw: Record<string, unknown>): GuJuYunZhuan {
       ? raw.jieJuLeiXing
       : undefined;
   return {
-    banBen: 1,
+    banBen: quShu(raw.banBen, DANG_QIAN_BAN_BEN),
     xun: quShu(raw.xun, ji.xun),
     jieDuan,
     guList,
@@ -862,6 +867,17 @@ function guiYiHuaYunZhuan(raw: Record<string, unknown>): GuJuYunZhuan {
     jieJu: typeof raw.jieJu === "string" ? raw.jieJu : "",
     jieJuLeiXing,
   };
+}
+
+/**
+ * v1 → v2 迁移器（B4）：把 v1 旧档归一化为 v2 完整形状。
+ * 当前 v2 与 v1 同形，仅补 banBen=2 与缺字段默认值；后续新字段（如 P0-c 的 binSi）
+ * 一律在此补默认值，绝不改写既有字段。DANG_QIAN_BAN_BEN 升到 2 时由 qianYiDaoDangQian 自动激活；
+ * 现为 1 故不触发，不读写、不改写任何玩家存档（AGENTS 红线）。
+ */
+export function qianYiV1ToV2(jiu: Record<string, unknown>): Record<string, unknown> {
+  const guiYi = guiYiHuaYunZhuan(jiu);
+  return { ...(guiYi as unknown as Record<string, unknown>), banBen: 2 };
 }
 
 /** 安全读档：坏档/未知版本返回 null，不抛错、不改写；合法旧档做缺字段归一化 */
