@@ -1114,6 +1114,85 @@ export function jieSuanKeTongGuan(state: GuJuYunZhuan): boolean {
   return state.jieDuan === "zhongJu" && state.jieJuLeiXing === "tongGuan";
 }
 
+/** 局终蛊识类型：敌情认知 / 蛊方认知（P6） */
+export type GuJuZhiShiLeiXing = "guFang" | "diRen";
+
+/**
+ * 局终留下的「蛊识」条目（P6，纯数据，可 JSON 序列化）。
+ * 存独立 localStorage 键，不进 GuJuYunZhuan 存档，不影响旧档与玩家数据。
+ */
+export interface GuJuZhiShi {
+  /** 稳定去重键：同一敌人/同一蛊方只留一条，避免反复开局把列表刷爆 */
+  jian: string;
+  leiXing: GuJuZhiShiLeiXing;
+  biaoTi: string;
+  zhengWen: string;
+}
+
+/**
+ * 局终（含失败）生成 1 条蛊识（P6）：遇到敌人记敌情，否则记蛊方。
+ * 纯派生：只读 state，不改写、不新增存档字段、旧档天然兼容。
+ * 文案只引用局内已展示的实体与 GU_JU_PEI_ZHI / 杀招既有数值，数值属【游戏化补全】。
+ */
+export function shengChengJuZhongZhiShi(
+  state: GuJuYunZhuan,
+): GuJuZhiShi | null {
+  if (state.jieDuan !== "zhongJu") return null;
+
+  // 优先记敌情：死亡定格在战斗中时 diRen 仍在（含灾劫）
+  if (state.diRen) {
+    const di = state.diRen;
+    const zaiJie = shiFouZaiJieDiRen(di);
+    return {
+      jian: `diRen:${di.id}`,
+      leiXing: "diRen",
+      biaoTi: `敌情 · ${di.mingCheng}`,
+      zhengWen: `${di.mingCheng}（${di.liuPai}）气血 ${di.xueLiang}、攻 ${di.gongJi}、防 ${di.fangYu}；意图「${di.yiTu}」${
+        zaiJie
+          ? "。灾劫临身不可遁走，下次提前攒粮、留好杀招再硬碰。"
+          : "。记住它的意图，下次先手压制。"
+      }`,
+    };
+  }
+
+  // 否则记蛊方：挑第一条「活蛊不齐」的配方，全齐则记第一条的实战口径
+  const huoIds = new Set(
+    state.guList
+      .filter((gu) => (gu.binSi ?? 0) < 2)
+      .map((gu) => gu.guChongId),
+  );
+  const ming = (id: string) => zhaoGu(id)?.mingCheng ?? id;
+  const que = GU_JU_SHA_ZHAO.find((shaZhao) =>
+    shaZhao.suoXuGuChongIds.some((id) => !huoIds.has(id)),
+  );
+  const shaZhao = que ?? GU_JU_SHA_ZHAO[0];
+  const xuYao = shaZhao.suoXuGuChongIds.map(ming).join(" + ");
+  const zongBaoShi = jiSuanShaZhaoBaoShiZongHaoFei(shaZhao);
+  const shangHai = jiSuanShaZhaoShangHai(shaZhao, state.zhuanShu);
+  const kaiTou = `${shaZhao.mingCheng}需 ${xuYao}`;
+  const jieWei = `每只参与蛊各扣 ${shaZhao.baoShiHaoFei} 饱食（共 ${zongBaoShi}）、真元 ${shaZhao.zhenYuanHaoFei}；${state.zhuanShu} 转时约 ${shangHai} 伤。`;
+
+  if (que) {
+    const queMing = shaZhao.suoXuGuChongIds
+      .filter((id) => !huoIds.has(id))
+      .map(ming)
+      .join("、");
+    return {
+      jian: `guFang:${shaZhao.id}`,
+      leiXing: "guFang",
+      biaoTi: `蛊方 · ${shaZhao.mingCheng}`,
+      zhengWen: `${kaiTou}；你缺活的 ${queMing}，先养活再谈合练。${jieWei}`,
+    };
+  }
+
+  return {
+    jian: `guFang:${shaZhao.id}`,
+    leiXing: "guFang",
+    biaoTi: `蛊方 · ${shaZhao.mingCheng}`,
+    zhengWen: `${kaiTou}，你已集齐活的蛊，开打就能结。${jieWei}`,
+  };
+}
+
 /**
  * 突破：每 4 旬可选一次，转数 +1、气血与真元上限提升；代价是两只蛊各掉 20 饱食。
  * P3：同旬只可突破一次（yiTuPoXun，旧档缺省按 0），否则连按会把转数直接拉满，

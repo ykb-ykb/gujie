@@ -16,6 +16,7 @@ import {
   type GuJuJiaoXueDuan,
   type GuJuShiXing,
   type GuJuYunZhuan,
+  type GuJuZhiShi,
   chuShiYunZhuan,
   cuiGu,
   fenPeiWeiShi,
@@ -28,6 +29,7 @@ import {
   lieChuShiKongFengXian,
   panDuanJiaoXueDuan,
   quZaiJieDiRen,
+  shengChengJuZhongZhiShi,
   shiFouXiQueShiXing,
   shiFouZaiJieDiRen,
   shiFouZaiJieXun,
@@ -54,6 +56,29 @@ const JIAO_XUE_JIAN = "gujie-gu-ju-jiao-xue-v1";
 
 const HE_FA_JIAO_XUE = new Set<string>(GU_JU_JIAO_XUE_SHUN_XU);
 
+// P6 局终蛊识独立键：不进蛊局存档、不碰玩家数据；新局保留，跨局可读
+const ZHI_SHI_JIAN = "gujie-gu-ju-zhi-shi-v1";
+const ZHI_SHI_SHANG_XIAN = 20;
+
+function duZhiShi(): GuJuZhiShi[] {
+  try {
+    const raw = window.localStorage.getItem(ZHI_SHI_JIAN);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(
+      (item): item is GuJuZhiShi =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof item.jian === "string" &&
+        (item.leiXing === "guFang" || item.leiXing === "diRen") &&
+        typeof item.biaoTi === "string" &&
+        typeof item.zhengWen === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
 function duJiaoXueZhanShi(): GuJuJiaoXueDuan[] {
   try {
     const raw = window.localStorage.getItem(JIAO_XUE_JIAN);
@@ -78,6 +103,9 @@ export default function GuJuPage() {
   const [caiShiXing, setCaiShiXing] = useState<GuJuShiXing>("灵气");
   // P5 教学：会话态「已展示段」，独立键持有，不进 GuJuYunZhuan 存档
   const [yiZhanShiJiaoXue, setYiZhanShiJiaoXue] = useState<GuJuJiaoXueDuan[]>([]);
+  // P6 跨局蛊识：独立键持有，下局在首页可看
+  const [zhiShiList, setZhiShiList] = useState<GuJuZhiShi[]>([]);
+  const yiJiLuZhiShi = useRef(false);
   const yiJiaZai = useRef(false);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
 
@@ -98,6 +126,7 @@ export default function GuJuPage() {
       setYunZhuan(null);
     }
     setYiZhanShiJiaoXue(duJiaoXueZhanShi());
+    setZhiShiList(duZhiShi());
   }, []);
 
   // 存档：每次状态变化写回独立键
@@ -108,6 +137,26 @@ export default function GuJuPage() {
     } catch {
       /* 本地空间不足时静默，不影响本局继续 */
     }
+  }, [yunZhuan]);
+
+  // P6：局终（通关/失败）记 1 条蛊识到独立键；同一局只记一次，跨局按 jian 去重
+  useEffect(() => {
+    if (!yunZhuan || yunZhuan.jieDuan !== "zhongJu" || yiJiLuZhiShi.current) return;
+    yiJiLuZhiShi.current = true;
+    const zhi = shengChengJuZhongZhiShi(yunZhuan);
+    if (!zhi) return;
+    setZhiShiList((prev) => {
+      const next = [zhi, ...prev.filter((item) => item.jian !== zhi.jian)].slice(
+        0,
+        ZHI_SHI_SHANG_XIAN,
+      );
+      try {
+        window.localStorage.setItem(ZHI_SHI_JIAN, JSON.stringify(next));
+      } catch {
+        /* 本地空间不足时静默，不影响本局 */
+      }
+      return next;
+    });
   }, [yunZhuan]);
 
   const shiLiaoZong = yunZhuan ? tongJiShiLiao(yunZhuan) : 0;
@@ -131,6 +180,7 @@ export default function GuJuPage() {
 
   function kaiJu() {
     const xin = chuShiYunZhuan();
+    yiJiLuZhiShi.current = false;
     setYunZhuan(xin);
     setCaiShiXing(xin.guList[0]?.shiXing ?? "灵气");
     setFenPei({});
@@ -145,6 +195,7 @@ export default function GuJuPage() {
   }
 
   function chongZhuan() {
+    yiJiLuZhiShi.current = false;
     setYunZhuan(null);
     setFenPei({});
     setTiShi("");
@@ -218,6 +269,8 @@ export default function GuJuPage() {
   }
 
   const keTongGuan = yunZhuan ? jieSuanKeTongGuan(yunZhuan) : false;
+  // P6：局终蛊识与落盘同源，直接由终局状态派生
+  const benJuZhiShi = yunZhuan ? shengChengJuZhongZhiShi(yunZhuan) : null;
 
   // 首通奖励只发一次；重复通关不再产元石，避免刷子
   useEffect(() => {
@@ -308,6 +361,21 @@ export default function GuJuPage() {
           <GuButton variant="gold" className="w-full" onClick={kaiJu}>
             开始蛊局
           </GuButton>
+          {zhiShiList.length > 0 && (
+            <div className="border-t border-[var(--xian-line)] mt-3 pt-3">
+              <p className="font-mono text-[10px] text-[var(--xian-gold)] mb-1">
+                前尘蛊识 · 已记 {zhiShiList.length} 条（上个蛊局留下的）
+              </p>
+              {zhiShiList.slice(0, 2).map((zhi) => (
+                <p
+                  key={zhi.jian}
+                  className="font-mono text-[10px] text-[var(--xian-primary)] leading-relaxed"
+                >
+                  {zhi.biaoTi}：{zhi.zhengWen}
+                </p>
+              ))}
+            </div>
+          )}
           {shouTong && (
             <p className="font-mono text-[10px] text-[var(--xian-gold)] text-center mt-3">
               已通关过一次：首通元石奖励不再重复发放。
@@ -711,6 +779,16 @@ export default function GuJuPage() {
               <p className="font-mono text-[11px] text-[var(--xian-primary)] leading-relaxed mb-2">
                 {yunZhuan.jieJu || "蛊尽人亡。"}
               </p>
+              {benJuZhiShi && (
+                <div className="border border-[var(--xian-line)] p-2 mb-3">
+                  <p className="font-mono text-[9px] text-[var(--xian-gold)] mb-1">
+                    本局所得蛊识 · 已记下，下局可看
+                  </p>
+                  <p className="font-mono text-[10px] text-[var(--xian-primary)] leading-relaxed">
+                    {benJuZhiShi.biaoTi}：{benJuZhiShi.zhengWen}
+                  </p>
+                </div>
+              )}
               {keTongGuan && (
                 <p className="font-mono text-[10px] text-[var(--xian-gold)] mb-3">
                   {shouTong ? "首通元石已领过，重复通关不再发放。" : "首通元石 +30 已入账。"}

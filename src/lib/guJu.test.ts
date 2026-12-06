@@ -29,6 +29,7 @@ import {
   kaiZhan,
   quZaiJieDiRen,
   shiFouZaiJieDiRen,
+  shengChengJuZhongZhiShi,
   siWangHuiSu,
   taoPao,
   tongJiShiLiao,
@@ -877,4 +878,85 @@ test("P5 教学：纯派生不改入参 state，旧档缺可选字段 binSi 亦�
   assert.equal(panDuanJiaoXueDuan(s), "yaEHuanBaoFa");
   assert.equal(JSON.stringify(s), qian); // 判定不写回状态
   assert.equal(s.guList[0].binSi, undefined); // 不回填旧档缺字段
+});
+
+/** P6 蛊识：构造一个已局终的状态 */
+function zhiShiJiChu(): GuJuYunZhuan {
+  const state = chuShiYunZhuan();
+  return {
+    ...state,
+    jieDuan: "zhongJu",
+    jieJuLeiXing: "shiBai",
+    jieJu: "测试局终",
+  };
+}
+
+test("P6 蛊识：非局终不生成，纯派生不改入参", () => {
+  const state = chuShiYunZhuan();
+  const qian = JSON.stringify(state);
+  assert.equal(shengChengJuZhongZhiShi(state), null);
+  assert.equal(JSON.stringify(state), qian, "不改写入参");
+});
+
+test("P6 蛊识：局终遭遇灾劫强敌生成敌情认知（含不可遁走提示）", () => {
+  const di = quZaiJieDiRen(4) as GuJuDiRen;
+  const zhi = shengChengJuZhongZhiShi({ ...zhiShiJiChu(), diRen: di });
+  assert.ok(zhi);
+  assert.equal(zhi.leiXing, "diRen");
+  assert.equal(zhi.jian, "diRen:zj-lang");
+  assert.match(zhi.biaoTi, /饿狼王/);
+  assert.match(zhi.zhengWen, /不可遁走/);
+  assert.match(zhi.zhengWen, /意图/);
+});
+
+test("P6 蛊识：无敌人且蛊方齐全时记蛊方实战口径（数值同源）", () => {
+  const zhi = shengChengJuZhongZhiShi(zhiShiJiChu());
+  assert.ok(zhi);
+  assert.equal(zhi.leiXing, "guFang");
+  assert.equal(zhi.jian, "guFang:sj-yue-shi");
+  assert.match(zhi.zhengWen, /已集齐/);
+  // 费用/伤害直接取杀招字段与派生函数，防止文案与结算漂移
+  assert.match(zhi.zhengWen, /每只参与蛊各扣 25 饱食（共 50）/);
+  assert.match(zhi.zhengWen, /真元 5/);
+  assert.match(zhi.zhengWen, /1 转时约 68 伤/);
+});
+
+test("P6 蛊识：有蛊饿死后改为「缺活的」并点名缺哪只", () => {
+  const ji = zhiShiJiChu();
+  const state = {
+    ...ji,
+    guList: ji.guList.map((gu) =>
+      gu.guChongId === "jiu-chong"
+        ? { ...gu, baoShiDu: 0, binSi: 2 as const }
+        : gu,
+    ),
+  };
+  const zhi = shengChengJuZhongZhiShi(state);
+  assert.ok(zhi);
+  assert.equal(zhi.leiXing, "guFang");
+  assert.match(zhi.zhengWen, /缺活的 酒虫/);
+  assert.match(zhi.zhengWen, /先养活再谈合练/);
+});
+
+test("P6 蛊识：同一状态重复生成一致（去重键稳定）", () => {
+  const state = { ...zhiShiJiChu(), diRen: quZaiJieDiRen(8) };
+  const yi = shengChengJuZhongZhiShi(state);
+  const er = shengChengJuZhongZhiShi(state);
+  assert.deepEqual(yi, er);
+  assert.equal(yi?.jian, "diRen:zj-bai");
+});
+
+test("P6 蛊识：旧档缺 binSi 的蛊按活蛊处理，不误报缺蛊", () => {
+  const ji = zhiShiJiChu();
+  const state = {
+    ...ji,
+    guList: ji.guList.map((gu) => {
+      const g = { ...gu };
+      delete g.binSi;
+      return g;
+    }),
+  };
+  const zhi = shengChengJuZhongZhiShi(state);
+  assert.ok(zhi);
+  assert.match(zhi.zhengWen, /已集齐/);
 });
