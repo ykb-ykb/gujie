@@ -7,13 +7,16 @@ import {
   GU_JU_SHI_XING,
   GU_JU_JIAO_XUE_SHUN_XU,
   GU_JU_JIAO_XUE_WEN_AN,
+  GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN,
   panDuanJiaoXueDuan,
   chuShiYunZhuan,
   cuiGu,
+  duQuGuJuDaoHenMeiRi,
   fenPeiWeiShi,
   jiSuanBinEGuShu,
   jiSuanCaiShiFenShu,
   jiSuanDiRenYiTu,
+  jiSuanGuJuMeiRiShouShengDaoHen,
   jiSuanKeZhiXiShu,
   jiSuanKeYangGuShu,
   jiSuanMeiXunXuYaoFen,
@@ -29,6 +32,7 @@ import {
   lieChuShiKongFengXian,
   qianYiV1ToV2,
   kaiZhan,
+  quDeBenDiRiQi,
   quZaiJieDiRen,
   shiFouZaiJieDiRen,
   shengChengJuZhongZhiShi,
@@ -41,6 +45,7 @@ import {
   zhiXingDong,
 } from "@/lib/guJu";
 import type { GuJuDiRen, GuJuJiaoXueDuan, GuJuYunZhuan } from "@/lib/guJu";
+import type { XiuShi } from "@/types/xiuShi";
 
 test("开局：三蛊、食料各两份、春秋蝉三次、第一旬", () => {
   const state = chuShiYunZhuan();
@@ -1068,4 +1073,89 @@ test("P7 意图按出手前状态结算：伤害跨阈值也不改变本回合�
   assert.equal(next.state.diRenXueLiang, 596);
   // 打完 59.6% → 下一次意图才切到缠斗
   assert.equal(jiSuanDiRenYiTu(di, next.state.diRenXueLiang).leiXing, "chanDou");
+});
+
+// ── P8 每日首胜道痕：可选字段日限、旧档兼容、只加主修 ──
+
+const P8_NOW = new Date(2026, 11, 6, 20, 0, 0).toLocaleString("zh-CN", {
+  hour12: false,
+});
+
+function p8XiuShi(over: Partial<XiuShi> = {}): XiuShi {
+  return {
+    zhuanShu: 1,
+    zhuXiuLiuPai: "力道",
+    daoHenLieBiao: [],
+    ...over,
+  } as XiuShi;
+}
+
+test("P8 日限：本地日期格式化补零，跨天比对稳定", () => {
+  assert.equal(quDeBenDiRiQi(new Date(2026, 0, 5)), "2026-01-05");
+  assert.equal(quDeBenDiRiQi(new Date(2026, 11, 6)), "2026-12-06");
+  assert.equal(quDeBenDiRiQi("坏日期"), "1970-01-01");
+});
+
+test("P8 每日首胜：凡境首通 +1 主修道痕并记日，纯函数不改入参、不回填旧档", () => {
+  const s = p8XiuShi();
+  const qian = JSON.stringify(s);
+  const r = jiSuanGuJuMeiRiShouShengDaoHen(s, P8_NOW);
+  assert.equal(GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN, 1);
+  assert.ok(r.wenAn);
+  assert.match(r.wenAn, /每日首胜/);
+  assert.deepEqual(r.patch.guJuDaoHenMeiRi, { riQi: "2026-12-06", yiLing: 1 });
+  assert.equal(
+    r.patch.daoHenLieBiao?.find((d) => d.leiXing === "力道")?.shuLiang,
+    1,
+  );
+  assert.equal(JSON.stringify(s), qian, "不改写入参");
+  assert.equal(s.guJuDaoHenMeiRi, undefined, "旧档缺字段不回填");
+});
+
+test("P8 每日首胜：同日再次通关不再发放，已有道痕按流派累加不重复建行", () => {
+  const chong = p8XiuShi({
+    daoHenLieBiao: [{ liuPaiId: "力道", leiXing: "力道", shuLiang: 5 }],
+  });
+  const yi = jiSuanGuJuMeiRiShouShengDaoHen(chong, P8_NOW);
+  const s2 = { ...chong, ...yi.patch } as XiuShi;
+  assert.equal(
+    s2.daoHenLieBiao.find((d) => d.leiXing === "力道")?.shuLiang,
+    6,
+    "5 → 6，不新增第二行",
+  );
+  assert.equal(s2.daoHenLieBiao.length, 1);
+
+  const er = jiSuanGuJuMeiRiShouShengDaoHen(s2, P8_NOW);
+  assert.equal(er.wenAn, null);
+  assert.deepEqual(er.patch, {});
+  assert.equal(duQuGuJuDaoHenMeiRi(s2, P8_NOW), 1);
+});
+
+test("P8 每日首胜：跨天自动重置，次日首通再 +1", () => {
+  const s = p8XiuShi({
+    guJuDaoHenMeiRi: { riQi: "2026-12-05", yiLing: 1 },
+    daoHenLieBiao: [{ liuPaiId: "力道", leiXing: "力道", shuLiang: 3 }],
+  });
+  const ming = jiSuanGuJuMeiRiShouShengDaoHen(
+    s,
+    new Date(2026, 11, 6, 9, 0, 0).toLocaleString("zh-CN", { hour12: false }),
+  );
+  assert.ok(ming.wenAn);
+  assert.equal(ming.patch.guJuDaoHenMeiRi?.riQi, "2026-12-06");
+  assert.equal(
+    ming.patch.daoHenLieBiao?.find((d) => d.leiXing === "力道")?.shuLiang,
+    4,
+  );
+});
+
+test("P8 每日首胜：六转以上与坏计数不发道痕（旧档坏值按 0 只读兼容）", () => {
+  const gao = jiSuanGuJuMeiRiShouShengDaoHen(p8XiuShi({ zhuanShu: 6 }), P8_NOW);
+  assert.equal(gao.wenAn, null);
+  assert.deepEqual(gao.patch, {});
+
+  const huai = p8XiuShi({
+    guJuDaoHenMeiRi: { riQi: "2026-12-06", yiLing: Number.NaN },
+  });
+  assert.equal(duQuGuJuDaoHenMeiRi(huai, P8_NOW), 0);
+  assert.equal(duQuGuJuDaoHenMeiRi(p8XiuShi(), P8_NOW), 0);
 });

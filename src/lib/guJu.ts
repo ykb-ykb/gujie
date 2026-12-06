@@ -15,6 +15,7 @@
 
 import { guChongList } from "@/data/mock";
 import type { GuChong } from "@/types/guChong";
+import type { XiuShi } from "@/types/xiuShi";
 
 /** 食性五类：同流派食性相近（原著蛊食聚合抽象，游戏化补全） */
 export type GuJuShiXing = "血食" | "月华" | "草木" | "石食" | "灵气";
@@ -1274,6 +1275,95 @@ export function jinRuXiaYiXun(
 /** 局终判定：是否通关（十二旬走完） */
 export function jieSuanKeTongGuan(state: GuJuYunZhuan): boolean {
   return state.jieDuan === "zhongJu" && state.jieJuLeiXing === "tongGuan";
+}
+
+/** 每日首胜道痕：每日上限 1 次、每次 +1 主修道痕（游戏化补全，供 UI 明示） */
+export const GU_JU_MEI_RI_SHOU_SHENG_SHANG_XIAN = 1;
+export const GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN = 1;
+
+/**
+ * 本地日期 YYYY-MM-DD（日限口径，与蛊斗每日道痕一致）。
+ * 传入 Date 按本地时区取年月日；传入字符串先尝试解析，失败再抓首个日期片段，兜底 1970-01-01。
+ */
+export function quDeBenDiRiQi(shiJian: Date | string = new Date()): string {
+  const d = typeof shiJian === "string" ? new Date(shiJian) : shiJian;
+  if (!Number.isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate(),
+    ).padStart(2, "0")}`;
+  }
+  const m = /(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(String(shiJian));
+  if (m) {
+    return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  }
+  return "1970-01-01";
+}
+
+/**
+ * 只读：返回今日已领的蛊局首胜道痕次数。
+ * 跨天 / 旧档缺字段 / 坏值一律按 0，且不在读取时写回任何字段。
+ */
+export function duQuGuJuDaoHenMeiRi(xiuShi: XiuShi, now: string): number {
+  const jinRi = quDeBenDiRiQi(now);
+  const jiLu = xiuShi.guJuDaoHenMeiRi;
+  if (!jiLu || typeof jiLu !== "object") return 0;
+  if (jiLu.riQi !== jinRi) return 0;
+  return Number.isFinite(jiLu.yiLing) && jiLu.yiLing > 0
+    ? Math.floor(jiLu.yiLing)
+    : 0;
+}
+
+/**
+ * P8 每日首胜道痕（游戏化补全）：把重复通关接回主成长，又不至于无限刷。
+ *
+ * 规则：凡境一至五转，每日首次通关（十二旬走完）+1 主修道痕；当日再次通关不再给。
+ * 日限记在 XiuShi.guJuDaoHenMeiRi（可选字段，旧档缺省按今日 0，跨天重置，只读兼容、不回填）。
+ * 与蛊斗每日道痕同口径：只加主修、跳过爆体互斥校验，保持单变量；不写空窍压力、不判失败。
+ * 首通元石仍由页面一次性键控制，不在本函数内发放，避免两条奖励通道互相污染。
+ */
+export function jiSuanGuJuMeiRiShouShengDaoHen(
+  xiuShi: XiuShi,
+  now: string,
+): { patch: Partial<XiuShi>; wenAn: string | null } {
+  const zhuan = Number.isFinite(xiuShi.zhuanShu)
+    ? Math.trunc(xiuShi.zhuanShu)
+    : 0;
+  if (zhuan < 1 || zhuan > 5) {
+    return { patch: {}, wenAn: null };
+  }
+
+  const yiLing = duQuGuJuDaoHenMeiRi(xiuShi, now);
+  if (yiLing >= GU_JU_MEI_RI_SHOU_SHENG_SHANG_XIAN) {
+    return { patch: {}, wenAn: null };
+  }
+
+  const liuPai = xiuShi.zhuXiuLiuPai;
+  const yiYou = xiuShi.daoHenLieBiao.find((d) => d.leiXing === liuPai);
+  const daoHenLieBiao = yiYou
+    ? xiuShi.daoHenLieBiao.map((d) =>
+        d.leiXing === liuPai
+          ? { ...d, shuLiang: d.shuLiang + GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN }
+          : d,
+      )
+    : [
+        ...xiuShi.daoHenLieBiao,
+        {
+          liuPaiId: liuPai,
+          leiXing: liuPai,
+          shuLiang: GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN,
+        },
+      ];
+
+  return {
+    patch: {
+      daoHenLieBiao,
+      guJuDaoHenMeiRi: {
+        riQi: quDeBenDiRiQi(now),
+        yiLing: yiLing + 1,
+      },
+    },
+    wenAn: `每日首胜：${liuPai}道痕 +${GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN} 已入账（每日一次，游戏化补全）`,
+  };
 }
 
 /** 局终蛊识类型：敌情认知 / 蛊方认知（P6） */

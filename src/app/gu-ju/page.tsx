@@ -9,6 +9,7 @@ import { useXiuShiStore } from "@/store/useXiuShiStore";
 import {
   GU_JU_JIAO_XUE_SHUN_XU,
   GU_JU_JIAO_XUE_WEN_AN,
+  GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN,
   GU_JU_PEI_ZHI,
   GU_JU_SHA_ZHAO,
   GU_JU_SHI_XING,
@@ -22,6 +23,7 @@ import {
   fenPeiWeiShi,
   jiSuanCaiShiFenShu,
   jiSuanDiRenYiTu,
+  jiSuanGuJuMeiRiShouShengDaoHen,
   jiSuanShaZhaoBaoShiZongHaoFei,
   jieShaZhao,
   jieSuanKeTongGuan,
@@ -29,6 +31,7 @@ import {
   jinRuXiaYiXun,
   lieChuShiKongFengXian,
   panDuanJiaoXueDuan,
+  quDeBenDiRiQi,
   quZaiJieDiRen,
   shengChengJuZhongZhiShi,
   shiFouXiQueShiXing,
@@ -101,6 +104,10 @@ export default function GuJuPage() {
   const [fenPei, setFenPei] = useState<ShiLiaoFenPei>({});
   const [tiShi, setTiShi] = useState("");
   const [shouTong, setShouTong] = useState(false);
+  // P8 每日首胜道痕：本局结算文案（领过当日则保持空，由存档字段推导「今日已领」）
+  const [meiRiWenAn, setMeiRiWenAn] = useState("");
+  // P8 本地日期在 effect 里取，避免 Next.js 预渲染期读取 new Date() 触发构建报错
+  const [jinTianRiQi, setJinTianRiQi] = useState("");
   const [caiShiXing, setCaiShiXing] = useState<GuJuShiXing>("灵气");
   // P5 教学：会话态「已展示段」，独立键持有，不进 GuJuYunZhuan 存档
   const [yiZhanShiJiaoXue, setYiZhanShiJiaoXue] = useState<GuJuJiaoXueDuan[]>([]);
@@ -109,6 +116,9 @@ export default function GuJuPage() {
   const yiJiLuZhiShi = useRef(false);
   const yiJiaZai = useRef(false);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
+  // P8：每日首胜道痕发到主修流派，日限记在玩家存档可选字段 guJuDaoHenMeiRi
+  const zhuanShu = useXiuShiStore((s) => s.xiuShi.zhuanShu);
+  const guJuDaoHenJiLu = useXiuShiStore((s) => s.xiuShi.guJuDaoHenMeiRi);
 
   // 读档：只读独立本地键，坏档直接丢弃，不触碰玩家存档
   useEffect(() => {
@@ -128,6 +138,7 @@ export default function GuJuPage() {
     }
     setYiZhanShiJiaoXue(duJiaoXueZhanShi());
     setZhiShiList(duZhiShi());
+    setJinTianRiQi(quDeBenDiRiQi());
   }, []);
 
   // 存档：每次状态变化写回独立键
@@ -191,6 +202,7 @@ export default function GuJuPage() {
     setCaiShiXing(xin.guList[0]?.shiXing ?? "灵气");
     setFenPei({});
     setTiShi("");
+    setMeiRiWenAn("");
     // 新局重置教学，让五段可重新触发
     setYiZhanShiJiaoXue([]);
     try {
@@ -205,6 +217,7 @@ export default function GuJuPage() {
     setYunZhuan(null);
     setFenPei({});
     setTiShi("");
+    setMeiRiWenAn("");
     try {
       window.localStorage.removeItem(CUN_DANG_JIAN);
     } catch {
@@ -277,18 +290,38 @@ export default function GuJuPage() {
   const keTongGuan = yunZhuan ? jieSuanKeTongGuan(yunZhuan) : false;
   // P6：局终蛊识与落盘同源，直接由终局状态派生
   const benJuZhiShi = yunZhuan ? shengChengJuZhongZhiShi(yunZhuan) : null;
+  // P8：今日是否已领每日首胜道痕（与存档字段同源，跨局/重载都不会重复发）
+  const jinRiShouShengYiLing =
+    jinTianRiQi !== "" && guJuDaoHenJiLu?.riQi === jinTianRiQi;
+  const fanJingKeLing = zhuanShu >= 1 && zhuanShu <= 5;
 
-  // 首通奖励只发一次；重复通关不再产元石，避免刷子
+  // 首通奖励只发一次；重复通关不再产元石，避免刷子。
+  // 发奖前再读一次落盘键，防 StrictMode 双执行/同帧重入导致重复入账。
   useEffect(() => {
     if (!keTongGuan || shouTong) return;
+    let yiLingGuo = false;
     try {
-      window.localStorage.setItem(SHOU_TONG_JIAN, "1");
+      yiLingGuo = window.localStorage.getItem(SHOU_TONG_JIAN) === "1";
+      if (!yiLingGuo) window.localStorage.setItem(SHOU_TONG_JIAN, "1");
     } catch {
-      /* 忽略 */
+      /* 本地不可用时仅影响本机去重，不影响本局 */
     }
     setShouTong(true);
+    if (yiLingGuo) return;
     updateXiuShi({ yuanShi: useXiuShiStore.getState().xiuShi.yuanShi + 30 });
   }, [keTongGuan, shouTong, updateXiuShi]);
+
+  // P8 每日首胜道痕：通关当天首次 +1 主修道痕；日限在玩家存档可选字段（旧档缺省按 0）
+  useEffect(() => {
+    if (!keTongGuan) return;
+    const xiuShi = useXiuShiStore.getState().xiuShi;
+    const now = new Date().toLocaleString("zh-CN", { hour12: false });
+    setJinTianRiQi(quDeBenDiRiQi(now));
+    const jieGuo = jiSuanGuJuMeiRiShouShengDaoHen(xiuShi, now);
+    if (!jieGuo.wenAn) return;
+    updateXiuShi(jieGuo.patch);
+    setMeiRiWenAn(jieGuo.wenAn);
+  }, [keTongGuan, updateXiuShi]);
 
   function huiSuHouJiXu() {
     if (!yunZhuan) return;
@@ -387,6 +420,9 @@ export default function GuJuPage() {
               已通关过一次：首通元石奖励不再重复发放。
             </p>
           )}
+          <p className="font-mono text-[10px] text-[var(--xian-muted)] text-center mt-2">
+            每日首胜：主修道痕 +{GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN}（每日一次，凡境一至五转；游戏化补全）。
+          </p>
         </GuCard>
       )}
 
@@ -817,9 +853,20 @@ export default function GuJuPage() {
                 </div>
               )}
               {keTongGuan && (
-                <p className="font-mono text-[10px] text-[var(--xian-gold)] mb-3">
-                  {shouTong ? "首通元石已领过，重复通关不再发放。" : "首通元石 +30 已入账。"}
-                </p>
+                <div className="mb-3">
+                  <p className="font-mono text-[10px] text-[var(--xian-gold)]">
+                    {shouTong ? "首通元石已领过，重复通关不再发放。" : "首通元石 +30 已入账。"}
+                  </p>
+                  <p className="font-mono text-[10px] text-[var(--xian-primary)] leading-relaxed">
+                    {meiRiWenAn
+                      ? meiRiWenAn
+                      : !fanJingKeLing
+                        ? "每日首胜道痕：仅凡境（一至五转）产出。"
+                        : jinRiShouShengYiLing
+                          ? "每日首胜：今日主修道痕已领，明日再来。"
+                          : `每日首胜：主修道痕 +${GU_JU_MEI_RI_SHOU_SHENG_DAO_HEN}。`}
+                  </p>
+                </div>
               )}
               <GuButton variant="gold" className="w-full mb-2" onClick={kaiJu}>
                 再开一局

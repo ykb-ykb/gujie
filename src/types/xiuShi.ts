@@ -132,6 +132,12 @@ export interface XiuShi {
    */
   guDouDaoHenMeiRi?: { riQi: string; yiLing: number };
   /**
+   * 蛊局每日首胜道痕计数（游戏化补全；旧档缺省按今日 0，跨天重置）。
+   * riQi 为本地日期 YYYY-MM-DD，yiLing 为当日已领次数（每日上限 1）；
+   * 蛊局通关（十二旬走完）当天首次 +1 主修道痕。
+   */
+  guJuDaoHenMeiRi?: { riQi: string; yiLing: number };
+  /**
    * 敕令「接取后累计蛊斗胜场」记录（游戏化补全；以战养道）。
    * key 为官方敕令 id，value 为该敕令接取后累计的蛊斗胜场；旧档缺省按 0，不回填。
    * 仅用于天庭常驻（官方）敕令的提交门槛判定，玩家在服务端颁布的敕令不写入此字段。
