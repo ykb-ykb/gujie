@@ -6,6 +6,7 @@ import {
   GU_JU_SHA_ZHAO,
   GU_JU_SHI_XING,
   GU_JU_JIAO_XUE_SHUN_XU,
+  GU_JU_JIAO_XUE_WEN_AN,
   panDuanJiaoXueDuan,
   chuShiYunZhuan,
   cuiGu,
@@ -846,6 +847,26 @@ test("P5 教学：多段同时命中按优先级只返回最前一条", () => {
 test("P5 教学：顺序常量完整、无重复，且与全部段标识一一对应", () => {
   assert.equal(GU_JU_JIAO_XUE_SHUN_XU.length, 5);
   assert.equal(new Set(GU_JU_JIAO_XUE_SHUN_XU).size, 5);
+});
+
+test("P5 教学文案：五段齐全非空，键与顺序常量一一对应", () => {
+  const jian = Object.keys(GU_JU_JIAO_XUE_WEN_AN).sort();
+  assert.deepEqual(jian, [...GU_JU_JIAO_XUE_SHUN_XU].sort());
+  for (const duan of GU_JU_JIAO_XUE_SHUN_XU) {
+    const wen = GU_JU_JIAO_XUE_WEN_AN[duan];
+    assert.ok(wen.biaoTi.length > 0, `${duan} 缺标题`);
+    assert.ok(wen.zhengWen.length > 0, `${duan} 缺正文`);
+  }
+});
+
+test("P5 教学文案：合规冻结期不含原著专名/人物/蛊虫/杀招/势力/引文", () => {
+  // 只做呈现层中性机制描述；命中任一原著专名即视为违例（IP_VERIFIED=false）
+  const jinYong =
+    /春秋蝉|月噬|铜牙裂|月光蛊|九虫蛊|铜皮蛊|青茅山|白家|血手|狼王|方源|古月|白凝冰/;
+  for (const duan of GU_JU_JIAO_XUE_SHUN_XU) {
+    const wen = GU_JU_JIAO_XUE_WEN_AN[duan];
+    assert.doesNotMatch(`${wen.biaoTi}${wen.zhengWen}`, jinYong, duan);
+  }
 });
 
 test("P5 教学：纯派生不改入参 state，旧档缺可选字段 binSi 亦兼容", () => {

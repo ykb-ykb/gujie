@@ -1370,3 +1370,38 @@ export function panDuanJiaoXueDuan(
   }
   return null;
 }
+
+/**
+ * P5 教学文案表（呈现层数据，纯常量）：
+ * 判定内核只给段标识，文案在此按段一一对应，保证 UI 与 kernel 同一来源、可单测覆盖。
+ * 合规冻结期文案只用中性机制描述，刻意不含原著人物/蛊虫/杀招/势力/章节名/引文；
+ * 单测断言五段齐全且不含专名。数值引用一律取 GU_JU_PEI_ZHI 既有常量。
+ */
+export const GU_JU_JIAO_XUE_WEN_AN: Record<
+  GuJuJiaoXueDuan,
+  { biaoTi: string; zhengWen: string }
+> = {
+  kaiJuQuShe: {
+    biaoTi: "开局取舍",
+    zhengWen:
+      "三只蛊各有食性，一份食料只对得上一种。先看粮够谁吃，再决定这一旬采哪种食性；粮不够就集中喂一只，别把粮摊到全都饿。",
+  },
+  jieLueJieChou: {
+    biaoTi: "劫掠结仇",
+    zhengWen:
+      "劫掠得粮多，但必遇一战。打赢才有这一口，打输要付代价——这是用风险换粮，不是白拿。",
+  },
+  yaEHuanBaoFa: {
+    biaoTi: "压饿换爆发",
+    zhengWen: `蛊饿到 ${GU_JU_PEI_ZHI.SHA_ZHAO_YA_E_BAO_SHI_MEN} 以下，催动与杀招更易反噬；饿到 ${GU_JU_PEI_ZHI.BIN_E_BAO_SHI_MEN} 以下伤害会涨，但成功率骤降、失败反噬更重。饿是筹码，不是免费加成。`,
+  },
+  qiYangZhiSun: {
+    biaoTi: "弃养止损",
+    zhengWen:
+      "蛊饿到 0 先进入濒死：本旬不可出战，喂回可救；下一旬仍是 0 才陨落。粮不够时，先救还能打的，别把粮摊给救不回的。",
+  },
+  huiSuJia: {
+    biaoTi: "回溯代价",
+    zhengWen: `气血耗尽会回到本旬开头，但每只蛊各掉 ${GU_JU_PEI_ZHI.HUI_SU_DIAO_BAO_SHI} 饱食，还可能留下道伤。回溯次数有限，它是换一次重来的机会，不是免死。`,
+  },
+};

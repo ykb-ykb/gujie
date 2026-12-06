@@ -7,10 +7,13 @@ import GuButton from "@/components/GuButton";
 import DiBuDaoHang from "@/components/DiBuDaoHang";
 import { useXiuShiStore } from "@/store/useXiuShiStore";
 import {
+  GU_JU_JIAO_XUE_SHUN_XU,
+  GU_JU_JIAO_XUE_WEN_AN,
   GU_JU_PEI_ZHI,
   GU_JU_SHA_ZHAO,
   GU_JU_SHI_XING,
   type GuJuDongZuo,
+  type GuJuJiaoXueDuan,
   type GuJuShiXing,
   type GuJuYunZhuan,
   chuShiYunZhuan,
@@ -23,6 +26,7 @@ import {
   jieXiYunZhuan,
   jinRuXiaYiXun,
   lieChuShiKongFengXian,
+  panDuanJiaoXueDuan,
   quZaiJieDiRen,
   shiFouXiQueShiXing,
   shiFouZaiJieDiRen,
@@ -45,6 +49,22 @@ import {
 
 const CUN_DANG_JIAN = "gujie-gu-ju-v1";
 const SHOU_TONG_JIAN = "gujie-gu-ju-shou-tong";
+// P5 教学「已展示段」独立键：不进蛊局存档，新局清除后可重新触发（AGENTS 红线：不污染存档）
+const JIAO_XUE_JIAN = "gujie-gu-ju-jiao-xue-v1";
+
+const HE_FA_JIAO_XUE = new Set<string>(GU_JU_JIAO_XUE_SHUN_XU);
+
+function duJiaoXueZhanShi(): GuJuJiaoXueDuan[] {
+  try {
+    const raw = window.localStorage.getItem(JIAO_XUE_JIAN);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr)
+      ? (arr.filter((duan) => HE_FA_JIAO_XUE.has(duan)) as GuJuJiaoXueDuan[])
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 interface ShiLiaoFenPei {
   [guChongId: string]: number;
@@ -56,6 +76,8 @@ export default function GuJuPage() {
   const [tiShi, setTiShi] = useState("");
   const [shouTong, setShouTong] = useState(false);
   const [caiShiXing, setCaiShiXing] = useState<GuJuShiXing>("灵气");
+  // P5 教学：会话态「已展示段」，独立键持有，不进 GuJuYunZhuan 存档
+  const [yiZhanShiJiaoXue, setYiZhanShiJiaoXue] = useState<GuJuJiaoXueDuan[]>([]);
   const yiJiaZai = useRef(false);
   const updateXiuShi = useXiuShiStore((s) => s.updateXiuShi);
 
@@ -75,6 +97,7 @@ export default function GuJuPage() {
     } catch {
       setYunZhuan(null);
     }
+    setYiZhanShiJiaoXue(duJiaoXueZhanShi());
   }, []);
 
   // 存档：每次状态变化写回独立键
@@ -100,12 +123,25 @@ export default function GuJuPage() {
   const shiKongFengXian = yunZhuan ? lieChuShiKongFengXian(yunZhuan) : [];
   const shiKongMing = shiKongFengXian.map((gu) => gu.mingCheng);
 
+  // P5：同一刻只展示优先级最高且未看过的一条，与结算同源；不建独立引导页
+  const jiaoXueDuan = yunZhuan
+    ? panDuanJiaoXueDuan(yunZhuan, yiZhanShiJiaoXue)
+    : null;
+  const jiaoXueWenAn = jiaoXueDuan ? GU_JU_JIAO_XUE_WEN_AN[jiaoXueDuan] : null;
+
   function kaiJu() {
     const xin = chuShiYunZhuan();
     setYunZhuan(xin);
     setCaiShiXing(xin.guList[0]?.shiXing ?? "灵气");
     setFenPei({});
     setTiShi("");
+    // 新局重置教学，让五段可重新触发
+    setYiZhanShiJiaoXue([]);
+    try {
+      window.localStorage.removeItem(JIAO_XUE_JIAN);
+    } catch {
+      /* 忽略 */
+    }
   }
 
   function chongZhuan() {
@@ -117,6 +153,20 @@ export default function GuJuPage() {
     } catch {
       /* 忽略 */
     }
+  }
+
+  /** 看过即记入会话态并持久化，避免同段反复弹 */
+  function guanBiJiaoXue(duan: GuJuJiaoXueDuan) {
+    setYiZhanShiJiaoXue((prev) => {
+      if (prev.includes(duan)) return prev;
+      const next = [...prev, duan];
+      try {
+        window.localStorage.setItem(JIAO_XUE_JIAN, JSON.stringify(next));
+      } catch {
+        /* 忽略 */
+      }
+      return next;
+    });
   }
 
   function zhiXing(dongZuo: GuJuDongZuo) {
@@ -297,6 +347,28 @@ export default function GuJuPage() {
               </div>
             </div>
           </GuCard>
+
+          {/* P5 教学：就地一条，不建独立引导页；看完即记入会话态，不打断操作 */}
+          {jiaoXueDuan && jiaoXueWenAn && (
+            <GuCard variant="gold" className="p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-mono text-[10px] text-[var(--xian-gold)] mb-1">
+                    教学 · {jiaoXueWenAn.biaoTi}
+                  </p>
+                  <p className="font-mono text-[10px] text-[var(--xian-primary)] leading-relaxed">
+                    {jiaoXueWenAn.zhengWen}
+                  </p>
+                </div>
+                <button
+                  className="shrink-0 border border-[var(--xian-line)] px-2 py-1 font-mono text-[9px] text-[var(--xian-muted)]"
+                  onClick={() => guanBiJiaoXue(jiaoXueDuan)}
+                >
+                  知道了
+                </button>
+              </div>
+            </GuCard>
+          )}
 
           {tiShi && (
             <p className="font-mono text-[10px] text-[var(--xian-muted)] leading-relaxed px-1">
