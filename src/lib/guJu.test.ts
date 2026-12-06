@@ -5,6 +5,8 @@ import {
   GU_JU_PEI_ZHI,
   GU_JU_SHA_ZHAO,
   GU_JU_SHI_XING,
+  GU_JU_JIAO_XUE_SHUN_XU,
+  panDuanJiaoXueDuan,
   chuShiYunZhuan,
   cuiGu,
   fenPeiWeiShi,
@@ -33,7 +35,7 @@ import {
   yuCeShaZhao,
   zhiXingDong,
 } from "@/lib/guJu";
-import type { GuJuDiRen } from "@/lib/guJu";
+import type { GuJuDiRen, GuJuJiaoXueDuan, GuJuYunZhuan } from "@/lib/guJu";
 
 test("开局：三蛊、食料各两份、春秋蝉三次、第一旬", () => {
   const state = chuShiYunZhuan();
@@ -744,4 +746,114 @@ test("饥饿失控噬主致死：气血耗尽走春秋蝉回溯，充能 −1（
   assert.equal(next.chunQiuChan, state.chunQiuChan - 1);
   assert.match(msg, /噬主/);
   assert.ok(next.zhanBao.some((line) => /气血耗尽/.test(line)));
+});
+
+// ── P5 前 10 分钟教学：按触发时机分段的 headless 判定内核（纯派生，零迁移） ──
+
+function jiaoXueJiChu(): GuJuYunZhuan {
+  const s = chuShiYunZhuan();
+  return {
+    ...s,
+    xun: 2,
+    jieDuan: "xuanZe",
+    diRen: null,
+    diRenXueLiang: 0,
+    chunQiuChan: GU_JU_PEI_ZHI.CHUN_QIU_CHAN_CHONG_NENG,
+    guList: s.guList.map((g) => ({ ...g, baoShiDu: 100, binSi: 0 as const })),
+  };
+}
+
+test("P5 教学：稳定中局无任何教学命中（不误触发）", () => {
+  assert.equal(panDuanJiaoXueDuan(jiaoXueJiChu()), null);
+});
+
+test("P5 教学：首旬行动选择触发「开局取舍」段", () => {
+  const s = { ...jiaoXueJiChu(), xun: 1, jieDuan: "xuanZe" as const };
+  assert.equal(panDuanJiaoXueDuan(s), "kaiJuQuShe");
+});
+
+test("P5 教学：已展示段去重，全部展示后返回 null", () => {
+  const s = { ...jiaoXueJiChu(), xun: 1, jieDuan: "xuanZe" as const };
+  assert.equal(panDuanJiaoXueDuan(s, ["kaiJuQuShe"]), null);
+  const yi: GuJuJiaoXueDuan[] = ["kaiJuQuShe"];
+  assert.equal(panDuanJiaoXueDuan(s, yi), null);
+  assert.deepEqual(yi, ["kaiJuQuShe"]); // 不改入参
+});
+
+test("P5 教学：饱食低于压饿门槛（同源常量）触发濒饿段，边界与陨落排除", () => {
+  const men = GU_JU_PEI_ZHI.SHA_ZHAO_YA_E_BAO_SHI_MEN;
+  const di = jiaoXueJiChu();
+  di.guList[0].baoShiDu = men - 1;
+  assert.equal(panDuanJiaoXueDuan(di), "yaEHuanBaoFa");
+  const deng = jiaoXueJiChu();
+  deng.guList[0].baoShiDu = men;
+  assert.equal(panDuanJiaoXueDuan(deng), null); // 恰好等于门槛不触发
+  const ling = jiaoXueJiChu();
+  ling.guList[0].baoShiDu = 0;
+  assert.equal(panDuanJiaoXueDuan(ling), null); // 饱食 0 不算濒饿（避免与濒死重复）
+  const si = jiaoXueJiChu();
+  si.guList[0].baoShiDu = men - 1;
+  si.guList[0].binSi = 2; // 已陨落不进入濒饿段
+  assert.equal(panDuanJiaoXueDuan(si), "qiYangZhiSun");
+});
+
+test("P5 教学：濒死 / 死亡回溯阶段触发「弃养止损」段", () => {
+  const si1 = jiaoXueJiChu();
+  si1.guList[1].binSi = 1;
+  assert.equal(panDuanJiaoXueDuan(si1), "qiYangZhiSun");
+  const si2 = { ...jiaoXueJiChu(), jieDuan: "siWang" as const };
+  assert.equal(panDuanJiaoXueDuan(si2), "qiYangZhiSun");
+});
+
+test("P5 教学：回溯充能减少触发「回溯代价」段（仅该段命中时）", () => {
+  const s = jiaoXueJiChu();
+  s.chunQiuChan = GU_JU_PEI_ZHI.CHUN_QIU_CHAN_CHONG_NENG - 1;
+  assert.equal(panDuanJiaoXueDuan(s), "huiSuJia");
+});
+
+test("P5 教学：劫掠遇小敌战触发「结仇」段，灾劫战不误判", () => {
+  const xiaoDi: GuJuDiRen = {
+    id: "p5-xiao-di-ce-shi",
+    mingCheng: "测试用截路小敌",
+    xueLiang: 30,
+    gongJi: 8,
+    fangYu: 2,
+    liuPai: "测试",
+    yiTu: "意图文本",
+  };
+  const jieLue = kaiZhan(jiaoXueJiChu(), xiaoDi);
+  assert.equal(panDuanJiaoXueDuan(jieLue), "jieLueJieChou");
+  const zaiJie = quZaiJieDiRen(4) as GuJuDiRen;
+  const zaiJieZhan = kaiZhan(jiaoXueJiChu(), zaiJie);
+  assert.equal(shiFouZaiJieDiRen(zaiJie), true);
+  assert.equal(panDuanJiaoXueDuan(zaiJieZhan), null); // 灾劫不算劫掠结仇
+});
+
+test("P5 教学：多段同时命中按优先级只返回最前一条", () => {
+  const s = jiaoXueJiChu();
+  s.xun = 1;
+  s.chunQiuChan = GU_JU_PEI_ZHI.CHUN_QIU_CHAN_CHONG_NENG - 1;
+  s.guList[0].baoShiDu = GU_JU_PEI_ZHI.SHA_ZHAO_YA_E_BAO_SHI_MEN - 1;
+  s.guList[1].binSi = 1;
+  assert.equal(panDuanJiaoXueDuan(s), "kaiJuQuShe");
+  assert.equal(panDuanJiaoXueDuan(s, ["kaiJuQuShe"]), "yaEHuanBaoFa");
+  assert.equal(
+    panDuanJiaoXueDuan(s, ["kaiJuQuShe", "yaEHuanBaoFa"]),
+    "qiYangZhiSun",
+  );
+});
+
+test("P5 教学：顺序常量完整、无重复，且与全部段标识一一对应", () => {
+  assert.equal(GU_JU_JIAO_XUE_SHUN_XU.length, 5);
+  assert.equal(new Set(GU_JU_JIAO_XUE_SHUN_XU).size, 5);
+});
+
+test("P5 教学：纯派生不改入参 state，旧档缺可选字段 binSi 亦兼容", () => {
+  const s = jiaoXueJiChu();
+  delete (s.guList[0] as Partial<GuJuYunZhuan["guList"][number]>).binSi;
+  s.guList[0].baoShiDu = 10;
+  const qian = JSON.stringify(s);
+  assert.equal(panDuanJiaoXueDuan(s), "yaEHuanBaoFa");
+  assert.equal(JSON.stringify(s), qian); // 判定不写回状态
+  assert.equal(s.guList[0].binSi, undefined); // 不回填旧档缺字段
 });

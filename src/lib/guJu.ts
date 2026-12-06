@@ -1294,3 +1294,79 @@ export function jieXiYunZhuan(raw: unknown): GuJuYunZhuan | null {
 export function tongJiShiLiao(state: GuJuYunZhuan): number {
   return GU_JU_SHI_XING.reduce((sum, xing) => sum + (state.shiLiao[xing] ?? 0), 0);
 }
+
+/**
+ * P5 前 10 分钟教学：按【触发时机】分段，而非固定时间轴。
+ *
+ * 口径来源：`定时任务-运行规格.md` §4「教学按触发时机分段放蛊局首页……不建独立引导页」，
+ * 优先级高于只读进度路线图 P5 的「0-2/2-4/4-7/7-9/9-10 分」时间轴——
+ * Roguelite 玩家节奏差异大，固定时间轴会漏触发或反复弹；事件驱动才能「谁先到就讲谁」。
+ * 路线图五拍内容映射到下述五个事件，一次只讲一条，避免刷屏。
+ *
+ * 纯派生：只读 state，不改 state、不写 store、不新增存档字段、旧档天然兼容（B4 / AGENTS 红线）。
+ * 「已展示」由调用方用会话态（页面 useState 或独立 localStorage 键）维护并传入，
+ * 不进 GuJuYunZhuan——教学进度不得污染蛊局存档，也不得借教学做清库迁移。
+ * 新局开始时调用方应重置会话态集合，让教学可重新触发。
+ *
+ * 合规冻结：本函数只返回【段标识】，不含任何教学文案、不含原著专名/人物/蛊虫/
+ * 杀招/势力/章节名/品牌词/引文；文案由 UI 层按段标识在蛊局首页就地渲染（不建独立引导页），
+ * 呈现层文案单独审核后再上。全部判定沿用 GU_JU_PEI_ZHI 既有常量与既有阶段语义，
+ * 不新增数值、不写死数值，与结算同源（触发条件即判定条件）。
+ */
+export type GuJuJiaoXueDuan =
+  /** 首旬首次决策：粮有限，喂蛊要花稀缺食料——主动取舍的起点 */
+  | "kaiJuQuShe"
+  /** 首次劫掠遇战（非灾劫）：得粮也结仇 */
+  | "jieLueJieChou"
+  /** 首次濒饿（饱食低于压饿门槛）：压饿换爆发与反噬 */
+  | "yaEHuanBaoFa"
+  /** 首次濒死/陨落：弃养止损 */
+  | "qiYangZhiSun"
+  /** 首次回溯：回溯的代价落在蛊身上 */
+  | "huiSuJia";
+
+/** 判定优先级：先基础取舍 → 补给/风险 → 止损 → 回溯；同一刻只返回最前一条。 */
+export const GU_JU_JIAO_XUE_SHUN_XU: readonly GuJuJiaoXueDuan[] = [
+  "kaiJuQuShe",
+  "jieLueJieChou",
+  "yaEHuanBaoFa",
+  "qiYangZhiSun",
+  "huiSuJia",
+];
+
+/**
+ * 返回当前应展示的教学段标识；无命中或全部已展示则返回 null。
+ * @param yiZhanShi 调用方会话态「已展示段」集合（不进存档），展示一条后应立即加入
+ */
+export function panDuanJiaoXueDuan(
+  state: GuJuYunZhuan,
+  yiZhanShi: readonly GuJuJiaoXueDuan[] = [],
+): GuJuJiaoXueDuan | null {
+  const yi = new Set(yiZhanShi);
+  const mingZhong: Record<GuJuJiaoXueDuan, boolean> = {
+    // 首旬且仍在行动选择：讲「粮有限，喂要花稀缺食料」
+    kaiJuQuShe: state.xun === 1 && state.jieDuan === "xuanZe",
+    // 劫掠必遇小敌战（非灾劫）：讲「得粮也结仇」
+    jieLueJieChou:
+      state.jieDuan === "zhanDou" &&
+      state.diRen !== null &&
+      !shiFouZaiJieDiRen(state.diRen),
+    // 任一活蛊饱食低于压饿门槛（与杀招成功率同源常量），且尚未陨落：讲「压饿换爆发与反噬」
+    yaEHuanBaoFa: state.guList.some(
+      (gu) =>
+        (gu.binSi ?? 0) < 2 &&
+        gu.baoShiDu > 0 &&
+        gu.baoShiDu < GU_JU_PEI_ZHI.SHA_ZHAO_YA_E_BAO_SHI_MEN,
+    ),
+    // 任一蛊濒死/陨落，或正处于死亡回溯阶段：讲「弃养止损」
+    qiYangZhiSun:
+      state.jieDuan === "siWang" ||
+      state.guList.some((gu) => (gu.binSi ?? 0) >= 1),
+    // 回溯充能低于初始：已发生过回溯，讲「回溯的代价」
+    huiSuJia: state.chunQiuChan < GU_JU_PEI_ZHI.CHUN_QIU_CHAN_CHONG_NENG,
+  };
+  for (const duan of GU_JU_JIAO_XUE_SHUN_XU) {
+    if (mingZhong[duan] && !yi.has(duan)) return duan;
+  }
+  return null;
+}
