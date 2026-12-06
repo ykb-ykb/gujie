@@ -24,11 +24,15 @@ import {
   qianYiV1ToV2,
   kaiZhan,
   quZaiJieDiRen,
+  shiFouZaiJieDiRen,
   siWangHuiSu,
+  taoPao,
   tongJiShiLiao,
+  tuPo,
   yuCeShaZhao,
   zhiXingDong,
 } from "@/lib/guJu";
+import type { GuJuDiRen } from "@/lib/guJu";
 
 test("开局：三蛊、食料各两份、春秋蝉三次、第一旬", () => {
   const state = chuShiYunZhuan();
@@ -522,6 +526,7 @@ test("旧档回放：v1 档缺可选/新增字段时归一化补齐，且不改�
   assert.equal(jieGuo.shiLiao.月华, 2);
   assert.equal(jieGuo.shiLiao.血食, 0);
   assert.equal(jieGuo.shiLiao.草木, 0);
+  assert.equal(jieGuo.yiTuPoXun, 0, "P3 新增可选字段缺省按 0");
   // 下游纯函数可安全消费
   assert.equal(tongJiShiLiao(jieGuo), 2);
   // 只读：原档对象未被写入/改写
@@ -594,4 +599,64 @@ test("v1→v2 迁移器：最小 v1 档归一化为完整 v2 形，banBen=2，�
   assert.equal(jieXiYunZhuan(jiuDang)?.banBen, 1);
   // 只读：原档未被改写
   assert.deepEqual(Object.keys(jiuDang.shiLiao as object), ["灵气"]);
+});
+
+test("灾劫不可遁走：遁走原地无效，普通敌人仍可脱身（P3）", () => {
+  const state = chuShiYunZhuan();
+  const zaiJie = quZaiJieDiRen(4);
+  assert.ok(zaiJie);
+  assert.equal(shiFouZaiJieDiRen(zaiJie), true);
+  const zhan = kaiZhan(state, zaiJie);
+  // 随机数必成也走不掉：灾劫是墙，既有口径「死在本旬灾劫手里要重打」
+  const tao = taoPao(zhan, 0);
+  assert.equal(tao.state.jieDuan, "zhanDou");
+  assert.equal(tao.state.diRen?.id, zaiJie.id);
+  assert.equal(tao.state.diRenXueLiang, zhan.diRenXueLiang);
+  assert.match(tao.msg, /退无可退/);
+  assert.ok(tao.state.zhanBao[0].includes("灾劫临身"));
+
+  // 旧档灾劫敌人缺 zaiJie 字段：按固定灾劫表 id 兜底识别
+  const jiuDiRen: GuJuDiRen = { ...zaiJie };
+  delete jiuDiRen.zaiJie;
+  assert.equal(shiFouZaiJieDiRen(jiuDiRen), true);
+
+  // 普通敌人仍可遁走（六成脱身，随机数 0 必成）
+  const xiaoBing: GuJuDiRen = {
+    id: "dd-test",
+    mingCheng: "测试小敌",
+    xueLiang: 30,
+    gongJi: 5,
+    fangYu: 0,
+    liuPai: "兽",
+    yiTu: "试探。",
+  };
+  assert.equal(shiFouZaiJieDiRen(xiaoBing), false);
+  const zou = taoPao(kaiZhan(state, xiaoBing), 0);
+  assert.equal(zou.state.jieDuan, "weiShi");
+  assert.equal(zou.state.diRen, null);
+});
+
+test("突破每旬一次：同旬连按不叠加，下个灾劫旬可再突破（P3）", () => {
+  const base = { ...chuShiYunZhuan(), xun: 4 };
+  const yi = tuPo(base);
+  assert.equal(yi.state.zhuanShu, 2);
+  assert.equal(yi.state.yiTuPoXun, 4);
+  const er = tuPo(yi.state);
+  assert.equal(er.state.zhuanShu, 2, "同旬第二次不生效");
+  assert.match(er.msg, /本旬已/);
+  const ba = tuPo({ ...er.state, xun: 8 });
+  assert.equal(ba.state.zhuanShu, 3, "下一个灾劫旬可再突破");
+});
+
+test("旧档缺 yiTuPoXun：归一化补 0，不阻塞本旬首次突破（P3）", () => {
+  const jiChu = chuShiYunZhuan();
+  const raw: Record<string, unknown> = JSON.parse(
+    JSON.stringify({ ...jiChu, xun: 4 }),
+  );
+  delete raw.yiTuPoXun;
+  const jieGuo = jieXiYunZhuan(raw);
+  assert.ok(jieGuo);
+  assert.equal(jieGuo.yiTuPoXun, 0);
+  const tu = tuPo(jieGuo);
+  assert.equal(tu.state.zhuanShu, 2);
 });

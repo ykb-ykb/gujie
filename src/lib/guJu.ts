@@ -103,6 +103,11 @@ export interface GuJuDiRen {
   liuPai: string;
   /** 本回合意图文案（战斗前可知） */
   yiTu: string;
+  /**
+   * 是否灾劫强敌（P3，可选字段）：灾劫不可遁走，死在本旬灾劫手里要重打（既有口径）。
+   * 旧档灾劫敌人可能缺此字段，shiFouZaiJieDiRen 会再按固定灾劫表 id 兜底识别。
+   */
+  zaiJie?: boolean;
 }
 
 export type GuJuJieDuan = "xuanZe" | "weiShi" | "zhanDou" | "siWang" | "zhongJu";
@@ -132,6 +137,12 @@ export interface GuJuYunZhuan {
   jieJu: string;
   /** 局终类型：通关 / 失败（缺省视为失败，兼容旧本地存档） */
   jieJuLeiXing?: "tongGuan" | "shiBai";
+  /**
+   * 上次突破所在旬（P3，可选字段，旧档缺省按 0）：
+   * 页面文案为「每 4 旬可选一次」，此字段防同旬连按把转数一次拉满，
+   * 否则灾劫校准形同虚设（5000 局校准把灾劫档定在 42.4%）。
+   */
+  yiTuPoXun?: number;
 }
 
 interface GuJuKuaiZhao {
@@ -430,6 +441,10 @@ const XIAO_DI_LIST: GuJuDiRen[] = [
   },
 ];
 
+/**
+ * 灾劫强敌（P3 校准）：数值未手调——5000 局固定策略（含 4/8 旬突破）在
+ * 「封灾劫遁走 + 现行数值」下总通关 42.4%，落在 30%~50% 目标带内。
+ */
 const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
   4: {
     id: "zj-lang",
@@ -439,6 +454,7 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
     fangYu: 3,
     liuPai: "兽",
     yiTu: "嗅到了蛊的腥气，准备扑上来撕开空窍。",
+    zaiJie: true,
   },
   8: {
     id: "zj-bai",
@@ -448,6 +464,7 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
     fangYu: 5,
     liuPai: "水道",
     yiTu: "溪流蛊绕身游走，下一击要缠住你的手。",
+    zaiJie: true,
   },
   12: {
     id: "zj-xue",
@@ -457,6 +474,7 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
     fangYu: 8,
     liuPai: "血道",
     yiTu: "血颅蛊张口，每回合都要吸走你三成血气。",
+    zaiJie: true,
   },
 };
 
@@ -561,6 +579,16 @@ export function shiFouZaiJieXun(xun: number): boolean {
 
 export function quZaiJieDiRen(xun: number): GuJuDiRen | null {
   return ZAI_JIE_DI_REN[xun] ?? null;
+}
+
+/**
+ * 是否灾劫强敌（P3）：优先看可选字段 zaiJie；旧档灾劫敌人缺字段时
+ * 按固定灾劫表 id 兜底，保证读到旧存档也能封住遁走。
+ */
+export function shiFouZaiJieDiRen(diRen: GuJuDiRen | null): boolean {
+  if (!diRen) return false;
+  if (diRen.zaiJie === true) return true;
+  return Object.values(ZAI_JIE_DI_REN).some((item) => item.id === diRen.id);
 }
 
 /** 进入战斗（重置战斗内资源） */
@@ -775,12 +803,21 @@ export function tiaoXi(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string 
   return wanJiaDongZuoHou(next, "调息");
 }
 
-/** 逃：六成脱身（游戏化补全），失败挨打 */
+/** 逃：六成脱身（游戏化补全），失败挨打；灾劫不可遁走（P3，既有口径「死在本旬灾劫手里要重打」） */
 export function taoPao(
   state: GuJuYunZhuan,
   suiJiZhi = Math.random(),
 ): { state: GuJuYunZhuan; msg: string } {
   if (!state.diRen) return { state, msg: "无战可打。" };
+  if (shiFouZaiJieDiRen(state.diRen)) {
+    return {
+      state: {
+        ...state,
+        zhanBao: ["灾劫临身，退无可退。", ...state.zhanBao].slice(0, 40),
+      },
+      msg: "灾劫临身，退无可退",
+    };
+  }
   if (suiJiZhi < 0.6) {
     return {
       state: {
@@ -974,13 +1011,20 @@ export function jieSuanKeTongGuan(state: GuJuYunZhuan): boolean {
   return state.jieDuan === "zhongJu" && state.jieJuLeiXing === "tongGuan";
 }
 
-/** 突破：每 4 旬可选一次，转数 +1、气血与真元上限提升；代价是两只蛊各掉 20 饱食 */
+/**
+ * 突破：每 4 旬可选一次，转数 +1、气血与真元上限提升；代价是两只蛊各掉 20 饱食。
+ * P3：同旬只可突破一次（yiTuPoXun，旧档缺省按 0），否则连按会把转数直接拉满，
+ * 5000 局校准出的灾劫档位（42.4%）就失去意义。
+ */
 export function tuPo(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } {
   if (state.zhuanShu >= GU_JU_PEI_ZHI.ZUI_GAO_ZHUAN) {
     return { state, msg: "凡境五转已至尽头。" };
   }
   if (state.xun % 4 !== 0) {
     return { state, msg: "须在灾劫之旬（第 4/8/12 旬）方得突破之机。" };
+  }
+  if ((state.yiTuPoXun ?? 0) === state.xun) {
+    return { state, msg: "本旬已借势突破，须待下一个灾劫之旬。" };
   }
   const zhuanShu = state.zhuanShu + 1;
   const guList = state.guList.map((gu, i) =>
@@ -997,6 +1041,7 @@ export function tuPo(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } 
       xueLiang: jiSuanXueLiangShangXian(zhuanShu),
       zhenYuanShangXian: jiSuanZhenYuanShangXian(zhuanShu),
       zhenYuan: jiSuanZhenYuanShangXian(zhuanShu),
+      yiTuPoXun: state.xun,
       zhanBao: [`突破至 ${zhuanShu} 转。空窍能容 ${jiSuanRongLiang(zhuanShu)} 只蛊，也更能吃。`, ...state.zhanBao].slice(0, 40),
     },
     msg: `突破至 ${zhuanShu} 转`,
@@ -1109,6 +1154,8 @@ function guiYiHuaYunZhuan(raw: Record<string, unknown>): GuJuYunZhuan {
         : null,
     jieJu: typeof raw.jieJu === "string" ? raw.jieJu : "",
     jieJuLeiXing,
+    // P3 新增可选字段：旧档缺省按 0（本旬未突破），只读归一化，不回填真实存档
+    yiTuPoXun: Math.max(0, quShu(raw.yiTuPoXun, 0)),
   };
 }
 

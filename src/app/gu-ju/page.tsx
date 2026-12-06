@@ -24,6 +24,7 @@ import {
   jinRuXiaYiXun,
   quZaiJieDiRen,
   shiFouXiQueShiXing,
+  shiFouZaiJieDiRen,
   shiFouZaiJieXun,
   taoPao,
   tiaoXi,
@@ -92,6 +93,8 @@ export default function GuJuPage() {
         .filter((gu) => gu.baoShiDu <= 0 && (gu.binSi ?? 0) < 2)
         .map((gu) => gu.mingCheng)
     : [];
+  // P3：灾劫强敌不可遁走（既有口径「死在本旬灾劫手里要重打」）
+  const zaiJieZhan = shiFouZaiJieDiRen(yunZhuan?.diRen ?? null);
 
   function kaiJu() {
     const xin = chuShiYunZhuan();
@@ -450,7 +453,8 @@ export default function GuJuPage() {
               </GuButton>
               {yunZhuan.xun % 4 === 0 &&
                 yunZhuan.jieDuan === "weiShi" &&
-                yunZhuan.zhuanShu < GU_JU_PEI_ZHI.ZUI_GAO_ZHUAN && (
+                yunZhuan.zhuanShu < GU_JU_PEI_ZHI.ZUI_GAO_ZHUAN &&
+                (yunZhuan.yiTuPoXun ?? 0) !== yunZhuan.xun && (
                   <GuButton
                     variant="ghost"
                     className="w-full mt-2"
@@ -569,8 +573,13 @@ export default function GuJuPage() {
                 <GuButton variant="ghost" size="sm" onClick={() => zhanDouDongZuo("tiaoXi")}>
                   调息回元
                 </GuButton>
-                <GuButton variant="ghost" size="sm" onClick={() => zhanDouDongZuo("taoPao")}>
-                  遁走
+                <GuButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={zaiJieZhan}
+                  onClick={() => zhanDouDongZuo("taoPao")}
+                >
+                  {zaiJieZhan ? "灾劫临身·不可遁走" : "遁走"}
                 </GuButton>
               </div>
             </GuCard>
