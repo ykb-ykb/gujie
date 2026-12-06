@@ -21,6 +21,7 @@ import {
   cuiGu,
   fenPeiWeiShi,
   jiSuanCaiShiFenShu,
+  jiSuanDiRenYiTu,
   jiSuanShaZhaoBaoShiZongHaoFei,
   jieShaZhao,
   jieSuanKeTongGuan,
@@ -168,6 +169,11 @@ export default function GuJuPage() {
     : [];
   // P3：灾劫强敌不可遁走（既有口径「死在本旬灾劫手里要重打」）
   const zaiJieZhan = shiFouZaiJieDiRen(yunZhuan?.diRen ?? null);
+  // P7：敌人意图按当前气血比例派生，UI 与敌人回合同源；旧档无需新字段
+  const diRenYiTu =
+    yunZhuan?.diRen
+      ? jiSuanDiRenYiTu(yunZhuan.diRen, yunZhuan.diRenXueLiang)
+      : null;
   // P4：饥饿失控风险与旬末结算同源（饱食 1~29 的活蛊）
   const shiKongFengXian = yunZhuan ? lieChuShiKongFengXian(yunZhuan) : [];
   const shiKongMing = shiKongFengXian.map((gu) => gu.mingCheng);
@@ -650,9 +656,19 @@ export default function GuJuPage() {
                   敌血 {yunZhuan.diRenXueLiang}/{yunZhuan.diRen.xueLiang}
                 </p>
               </div>
-              <p className="font-mono text-[10px] text-[var(--xian-muted)] mb-2">
-                意图：{yunZhuan.diRen.yiTu}
-              </p>
+              {diRenYiTu && (
+                <div className="border border-[var(--xian-line)] px-2 py-1.5 mb-2">
+                  <p className="font-mono text-[10px] text-[var(--xian-gold)] leading-relaxed">
+                    意图 · {diRenYiTu.biaoTi}：{diRenYiTu.zhengWen}
+                  </p>
+                  <p className="font-mono text-[9px] text-[var(--xian-muted)] leading-relaxed mt-0.5">
+                    反制：{diRenYiTu.keZhiTiShi}
+                  </p>
+                  <p className="font-mono text-[9px] text-[var(--xian-danger)] leading-relaxed">
+                    失策：{diRenYiTu.beiKeTiShi}
+                  </p>
+                </div>
+              )}
               <p className="font-mono text-[10px] text-[var(--xian-primary)] mb-2">
                 真元 {yunZhuan.zhenYuan}/{yunZhuan.zhenYuanShangXian} · 气血{" "}
                 {yunZhuan.xueLiang}/{yunZhuan.xueLiangShangXian}
@@ -671,7 +687,15 @@ export default function GuJuPage() {
                 ))}
               </div>
 
-              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">催蛊</p>
+              <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">
+                催蛊
+                {diRenYiTu?.keZhiDongZuo === "cuiGu" && (
+                  <span className="text-[var(--xian-gold)]"> · 本回合反制</span>
+                )}
+                {diRenYiTu?.beiKeDongZuo === "cuiGu" && (
+                  <span className="text-[var(--xian-danger)]"> · 硬拼受伤 ×1.15</span>
+                )}
+              </p>
               <div className="grid grid-cols-3 gap-2 mb-3">
                 {yunZhuan.guList.map((gu) => (
                   <button
@@ -696,6 +720,9 @@ export default function GuJuPage() {
               </div>
 
               <p className="font-mono text-[9px] text-[var(--xian-muted)] mb-1">
+                {diRenYiTu?.keZhiDongZuo === "shaZhao" && (
+                  <span className="text-[var(--xian-gold)]">本回合反制 · </span>
+                )}
                 {"杀招 · 每只参与蛊扣饱食，按钮显示总成本；饱食 <15 濒饿时伤害 ×1.3，但成功率骤降、反噬更重"}
               </p>
               <div className="grid grid-cols-2 gap-2 mb-3">
@@ -736,7 +763,7 @@ export default function GuJuPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <GuButton variant="ghost" size="sm" onClick={() => zhanDouDongZuo("tiaoXi")}>
-                  调息回元
+                  调息回元{diRenYiTu?.keZhiDongZuo === "tiaoXi" ? " · 反制" : ""}
                 </GuButton>
                 <GuButton
                   variant="ghost"

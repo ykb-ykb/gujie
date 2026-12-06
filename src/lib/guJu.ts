@@ -80,6 +80,19 @@ export const GU_JU_PEI_ZHI = {
    * 原 ×8 时 5 转只剩约 2.3~2.8 倍，越强越不需要杀招，违背「杀招为多蛊配合的大招」。
    */
   SHA_ZHAO_ZHUAN_SHU_XI_SHU: 12,
+  /**
+   * 敌人意图克制系数（P7，游戏化补全）：
+   * 用对动作反制 → 0.85；动作不相关 → 1.0；撞在意图上 → 1.15。
+   */
+  YI_TU_KE_ZHI_DI: 0.85,
+  YI_TU_KE_ZHI_GAO: 1.15,
+  /** 缠斗意图每回合扰你真元（P7，游戏化补全） */
+  YI_TU_CHAN_DOU_ZHEN_YUAN: 2,
+  /** 噬血意图每回合回复气血（P7，游戏化补全；5000 局校准取 2，避免拖长战斗压垮通关率） */
+  YI_TU_SHI_XUE_HUI_XUE: 2,
+  /** 意图切换阈值（气血比例）：≥60% 猛攻、≥30% 缠斗、其余噬血（P7，游戏化补全） */
+  YI_TU_MENG_GONG_BI: 0.6,
+  YI_TU_CHAN_DOU_BI: 0.3,
 } as const;
 
 /** 局内一只蛊 */
@@ -492,6 +505,9 @@ function xunMoXiaoHao(
 /** 可执行行动 */
 export type GuJuDongZuo = "miShi" | "jieLue" | "jingXiu";
 
+/** 战斗内玩家动作（P7：用于判定对敌人意图的克制关系） */
+export type GuJuZhanDouDongZuo = "cuiGu" | "shaZhao" | "tiaoXi" | "taoPao";
+
 const XIAO_DI_LIST: GuJuDiRen[] = [
   {
     id: "dd-lang",
@@ -500,7 +516,7 @@ const XIAO_DI_LIST: GuJuDiRen[] = [
     gongJi: 7,
     fangYu: 1,
     liuPai: "兽",
-    yiTu: "低伏蓄势，盯着最饿的那只蛊。",
+    yiTu: "低伏身子，绕着你的空窍寻找下口的机会。",
   },
   {
     id: "dd-zei",
@@ -509,7 +525,7 @@ const XIAO_DI_LIST: GuJuDiRen[] = [
     gongJi: 9,
     fangYu: 2,
     liuPai: "暗道",
-    yiTu: "摸向你的空窍，想抠走一只蛊。",
+    yiTu: "手指扣着蛊袋，想先缠住你的手再摸走一只。",
   },
 ];
 
@@ -525,7 +541,7 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
     gongJi: 12,
     fangYu: 3,
     liuPai: "兽",
-    yiTu: "嗅到了蛊的腥气，准备扑上来撕开空窍。",
+    yiTu: "嗅着血气，扑上来就要咬实。",
     zaiJie: true,
   },
   8: {
@@ -535,7 +551,7 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
     gongJi: 16,
     fangYu: 5,
     liuPai: "水道",
-    yiTu: "溪流蛊绕身游走，下一击要缠住你的手。",
+    yiTu: "溪流蛊绕身游走，想先缠住你的手再下重手。",
     zaiJie: true,
   },
   12: {
@@ -545,7 +561,7 @@ const ZAI_JIE_DI_REN: Record<number, GuJuDiRen> = {
     gongJi: 22,
     fangYu: 8,
     liuPai: "血道",
-    yiTu: "血颅蛊张口，每回合都要吸走你三成血气。",
+    yiTu: "血颅蛊张口，越打越要吸你的血。",
     zaiJie: true,
   },
 };
@@ -663,6 +679,85 @@ export function shiFouZaiJieDiRen(diRen: GuJuDiRen | null): boolean {
   return Object.values(ZAI_JIE_DI_REN).some((item) => item.id === diRen.id);
 }
 
+/**
+ * 敌人意图（P7，游戏化补全）：按气血比例切换，战斗前即可见。
+ * 意图改变的是「敌人实际动作」与「玩家用哪种动作反制」：
+ *   · 猛攻：正面打你；调息卸力可反制，催蛊硬拼会被打实。
+ *   · 缠斗：打你并扰你真元；催蛊抢攻可反制，调息会被缠住。
+ *   · 噬血：打你并回复气血；杀招压血可反制，调息会给它吸血时间。
+ * 系数 0.85 / 1.0 / 1.15 只作用在敌人本回合造成的伤害上，纯派生、不新增存档字段。
+ */
+export type GuJuYiTuLeiXing = "mengGong" | "chanDou" | "shiXue";
+
+export interface GuJuDiRenYiTu {
+  leiXing: GuJuYiTuLeiXing;
+  biaoTi: string;
+  /** 敌人本回合实际动作的中性描述 */
+  zhengWen: string;
+  /** 能反制该意图的玩家动作（受伤 ×0.85） */
+  keZhiDongZuo: GuJuZhanDouDongZuo;
+  keZhiTiShi: string;
+  /** 撞在意图上的玩家动作（受伤 ×1.15） */
+  beiKeDongZuo: GuJuZhanDouDongZuo;
+  beiKeTiShi: string;
+}
+
+const YI_TU_DING_YI: Record<
+  GuJuYiTuLeiXing,
+  Omit<GuJuDiRenYiTu, "leiXing">
+> = {
+  mengGong: {
+    biaoTi: "猛攻",
+    zhengWen: "正面强攻，逼你硬接这一手。",
+    keZhiDongZuo: "cuiGu",
+    keZhiTiShi: "催蛊抢攻，本回合受伤 ×0.85",
+    beiKeDongZuo: "tiaoXi",
+    beiKeTiShi: "调息会被压着打，受伤 ×1.15",
+  },
+  chanDou: {
+    biaoTi: "缠斗",
+    zhengWen: "缠住你的手，顺带扰你真元。",
+    keZhiDongZuo: "tiaoXi",
+    keZhiTiShi: "调息卸力，本回合受伤 ×0.85",
+    beiKeDongZuo: "shaZhao",
+    beiKeTiShi: "杀招大开大合会被缠住，受伤 ×1.15",
+  },
+  shiXue: {
+    biaoTi: "噬血",
+    zhengWen: "张口吸血，借你的血气回身。",
+    keZhiDongZuo: "shaZhao",
+    keZhiTiShi: "杀招压血，本回合受伤 ×0.85",
+    beiKeDongZuo: "cuiGu",
+    beiKeTiShi: "催蛊小打小闹只会喂它，受伤 ×1.15",
+  },
+};
+
+/** 按敌人当前气血比例给出本回合意图；旧档无需新字段，纯派生。 */
+export function jiSuanDiRenYiTu(
+  diRen: GuJuDiRen,
+  diRenXueLiang: number,
+): GuJuDiRenYiTu {
+  const shangXian = diRen.xueLiang > 0 ? diRen.xueLiang : 1;
+  const bi = diRenXueLiang / shangXian;
+  const leiXing: GuJuYiTuLeiXing =
+    bi >= GU_JU_PEI_ZHI.YI_TU_MENG_GONG_BI
+      ? "mengGong"
+      : bi >= GU_JU_PEI_ZHI.YI_TU_CHAN_DOU_BI
+        ? "chanDou"
+        : "shiXue";
+  return { leiXing, ...YI_TU_DING_YI[leiXing] };
+}
+
+/** 玩家本回合动作对敌人意图的克制系数：反制 0.85 / 不相关 1.0 / 被克 1.15。 */
+export function jiSuanKeZhiXiShu(
+  yiTu: GuJuDiRenYiTu,
+  dongZuo: GuJuZhanDouDongZuo,
+): number {
+  if (dongZuo === yiTu.keZhiDongZuo) return GU_JU_PEI_ZHI.YI_TU_KE_ZHI_DI;
+  if (dongZuo === yiTu.beiKeDongZuo) return GU_JU_PEI_ZHI.YI_TU_KE_ZHI_GAO;
+  return 1;
+}
+
 /** 进入战斗（重置战斗内资源） */
 export function kaiZhan(state: GuJuYunZhuan, diRen: GuJuDiRen): GuJuYunZhuan {
   return {
@@ -671,7 +766,10 @@ export function kaiZhan(state: GuJuYunZhuan, diRen: GuJuDiRen): GuJuYunZhuan {
     diRen,
     diRenXueLiang: diRen.xueLiang,
     zhenYuan: Math.max(state.zhenYuan, state.zhenYuanShangXian),
-    zhanBao: [`${diRen.mingCheng}挡在路前。${diRen.yiTu}`, ...state.zhanBao].slice(0, 40),
+    zhanBao: [
+      `${diRen.mingCheng}挡在路前。${jiSuanDiRenYiTu(diRen, diRen.xueLiang).zhengWen}`,
+      ...state.zhanBao,
+    ].slice(0, 40),
     benXunKuaiZhao: state.benXunKuaiZhao ?? {
       xun: state.xun,
       guList: state.guList.map((gu) => ({ ...gu })),
@@ -717,7 +815,8 @@ export function cuiGu(
   state: GuJuYunZhuan,
   guChongId: string,
 ): { state: GuJuYunZhuan; msg: string } {
-  if (!state.diRen) return { state, msg: "无战可打。" };
+  const diRen = state.diRen;
+  if (!diRen) return { state, msg: "无战可打。" };
   const idx = state.guList.findIndex((gu) => gu.guChongId === guChongId);
   if (idx < 0) return { state, msg: "空窍无此蛊。" };
   const gu = state.guList[idx];
@@ -727,11 +826,13 @@ export function cuiGu(
     return { state, msg: `真元不足，催不动${gu.mingCheng}。` };
   }
 
+  // P7：敌人回合沿用玩家出手前看到的意图，避免「打完后血量跨阈值换意图」造成判定错位
+  const yiTu = jiSuanDiRenYiTu(diRen, state.diRenXueLiang);
   // P0-d（游戏化补全）：压饿催蛊换爆发，战报即时说明收益与代价
   const jiaShang = jiSuanYaEJiaShang([gu.baoShiDu]);
   const shangHai = Math.max(
     1,
-    Math.round(guShangHai(gu) * jiaShang) - state.diRen.fangYu,
+    Math.round(guShangHai(gu) * jiaShang) - diRen.fangYu,
   );
   const yaEWenAn =
     jiaShang > 1
@@ -750,7 +851,12 @@ export function cuiGu(
       ...state.zhanBao,
     ].slice(0, 40),
   };
-  return wanJiaDongZuoHou(next, `${gu.mingCheng}伤敌 ${shangHai}`);
+  return wanJiaDongZuoHou(
+    next,
+    `${gu.mingCheng}伤敌 ${shangHai}`,
+    "cuiGu",
+    yiTu,
+  );
 }
 
 /** 杀招预测（P0-d）：UI 与结算同源，避免按钮标注与实际概率/反噬不一致 */
@@ -806,7 +912,8 @@ export function jieShaZhao(
   shaZhaoId: string,
   suiJiZhi = Math.random(),
 ): { state: GuJuYunZhuan; msg: string } {
-  if (!state.diRen) return { state, msg: "无战可打。" };
+  const diRen = state.diRen;
+  if (!diRen) return { state, msg: "无战可打。" };
   const shaZhao = GU_JU_SHA_ZHAO.find((item) => item.id === shaZhaoId);
   if (!shaZhao) return { state, msg: "无此杀招。" };
   const yuCe = yuCeShaZhao(state, shaZhaoId);
@@ -815,11 +922,13 @@ export function jieShaZhao(
     return { state, msg: "真元不足，杀招起不了势。" };
   }
 
+  // P7：与催蛊同源，敌人回合用玩家出手前的意图结算克制
+  const yiTu = jiSuanDiRenYiTu(diRen, state.diRenXueLiang);
   if (suiJiZhi < yuCe.chengGongLv) {
     const shangHai = Math.max(
       1,
       jiSuanShaZhaoShangHai(shaZhao, state.zhuanShu, yuCe.jiaShang) -
-        state.diRen.fangYu,
+        diRen.fangYu,
     );
     const guList = state.guList.map((gu) =>
       shaZhao.suoXuGuChongIds.includes(gu.guChongId)
@@ -838,7 +947,12 @@ export function jieShaZhao(
         ...state.zhanBao,
       ].slice(0, 40),
     };
-    return wanJiaDongZuoHou(next, `杀招命中，伤敌 ${shangHai}`);
+    return wanJiaDongZuoHou(
+      next,
+      `杀招命中，伤敌 ${shangHai}`,
+      "shaZhao",
+      yiTu,
+    );
   }
 
   const guList = state.guList.map((gu) =>
@@ -859,20 +973,27 @@ export function jieShaZhao(
       ...state.zhanBao,
     ].slice(0, 40),
   };
-  const jieGuo = wanJiaDongZuoHou(next, "杀招失败，反噬自身");
+  const jieGuo = wanJiaDongZuoHou(
+    next,
+    "杀招失败，反噬自身",
+    "shaZhao",
+    yiTu,
+  );
   return jieGuo;
 }
 
-/** 调息：回真元，但白挨一下 */
+/** 调息：回真元，但白挨一下；对「猛攻」是反制动作（P7） */
 export function tiaoXi(state: GuJuYunZhuan): { state: GuJuYunZhuan; msg: string } {
-  if (!state.diRen) return { state, msg: "无战可打。" };
+  const diRen = state.diRen;
+  if (!diRen) return { state, msg: "无战可打。" };
+  const yiTu = jiSuanDiRenYiTu(diRen, state.diRenXueLiang);
   const zhenYuan = Math.min(state.zhenYuanShangXian, state.zhenYuan + 3);
   const next: GuJuYunZhuan = {
     ...state,
     zhenYuan,
     zhanBao: [`你调息回气，真元至 ${zhenYuan}。`, ...state.zhanBao].slice(0, 40),
   };
-  return wanJiaDongZuoHou(next, "调息");
+  return wanJiaDongZuoHou(next, "调息", "tiaoXi", yiTu);
 }
 
 /** 逃：六成脱身（游戏化补全），失败挨打；灾劫不可遁走（P3，既有口径「死在本旬灾劫手里要重打」） */
@@ -906,13 +1027,15 @@ export function taoPao(
     ...state,
     zhanBao: ["遁走未成，被对方咬住。", ...state.zhanBao].slice(0, 40),
   };
-  return wanJiaDongZuoHou(next, "遁走失败");
+  return wanJiaDongZuoHou(next, "遁走失败", "taoPao");
 }
 
 /** 玩家动作后：判胜负，否则敌人回合 */
 function wanJiaDongZuoHou(
   state: GuJuYunZhuan,
   wenAn: string,
+  dongZuo?: GuJuZhanDouDongZuo,
+  yiTu?: GuJuDiRenYiTu,
 ): { state: GuJuYunZhuan; msg: string } {
   if (state.diRenXueLiang <= 0) {
     const shaDi = state.diRen?.mingCheng ?? "对手";
@@ -926,24 +1049,58 @@ function wanJiaDongZuoHou(
     };
     return { state: next, msg: `${shaDi}倒下` };
   }
-  return diRenHuiHe(state, wenAn);
+  return diRenHuiHe(state, wenAn, dongZuo, yiTu);
 }
 
+/**
+ * 敌人回合（P7 意图落地）：伤害按玩家动作对当前意图的克制系数结算，
+ * 并执行意图对应的实际动作——缠斗扰真元、噬血回复气血。
+ * 意图由调用方在玩家出手前算好传入，保证「看到的意图」就是「打你的动作」。
+ */
 function diRenHuiHe(
   state: GuJuYunZhuan,
   wenAn: string,
+  dongZuo?: GuJuZhanDouDongZuo,
+  yiTu?: GuJuDiRenYiTu,
 ): { state: GuJuYunZhuan; msg: string } {
   const diRen = state.diRen;
   if (!diRen) return { state, msg: wenAn };
-  const shangHai = Math.max(1, diRen.gongJi - Math.floor(state.zhuanShu * 1.5));
+  const yt = yiTu ?? jiSuanDiRenYiTu(diRen, state.diRenXueLiang);
+  const keZhi = dongZuo ? jiSuanKeZhiXiShu(yt, dongZuo) : 1;
+  const jiChu = Math.max(1, diRen.gongJi - Math.floor(state.zhuanShu * 1.5));
+  const shangHai = Math.max(1, Math.round(jiChu * keZhi));
   const xueLiang = Math.max(0, state.xueLiang - shangHai);
-  const zhenYuan = Math.min(state.zhenYuanShangXian, state.zhenYuan + 3);
+  let zhenYuan = Math.min(state.zhenYuanShangXian, state.zhenYuan + 3);
+  let diRenXueLiang = state.diRenXueLiang;
+  const yiTuWen: string[] = [];
+
+  if (yt.leiXing === "chanDou") {
+    const chou = Math.min(zhenYuan, GU_JU_PEI_ZHI.YI_TU_CHAN_DOU_ZHEN_YUAN);
+    zhenYuan -= chou;
+    if (chou > 0) yiTuWen.push(`缠手扰元，你真元 −${chou}`);
+  } else if (yt.leiXing === "shiXue") {
+    const hui = Math.min(
+      Math.max(0, diRen.xueLiang - diRenXueLiang),
+      GU_JU_PEI_ZHI.YI_TU_SHI_XUE_HUI_XUE,
+    );
+    diRenXueLiang += hui;
+    if (hui > 0) yiTuWen.push(`噬血回气，它回复 ${hui} 气血`);
+  }
+
+  const keZhiWen =
+    keZhi < 1
+      ? `（反制 ×${keZhi.toFixed(2)}）`
+      : keZhi > 1
+        ? `（被克 ×${keZhi.toFixed(2)}）`
+        : "";
   let next: GuJuYunZhuan = {
     ...state,
     xueLiang,
     zhenYuan,
+    diRenXueLiang,
     zhanBao: [
-      `${diRen.mingCheng}反手打来，你受 ${shangHai} 点伤。`,
+      `${diRen.mingCheng}${yt.biaoTi}，你受 ${shangHai} 点伤${keZhiWen}。`,
+      ...(yiTuWen.length > 0 ? [yiTuWen.join("；")] : []),
       `${wenAn}。`,
       ...state.zhanBao,
     ].slice(0, 40),
@@ -951,7 +1108,12 @@ function diRenHuiHe(
   if (xueLiang <= 0) {
     next = siWangHuiSu(next);
   }
-  return { state: next, msg: `${wenAn}；敌伤你 ${shangHai}` };
+  return {
+    state: next,
+    msg: `${wenAn}；${yt.biaoTi}伤你 ${shangHai}${keZhiWen}${
+      yiTuWen.length > 0 ? `；${yiTuWen.join("；")}` : ""
+    }`,
+  };
 }
 
 /** 死亡：春秋蝉回溯本旬起点；充能用尽则局终 */

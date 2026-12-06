@@ -13,6 +13,8 @@ import {
   fenPeiWeiShi,
   jiSuanBinEGuShu,
   jiSuanCaiShiFenShu,
+  jiSuanDiRenYiTu,
+  jiSuanKeZhiXiShu,
   jiSuanKeYangGuShu,
   jiSuanMeiXunXuYaoFen,
   jiSuanRongLiang,
@@ -32,6 +34,7 @@ import {
   shengChengJuZhongZhiShi,
   siWangHuiSu,
   taoPao,
+  tiaoXi,
   tongJiShiLiao,
   tuPo,
   yuCeShaZhao,
@@ -959,4 +962,110 @@ test("P6 蛊识：旧档缺 binSi 的蛊按活蛊处理，不误报缺蛊", () =
   const zhi = shengChengJuZhongZhiShi(state);
   assert.ok(zhi);
   assert.match(zhi.zhengWen, /已集齐/);
+});
+
+// ── P7 敌人意图与克制：0.85 / 1.0 / 1.15，意图与实际动作一致 ──
+
+function yiTuCeShiDiRen(over: Partial<GuJuDiRen> = {}): GuJuDiRen {
+  return {
+    id: "p7-ce-shi-di-ren",
+    mingCheng: "测试意图敌",
+    xueLiang: 100,
+    gongJi: 20,
+    fangYu: 0,
+    liuPai: "测试",
+    yiTu: "测试意图。",
+    ...over,
+  };
+}
+
+test("P7 意图阈值：≥60% 猛攻、≥30% 缠斗、<30% 噬血，纯派生不改入参", () => {
+  const di = yiTuCeShiDiRen();
+  const qian = JSON.stringify(di);
+  assert.equal(jiSuanDiRenYiTu(di, 100).leiXing, "mengGong");
+  assert.equal(jiSuanDiRenYiTu(di, 60).leiXing, "mengGong");
+  assert.equal(jiSuanDiRenYiTu(di, 59).leiXing, "chanDou");
+  assert.equal(jiSuanDiRenYiTu(di, 30).leiXing, "chanDou");
+  assert.equal(jiSuanDiRenYiTu(di, 29).leiXing, "shiXue");
+  assert.equal(JSON.stringify(di), qian, "意图派生不改写入参");
+});
+
+test("P7 克制系数：反制 0.85、常规 1.0、被克 1.15，三种意图齐全", () => {
+  const di = yiTuCeShiDiRen();
+  const meng = jiSuanDiRenYiTu(di, 100);
+  assert.equal(jiSuanKeZhiXiShu(meng, "cuiGu"), 0.85);
+  assert.equal(jiSuanKeZhiXiShu(meng, "tiaoXi"), 1.15);
+  assert.equal(jiSuanKeZhiXiShu(meng, "shaZhao"), 1);
+  assert.equal(jiSuanKeZhiXiShu(meng, "taoPao"), 1);
+
+  const chan = jiSuanDiRenYiTu(di, 50);
+  assert.equal(jiSuanKeZhiXiShu(chan, "tiaoXi"), 0.85);
+  assert.equal(jiSuanKeZhiXiShu(chan, "shaZhao"), 1.15);
+  assert.equal(jiSuanKeZhiXiShu(chan, "cuiGu"), 1);
+
+  const shi = jiSuanDiRenYiTu(di, 20);
+  assert.equal(jiSuanKeZhiXiShu(shi, "shaZhao"), 0.85);
+  assert.equal(jiSuanKeZhiXiShu(shi, "cuiGu"), 1.15);
+  assert.equal(jiSuanKeZhiXiShu(shi, "tiaoXi"), 1);
+});
+
+test("P7 猛攻：催蛊反制受伤 16，调息失策受伤 22（基础 19）", () => {
+  const di = yiTuCeShiDiRen({ xueLiang: 100, gongJi: 20 });
+  const base = kaiZhan(chuShiYunZhuan(), di);
+  assert.equal(jiSuanDiRenYiTu(di, base.diRenXueLiang).leiXing, "mengGong");
+
+  const cui = cuiGu(base, base.guList[0].guChongId);
+  assert.equal(base.xueLiang - cui.state.xueLiang, 16);
+  assert.ok(cui.state.zhanBao.some((line) => /猛攻/.test(line)));
+  assert.ok(cui.state.zhanBao.some((line) => /反制 ×0\.85/.test(line)));
+
+  const tiao = tiaoXi(base);
+  assert.equal(base.xueLiang - tiao.state.xueLiang, 22);
+  assert.ok(tiao.state.zhanBao.some((line) => /被克 ×1\.15/.test(line)));
+});
+
+test("P7 缠斗：调息反制受伤 16 且扰真元 −2；杀招失策受伤 22", () => {
+  const di = yiTuCeShiDiRen({ xueLiang: 400, gongJi: 20 });
+  const zhan = { ...kaiZhan(chuShiYunZhuan(), di), diRenXueLiang: 200 };
+  assert.equal(jiSuanDiRenYiTu(di, 200).leiXing, "chanDou");
+
+  const tiao = tiaoXi(zhan);
+  assert.equal(zhan.xueLiang - tiao.state.xueLiang, 16);
+  assert.equal(tiao.state.zhenYuan, 6);
+  assert.ok(tiao.state.zhanBao.some((line) => /缠手扰元/.test(line)));
+  assert.ok(tiao.state.zhanBao.some((line) => /反制 ×0\.85/.test(line)));
+
+  const sha = jieShaZhao(zhan, "sj-yue-shi", 0);
+  assert.equal(zhan.xueLiang - sha.state.xueLiang, 22);
+  assert.equal(sha.state.zhenYuan, 4);
+  assert.ok(sha.state.zhanBao.some((line) => /被克 ×1\.15/.test(line)));
+});
+
+test("P7 噬血：杀招反制受伤 16 且敌回 2 气血；催蛊失策受伤 22", () => {
+  const di = yiTuCeShiDiRen({ xueLiang: 400, gongJi: 20 });
+  const zhan = { ...kaiZhan(chuShiYunZhuan(), di), diRenXueLiang: 100 };
+  assert.equal(jiSuanDiRenYiTu(di, 100).leiXing, "shiXue");
+
+  const sha = jieShaZhao(zhan, "sj-yue-shi", 0);
+  assert.equal(zhan.xueLiang - sha.state.xueLiang, 16);
+  assert.equal(sha.state.diRenXueLiang, 34, "68 伤后 32，再回 2");
+  assert.ok(sha.state.zhanBao.some((line) => /噬血回气/.test(line)));
+  assert.ok(sha.state.zhanBao.some((line) => /反制 ×0\.85/.test(line)));
+
+  const cui = cuiGu(zhan, zhan.guList[0].guChongId);
+  assert.equal(zhan.xueLiang - cui.state.xueLiang, 22);
+  assert.equal(cui.state.diRenXueLiang, 88, "100 − 14 伤后 86，再回 2");
+  assert.ok(cui.state.zhanBao.some((line) => /被克 ×1\.15/.test(line)));
+});
+
+test("P7 意图按出手前状态结算：伤害跨阈值也不改变本回合敌人动作", () => {
+  const di = yiTuCeShiDiRen({ xueLiang: 1000, gongJi: 20 });
+  const zhan = { ...kaiZhan(chuShiYunZhuan(), di), diRenXueLiang: 610 };
+  // 出手前 61% → 猛攻；催蛊是反制动作 → 0.85
+  const next = cuiGu(zhan, zhan.guList[0].guChongId);
+  assert.equal(zhan.xueLiang - next.state.xueLiang, 16);
+  assert.ok(next.state.zhanBao.some((line) => /猛攻/.test(line)));
+  assert.equal(next.state.diRenXueLiang, 596);
+  // 打完 59.6% → 下一次意图才切到缠斗
+  assert.equal(jiSuanDiRenYiTu(di, next.state.diRenXueLiang).leiXing, "chanDou");
 });
