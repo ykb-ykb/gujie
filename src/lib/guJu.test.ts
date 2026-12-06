@@ -14,6 +14,7 @@ import {
   jiSuanMeiXunXuYaoFen,
   jiSuanRongLiang,
   jiSuanShaZhaoBaoShiZongHaoFei,
+  jiSuanShaZhaoShangHai,
   jiSuanShiXing,
   jiSuanYaEJiaShang,
   jieShaZhao,
@@ -399,6 +400,47 @@ test("杀招饱食口径：每只参与蛊各扣，总成本=单只×参与数�
       assert.equal(g.baoShiDu, 100, `${g.mingCheng}未参与，不应扣饱食`);
     }
   }
+});
+
+test("杀招公式加转数项：基础伤害 + 转数 × 12，1~5 转维持单蛊 3~5 倍（P2）", () => {
+  assert.equal(GU_JU_PEI_ZHI.SHA_ZHAO_ZHUAN_SHU_XI_SHU, 12);
+  // 单蛊催蛊伤害口径：转数 × 6 + 8（与 guShangHai 同源）
+  const danGuShangHai = (zhuan: number) => zhuan * 6 + 8;
+  for (const shaZhao of GU_JU_SHA_ZHAO) {
+    for (let zhuan = 1; zhuan <= GU_JU_PEI_ZHI.ZUI_GAO_ZHUAN; zhuan++) {
+      const shang = jiSuanShaZhaoShangHai(shaZhao, zhuan);
+      assert.equal(
+        shang,
+        shaZhao.jiChuShangHai + zhuan * 12,
+        "伤害 = 基础伤害 + 转数 × 12",
+      );
+      const bei = shang / danGuShangHai(zhuan);
+      assert.ok(
+        bei >= 3 && bei <= 5,
+        `${shaZhao.mingCheng} ${zhuan} 转为 ${bei.toFixed(2)}×，应落在 3~5 倍`,
+      );
+    }
+  }
+  // 濒饿加伤照常叠乘（预测与结算同源）
+  const yueShi = GU_JU_SHA_ZHAO.find((s) => s.id === "sj-yue-shi");
+  assert.ok(yueShi);
+  assert.equal(
+    jiSuanShaZhaoShangHai(yueShi, 1, 1.3),
+    Math.round((yueShi.jiChuShangHai + 12) * 1.3),
+  );
+});
+
+test("杀招结算与公式同源：命中扣血 = 公式伤害（含转数项）− 敌防（P2）", () => {
+  const diRen = quZaiJieDiRen(4);
+  assert.ok(diRen);
+  const state = kaiZhan(chuShiYunZhuan(), diRen);
+  const yueShi = GU_JU_SHA_ZHAO.find((s) => s.id === "sj-yue-shi");
+  assert.ok(yueShi);
+  const cheng = jieShaZhao(state, "sj-yue-shi", 0);
+  assert.equal(
+    state.diRenXueLiang - cheng.state.diRenXueLiang,
+    jiSuanShaZhaoShangHai(yueShi, state.zhuanShu) - diRen.fangYu,
+  );
 });
 
 test("春秋蝉：死亡回溯保留蛊并扣饱食，充能归零即局终", () => {

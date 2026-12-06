@@ -66,6 +66,12 @@ export const GU_JU_PEI_ZHI = {
   BIN_E_FAN_SHI_JIA_SHANG: 10,
   /** 杀招成功率下限：P0-d 从 0.2 下调，让濒饿「陡增」可观测（游戏化补全） */
   SHA_ZHAO_CHENG_GONG_LV_XIA_XIAN: 0.05,
+  /**
+   * 杀招伤害的转数系数（P2，游戏化补全）：
+   * 伤害 = 基础伤害 + 转数 × 12；基础伤害已同步抬高，使 1~5 转都维持在单蛊催蛊的 3~5 倍。
+   * 原 ×8 时 5 转只剩约 2.3~2.8 倍，越强越不需要杀招，违背「杀招为多蛊配合的大招」。
+   */
+  SHA_ZHAO_ZHUAN_SHU_XI_SHU: 12,
 } as const;
 
 /** 局内一只蛊 */
@@ -145,6 +151,7 @@ export interface GuJuShaZhao {
   zhenYuanHaoFei: number;
   /** 每只参与蛊消耗饱食（总成本见 jiSuanShaZhaoBaoShiZongHaoFei） */
   baoShiHaoFei: number;
+  /** 基础伤害：实际伤害 = 基础伤害 + 转数 × SHA_ZHAO_ZHUAN_SHU_XI_SHU（见 jiSuanShaZhaoShangHai） */
   jiChuShangHai: number;
   jiChuChengGongLv: number;
   wenAn: string;
@@ -157,7 +164,7 @@ export const GU_JU_SHA_ZHAO: GuJuShaZhao[] = [
     suoXuGuChongIds: ["yue-guang-gu", "jiu-chong"],
     zhenYuanHaoFei: 5,
     baoShiHaoFei: 25,
-    jiChuShangHai: 46,
+    jiChuShangHai: 56,
     jiChuChengGongLv: 0.62,
     wenAn: "月光锁影，九虫噬骨，两蛊同鸣。",
   },
@@ -167,7 +174,7 @@ export const GU_JU_SHA_ZHAO: GuJuShaZhao[] = [
     suoXuGuChongIds: ["tong-pi-gu", "jiu-chong"],
     zhenYuanHaoFei: 4,
     baoShiHaoFei: 22,
-    jiChuShangHai: 38,
+    jiChuShangHai: 54,
     jiChuChengGongLv: 0.68,
     wenAn: "铜皮为骨，九虫为齿，硬碰硬地撕开一道口子。",
   },
@@ -182,6 +189,22 @@ export function jiSuanShaZhaoBaoShiZongHaoFei(
   shaZhao: GuJuShaZhao,
 ): number {
   return shaZhao.baoShiHaoFei * shaZhao.suoXuGuChongIds.length;
+}
+
+/**
+ * 杀招伤害（P2，游戏化补全）：基础伤害 + 转数 × 12，再乘濒饿加伤。
+ * 单蛊催蛊伤害为 `转数 × 6 + 8`；此公式保证 1~5 转都维持在其 3~5 倍，
+ * 不会出现「转数越高杀招越不值」的倒挂。UI 与结算同源。
+ */
+export function jiSuanShaZhaoShangHai(
+  shaZhao: GuJuShaZhao,
+  zhuanShu: number,
+  jiaShang = 1,
+): number {
+  const jiChu =
+    shaZhao.jiChuShangHai +
+    Math.max(1, zhuanShu) * GU_JU_PEI_ZHI.SHA_ZHAO_ZHUAN_SHU_XI_SHU;
+  return Math.max(1, Math.round(jiChu * jiaShang));
 }
 
 /** 开局三蛊（与蛊斗开局一致，不读取或改动玩家真实空窍） */
@@ -695,9 +718,8 @@ export function jieShaZhao(
   if (suiJiZhi < yuCe.chengGongLv) {
     const shangHai = Math.max(
       1,
-      Math.round(
-        (shaZhao.jiChuShangHai + state.zhuanShu * 8) * yuCe.jiaShang,
-      ) - state.diRen.fangYu,
+      jiSuanShaZhaoShangHai(shaZhao, state.zhuanShu, yuCe.jiaShang) -
+        state.diRen.fangYu,
     );
     const guList = state.guList.map((gu) =>
       shaZhao.suoXuGuChongIds.includes(gu.guChongId)
