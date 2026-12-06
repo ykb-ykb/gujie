@@ -22,6 +22,7 @@ import {
   jieSuanKeTongGuan,
   jieXiYunZhuan,
   jinRuXiaYiXun,
+  lieChuShiKongFengXian,
   quZaiJieDiRen,
   shiFouXiQueShiXing,
   shiFouZaiJieDiRen,
@@ -95,6 +96,9 @@ export default function GuJuPage() {
     : [];
   // P3：灾劫强敌不可遁走（既有口径「死在本旬灾劫手里要重打」）
   const zaiJieZhan = shiFouZaiJieDiRen(yunZhuan?.diRen ?? null);
+  // P4：饥饿失控风险与旬末结算同源（饱食 1~29 的活蛊）
+  const shiKongFengXian = yunZhuan ? lieChuShiKongFengXian(yunZhuan) : [];
+  const shiKongMing = shiKongFengXian.map((gu) => gu.mingCheng);
 
   function kaiJu() {
     const xin = chuShiYunZhuan();
@@ -338,6 +342,13 @@ export default function GuJuPage() {
                   濒死：{binSiMing.join("、")} · 不可出战，本旬喂回可救；下旬仍为 0 即死
                 </p>
               )}
+              {shiKongFengXian.length > 0 && (
+                <p className="font-mono text-[10px] text-[var(--xian-danger)] leading-relaxed mb-2">
+                  饥饿失控风险：{shiKongMing.join("、")} · 本旬末饿完仍在 1~
+                  {GU_JU_PEI_ZHI.JI_E_SHI_KONG_BAO_SHI_MEN - 1}，每只每旬{" "}
+                  {Math.round(GU_JU_PEI_ZHI.JI_E_SHI_KONG_GAI_LV * 100)}% 失控（噬主或自伤），喂饱可免
+                </p>
+              )}
               <div className="space-y-2">
                 <GuButton variant="primary" className="w-full" onClick={() => zhiXing("miShi")}>
                   觅食（稳，得 {miShiFen} 份{caiShiXing}）
@@ -373,10 +384,23 @@ export default function GuJuPage() {
                   濒死：{binSiMing.join("、")} · 本旬喂回可救；下旬仍为 0 即死
                 </p>
               )}
+              {shiKongFengXian.length > 0 && (
+                <p className="font-mono text-[10px] text-[var(--xian-danger)] leading-relaxed mb-2">
+                  饥饿失控风险：{shiKongMing.join("、")} · 本旬末饿完仍在 1~
+                  {GU_JU_PEI_ZHI.JI_E_SHI_KONG_BAO_SHI_MEN - 1} 的每只{" "}
+                  {Math.round(GU_JU_PEI_ZHI.JI_E_SHI_KONG_GAI_LV * 100)}% 失控（噬主气血 −
+                  {GU_JU_PEI_ZHI.SHI_KONG_SHI_ZHU_SHANG_HAI}/自伤饱食 −
+                  {GU_JU_PEI_ZHI.SHI_KONG_ZI_SHANG_BAO_SHI}），喂饱可免
+                </p>
+              )}
               <div className="space-y-2 mb-4">
                 {yunZhuan.guList.map((gu) => {
                   const siLe = (gu.binSi ?? 0) >= 2;
                   const binSi = !siLe && gu.baoShiDu <= 0;
+                  // P4：旬末扣完 20 后仍在 1~29 的活蛊有失控风险，喂饱即免（与结算同源）
+                  const jiE = shiKongFengXian.some(
+                    (fengXianGu) => fengXianGu.guChongId === gu.guChongId,
+                  );
                   const shu = fenPei[gu.guChongId] ?? 0;
                   // 同食性共享一个池子：扣除已分给同食性其它蛊的份数
                   const tongXingYiYong = Object.entries(fenPei).reduce(
@@ -412,6 +436,7 @@ export default function GuJuPage() {
                           {gu.shiXing} · 饱食 {gu.baoShiDu}
                           {siLe && " · 已陨落"}
                           {binSi && " · 濒死（喂回可救）"}
+                          {jiE && " · 饥饿（旬末失控风险）"}
                         </p>
                       </div>
                       {!siLe && (

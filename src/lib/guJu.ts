@@ -64,6 +64,14 @@ export const GU_JU_PEI_ZHI = {
   SHA_ZHAO_FAN_SHI_JI_CHU: 10,
   /** 每只濒饿参与蛊额外增加的反噬伤害（P0-d，游戏化补全） */
   BIN_E_FAN_SHI_JIA_SHANG: 10,
+  /** 饥饿失控阈值（P4，DSH 口径）：饱食低于此值的活蛊每旬有概率失控；数值属【游戏化补全】 */
+  JI_E_SHI_KONG_BAO_SHI_MEN: 30,
+  /** 饥饿蛊每旬失控概率（P4，DSH 口径 15%）：不做隐形判定，触发必有战报与 UI 提示 */
+  JI_E_SHI_KONG_GAI_LV: 0.15,
+  /** 失控·噬主时蛊主损失的气血（P4，游戏化补全） */
+  SHI_KONG_SHI_ZHU_SHANG_HAI: 10,
+  /** 失控·自伤时失控蛊额外损失的饱食（P4，游戏化补全，可能直接饿入濒死） */
+  SHI_KONG_ZI_SHANG_BAO_SHI: 10,
   /** 杀招成功率下限：P0-d 从 0.2 下调，让濒饿「陡增」可观测（游戏化补全） */
   SHA_ZHAO_CHENG_GONG_LV_XIA_XIAN: 0.05,
   /**
@@ -343,6 +351,29 @@ function shenGu(state: GuJuYunZhuan): GuJuGu[] {
   return state.guList.filter((gu) => (gu.binSi ?? 0) < 2);
 }
 
+/**
+ * 预计本旬末扣完一旬消耗后的饱食（P4 派生，只减 20，不含失控自伤）。
+ * 已陨落/已濒死/已归零的蛊按 0 处理——它们走濒死或墓碑，不参与失控判定。
+ */
+function yuJiXunMoBaoShi(gu: GuJuGu): number {
+  if ((gu.binSi ?? 0) !== 0 || gu.baoShiDu <= 0) return 0;
+  return Math.max(0, gu.baoShiDu - GU_JU_PEI_ZHI.MEI_XUN_XIAO_HAO);
+}
+
+/**
+ * 有饥饿失控风险的蛊（P4，DSH 口径）：若不喂，本旬末扣完 20 后落在 1~29 的活蛊。
+ * 与 xunMoXiaoHao 的失控判定同源（同一扣减口径、同一阈值），
+ * 杜绝「按钮说没风险、结算却失控」的隐形判定。
+ * 已濒死（binSi=1）/已陨落（binSi=2）不叠加失控；预计归零的走濒死而非失控。
+ */
+export function lieChuShiKongFengXian(state: GuJuYunZhuan): GuJuGu[] {
+  return state.guList.filter((gu) => {
+    if ((gu.binSi ?? 0) !== 0) return false;
+    const yuJi = yuJiXunMoBaoShi(gu);
+    return yuJi > 0 && yuJi < GU_JU_PEI_ZHI.JI_E_SHI_KONG_BAO_SHI_MEN;
+  });
+}
+
 /** 一份食料只能喂对应食性的蛊；返回新状态与文案 */
 export function fenPeiWeiShi(
   state: GuJuYunZhuan,
@@ -382,18 +413,30 @@ export function fenPeiWeiShi(
 }
 
 /**
- * 旬末结算（P0-c 断粮濒死）：每只活蛊掉饱食。
+ * 旬末结算（P0-c 断粮濒死 + P4 饥饿失控）：每只活蛊掉饱食。
  * 归零不立即死：第 1 旬归零只进濒死（binSi=1，不可出战、可喂回），
  * 第 2 旬仍为 0 才陨落（binSi=2）。旧档缺 binSi 按 0 兼容。
+ *
+ * P4 饥饿失控（DSH 口径 <30 有 15% 失控）：扣完饱食后，饱食 1~29 的活蛊
+ * 各独立掷 15%；触发后二选一——
+ *   · 噬主（<0.5）：蛊主气血 −10；
+ *   · 自伤（≥0.5）：该蛊饱食再 −10，可能直接饿入濒死。
+ * 不做隐形判定：失控逐条写入战报并计入旬提示，UI 另有风险数提示。
+ * 纯游戏化补全数值，无新存档字段、旧档零迁移。
  */
-function xunMoXiaoHao(state: GuJuYunZhuan): {
+function xunMoXiaoHao(
+  state: GuJuYunZhuan,
+  suiJiZhi: () => number = Math.random,
+): {
   state: GuJuYunZhuan;
   siWang: string[];
   binSi: string[];
+  shiKong: string[];
 } {
   const siWang: string[] = [];
   const binSi: string[] = [];
-  const guList = state.guList.map((gu) => {
+  const shiKong: string[] = [];
+  let guList = state.guList.map((gu) => {
     const yuanBinSi = gu.binSi ?? 0;
     // 已死：保持墓碑，不重复记死
     if (yuanBinSi >= 2) return gu;
@@ -414,7 +457,36 @@ function xunMoXiaoHao(state: GuJuYunZhuan): {
     }
     return { ...gu, baoShiDu: xin, binSi: 0 as const };
   });
-  return { state: { ...state, guList }, siWang, binSi };
+
+  // P4：扣完饱食后仍活着且 1~29 的蛊，各掷一次 15%
+  let xueLiang = state.xueLiang;
+  guList = guList.map((gu) => {
+    if ((gu.binSi ?? 0) !== 0) return gu;
+    if (gu.baoShiDu <= 0 || gu.baoShiDu >= GU_JU_PEI_ZHI.JI_E_SHI_KONG_BAO_SHI_MEN) {
+      return gu;
+    }
+    if (suiJiZhi() >= GU_JU_PEI_ZHI.JI_E_SHI_KONG_GAI_LV) return gu;
+    if (suiJiZhi() < 0.5) {
+      xueLiang = Math.max(0, xueLiang - GU_JU_PEI_ZHI.SHI_KONG_SHI_ZHU_SHANG_HAI);
+      shiKong.push(
+        `${gu.mingCheng}噬主，气血 −${GU_JU_PEI_ZHI.SHI_KONG_SHI_ZHU_SHANG_HAI}`,
+      );
+      return gu;
+    }
+    const xin = Math.max(
+      0,
+      gu.baoShiDu - GU_JU_PEI_ZHI.SHI_KONG_ZI_SHANG_BAO_SHI,
+    );
+    shiKong.push(
+      `${gu.mingCheng}自伤，饱食 −${GU_JU_PEI_ZHI.SHI_KONG_ZI_SHANG_BAO_SHI}${
+        xin === 0 ? "，陷入濒死" : ""
+      }`,
+    );
+    if (xin === 0 && !binSi.includes(gu.mingCheng)) binSi.push(gu.mingCheng);
+    return { ...gu, baoShiDu: xin, binSi: (xin === 0 ? 1 : 0) as 0 | 1 };
+  });
+
+  return { state: { ...state, guList, xueLiang }, siWang, binSi, shiKong };
 }
 
 /** 可执行行动 */
@@ -940,8 +1012,11 @@ export function siWangHuiSu(
   return huiSuHou;
 }
 
-/** 推进到下一旬：旬末饿掉饱食，然后进入行动选择 */
-export function jinRuXiaYiXun(state: GuJuYunZhuan): {
+/** 推进到下一旬：旬末饿掉饱食（含 P4 饥饿失控），然后进入行动选择 */
+export function jinRuXiaYiXun(
+  state: GuJuYunZhuan,
+  suiJiZhi: () => number = Math.random,
+): {
   state: GuJuYunZhuan;
   msg: string;
 } {
@@ -961,7 +1036,28 @@ export function jinRuXiaYiXun(state: GuJuYunZhuan): {
     };
   }
 
-  const { state: xiaoHaoHou, siWang, binSi } = xunMoXiaoHao(state);
+  const {
+    state: xiaoHaoHou,
+    siWang,
+    binSi,
+    shiKong,
+  } = xunMoXiaoHao(state, suiJiZhi);
+
+  // P4：饥饿蛊噬主致死 → 与战斗死亡同一套春秋蝉回溯（蛊主气血耗尽即回溯）
+  if (xiaoHaoHou.xueLiang <= 0 && shiKong.some((line) => line.includes("噬主"))) {
+    const huiSu = siWangHuiSu(
+      {
+        ...xiaoHaoHou,
+        zhanBao: [
+          `饥饿失控：${shiKong.join("；")}。气血耗尽。`,
+          ...xiaoHaoHou.zhanBao,
+        ].slice(0, 40),
+      },
+      suiJiZhi(),
+    );
+    return { state: huiSu, msg: "饥饿失控，蛊噬主，气血耗尽" };
+  }
+
   const xun = Math.min(GU_JU_PEI_ZHI.ZONG_XUN, state.xun + 1);
   const zaiJie = quZaiJieDiRen(xun);
 
@@ -969,6 +1065,10 @@ export function jinRuXiaYiXun(state: GuJuYunZhuan): {
     ...xiaoHaoHou,
     xun,
     jieDuan: "xuanZe",
+    zhanBao:
+      shiKong.length > 0
+        ? [`饥饿失控：${shiKong.join("；")}。`, ...xiaoHaoHou.zhanBao].slice(0, 40)
+        : xiaoHaoHou.zhanBao,
     benXunKuaiZhao: {
       xun,
       guList: xiaoHaoHou.guList.map((gu) => ({ ...gu })),
@@ -980,6 +1080,9 @@ export function jinRuXiaYiXun(state: GuJuYunZhuan): {
   };
 
   const wenAn: string[] = [];
+  if (shiKong.length > 0) {
+    wenAn.push(`饥饿失控：${shiKong.join("；")}`);
+  }
   if (binSi.length > 0) {
     wenAn.push(`濒死：${binSi.join("、")}（不可出战，下旬再断粮即死，喂回可救）`);
   }

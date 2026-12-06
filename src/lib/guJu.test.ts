@@ -21,6 +21,7 @@ import {
   jieSuanKeTongGuan,
   jieXiYunZhuan,
   jinRuXiaYiXun,
+  lieChuShiKongFengXian,
   qianYiV1ToV2,
   kaiZhan,
   quZaiJieDiRen,
@@ -659,4 +660,88 @@ test("旧档缺 yiTuPoXun：归一化补 0，不阻塞本旬首次突破（P3）
   assert.equal(jieGuo.yiTuPoXun, 0);
   const tu = tuPo(jieGuo);
   assert.equal(tu.state.zhuanShu, 2);
+});
+
+test("饥饿失控风险提示与旬末同源：扣完 20 后剩 1~29 才提示（P4）", () => {
+  const base = chuShiYunZhuan();
+  const pai = (a: number, b: number, c: number) => ({
+    ...base,
+    guList: base.guList.map((g, i) => ({ ...g, baoShiDu: [a, b, c][i] })),
+  });
+  // 当前 30 → 旬末剩 10，入风险
+  assert.deepEqual(
+    lieChuShiKongFengXian(pai(30, 100, 100)).map((g) => g.guChongId),
+    [base.guList[0].guChongId],
+  );
+  // 当前 50 → 旬末剩 30，刚到阈值，不提示（边界）
+  assert.equal(lieChuShiKongFengXian(pai(50, 100, 100)).length, 0);
+  // 当前 20 → 旬末归零走濒死，不算失控
+  assert.equal(lieChuShiKongFengXian(pai(20, 100, 100)).length, 0);
+  // 已濒死的蛊不叠加失控
+  const binSiZhong = pai(30, 100, 100);
+  binSiZhong.guList[0] = { ...binSiZhong.guList[0], binSi: 1 as const };
+  assert.equal(lieChuShiKongFengXian(binSiZhong).length, 0);
+});
+
+test("饥饿失控：15% 掷中后噬主扣气血，战报与旬提示可见（P4）", () => {
+  assert.equal(GU_JU_PEI_ZHI.JI_E_SHI_KONG_BAO_SHI_MEN, 30);
+  assert.equal(GU_JU_PEI_ZHI.JI_E_SHI_KONG_GAI_LV, 0.15);
+  const base = chuShiYunZhuan();
+  const state = {
+    ...base,
+    guList: base.guList.map((g, i) => ({ ...g, baoShiDu: i === 2 ? 40 : 100 })),
+  };
+  const xu = [0.1, 0.2]; // 掷中 + 噬主
+  let k = 0;
+  const { state: next, msg } = jinRuXiaYiXun(state, () => xu[k++] ?? 0.9);
+  assert.equal(
+    next.xueLiang,
+    state.xueLiang - GU_JU_PEI_ZHI.SHI_KONG_SHI_ZHU_SHANG_HAI,
+  );
+  assert.ok(next.zhanBao.some((line) => /噬主/.test(line)));
+  assert.match(msg, /饥饿失控/);
+});
+
+test("饥饿失控：未掷中（≥15%）不扣气血、不留失控痕迹（P4）", () => {
+  const base = chuShiYunZhuan();
+  const state = {
+    ...base,
+    guList: base.guList.map((g, i) => ({ ...g, baoShiDu: i === 2 ? 40 : 100 })),
+  };
+  const { state: next, msg } = jinRuXiaYiXun(state, () => 0.16);
+  assert.equal(next.xueLiang, state.xueLiang);
+  assert.ok(!next.zhanBao.some((line) => /噬主|自伤/.test(line)));
+  assert.doesNotMatch(msg, /饥饿失控/);
+});
+
+test("饥饿失控：自伤再掉 10 饱食，跌到 0 即入濒死而非直接死（P4）", () => {
+  const base = chuShiYunZhuan();
+  const state = {
+    ...base,
+    guList: base.guList.map((g, i) => ({ ...g, baoShiDu: i === 2 ? 25 : 100 })),
+  };
+  const xu = [0.1, 0.8]; // 掷中 + 自伤
+  let k = 0;
+  const { state: next, msg } = jinRuXiaYiXun(state, () => xu[k++] ?? 0.9);
+  assert.equal(next.guList[2].baoShiDu, 0);
+  assert.equal(next.guList[2].binSi, 1);
+  assert.ok(next.zhanBao.some((line) => /自伤/.test(line)));
+  assert.match(msg, /濒死/);
+  assert.equal(next.xueLiang, state.xueLiang);
+});
+
+test("饥饿失控噬主致死：气血耗尽走春秋蝉回溯，充能 −1（P4）", () => {
+  const base = chuShiYunZhuan();
+  const state = {
+    ...base,
+    xueLiang: 5,
+    guList: base.guList.map((g, i) => ({ ...g, baoShiDu: i === 2 ? 40 : 100 })),
+  };
+  const xu = [0.1, 0.2, 0.99]; // 掷中 + 噬主 + 回溯道伤骰
+  let k = 0;
+  const { state: next, msg } = jinRuXiaYiXun(state, () => xu[k++] ?? 0.9);
+  assert.equal(next.jieDuan, "siWang");
+  assert.equal(next.chunQiuChan, state.chunQiuChan - 1);
+  assert.match(msg, /噬主/);
+  assert.ok(next.zhanBao.some((line) => /气血耗尽/.test(line)));
 });
